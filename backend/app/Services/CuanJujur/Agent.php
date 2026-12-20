@@ -758,7 +758,7 @@ class Agent
         if (function_exists('set_time_limit')) @set_time_limit(180);
 
         [$system, $contents] = $this->buildChatPrompt($cleanMsg, $history, $menuId);
-        $model = config('cuanjujur.model') ?: 'gemini-flash-lite-latest';
+        $model = config('cuanjujur.model') ?: 'gemini-3.5-flash-lite';
         $payload = [
             'systemInstruction' => ['parts' => [['text' => $system]]],
             'contents' => $contents,
@@ -1195,8 +1195,8 @@ class Agent
     {
         $models = array_values(array_unique(array_filter([
             config('cuanjujur.model'),
-            'gemini-flash-lite-latest',
             'gemini-3.5-flash-lite',
+            'gemini-flash-lite-latest',
             'gemini-flash-latest',
         ])));
 

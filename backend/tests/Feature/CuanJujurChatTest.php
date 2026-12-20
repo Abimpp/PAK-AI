@@ -145,7 +145,7 @@ class CuanJujurChatTest extends TestCase
                 ['error' => ['code' => 503, 'message' => 'High demand']],
                 503
             ),
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent' => Http::response([
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response([
                 'candidates' => [[
                     'content' => [
                         'role' => 'model',
