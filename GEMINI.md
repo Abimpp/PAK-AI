@@ -13,7 +13,7 @@ description: Project-wide architecture, domain rules, design system, and enginee
   - Follow the generated Laravel Boost guidelines in `backend/AGENTS.md` when editing backend/web code.
 - **`frontend/`** — **Flutter 3.50** (Dart 3.14, `flutter_lints`).
   - Serves the **Mobile Application (Android/iOS)** for restaurant owners.
-- **`docs/`** — Product planning and UI design prompts (see `docs/figma-prompt-website.md`).
+- **`docs/`** — Product planning, database architecture, and UI design prompts (see `docs/erd.md` as the target database schema / Single Source of Truth, and `docs/figma-prompt-website.md`).
 
 ## 2. Core Domain & Scope Rules
 
@@ -55,7 +55,7 @@ description: Project-wide architecture, domain rules, design system, and enginee
 
 Use the project skills in `.agents/skills/` proactively:
 - **Before implementing major features:** Use `/grill-me` to clarify edge cases and domain rules.
-- **Website UI (Blade + Tailwind in `backend/`):** Use the `impeccable` skill to prevent generic AI UI slop.
+- **Website UI (Blade + Tailwind in `backend/`):** Use `laravel-ui-anti-slop` alongside `impeccable` and `tailwindcss-development` to lock PAK-AI tokens, Blade component architecture, and prevent generic AI UI slop.
 - **Mobile UI (Flutter in `frontend/`):** Use the `flutter-ui-anti-slop` skill alongside built-in Flutter skills (`flutter-apply-architecture-best-practices`, `flutter-build-responsive-layout`).
 - **After implementing changes:** Run the `deslop` skill to remove unnecessary comments/wrappers/boilerplate, and run `pak-ai-verify` to prove everything passes before reporting completion.
 - **Periodic architecture health:** Use `improve-codebase-architecture` and `thermo-nuclear-code-quality-review` as modules grow.
