@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daftar · CuanJujur</title>
+<title>Daftar · PAK-AI</title>
 <style>
 :root{color-scheme:light;--bad:#DC2626;--accent:#0F766E;--border:#E2E8F0;--surface:#FFFFFF;--canvas:#F8FAFC;--text:#0F172A;--muted:#475569}
 *{box-sizing:border-box}
@@ -19,20 +19,23 @@ button{width:100%;padding:10px;margin-top:14px;font:inherit;font-weight:600;bord
 </head>
 <body>
 <div class="card">
-  <h1>Daftar Akun CuanJujur</h1>
-  <small>Buat akun untuk mengelola resep &amp; margin</small>
+  <h1>Daftar Akun PAK-AI</h1>
+  <small>Buat akun pemilik dan profil restoran UMKM Anda</small>
 
   @foreach($errors->all() as $e)<p class="bad">{{ $e }}</p>@endforeach
 
   <form method="post" action="{{ url('/register') }}">@csrf
-    <label>Nama
-      <input type="text" name="name" value="{{ old('name') }}" placeholder="Nama usaha / pemilik" required autofocus>
+    <label>Nama Lengkap Pemilik
+      <input type="text" name="name" value="{{ old('name') }}" placeholder="Contoh: Beni" required autofocus>
+    </label>
+    <label>Nama Restoran
+      <input type="text" name="restaurant_name" value="{{ old('restaurant_name') }}" placeholder="Contoh: Ayam Geprek Mas Beni">
     </label>
     <label>Email
-      <input type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" required>
+      <input type="email" name="email" value="{{ old('email') }}" placeholder="nama@restoran.id" required>
     </label>
-    <label>Password (min. 6 karakter)
-      <input type="password" name="password" placeholder="Minimal 6 karakter" required>
+    <label>Kata Sandi (min. 8 karakter)
+      <input type="password" name="password" placeholder="Minimal 8 karakter" required>
     </label>
     <label>Ulangi Password
       <input type="password" name="password_confirmation" placeholder="Ulangi password" required>

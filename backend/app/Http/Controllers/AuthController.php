@@ -2,63 +2,84 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Restaurant;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function showLogin()
+    public function showLogin(): View
     {
         return view('auth.login');
     }
 
-    public function login(Request $r)
+    public function login(Request $request): RedirectResponse
     {
-        $creds = $r->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
         ]);
 
-        if (!Auth::attempt($creds, $r->boolean('remember'))) {
-            return back()->withInput($r->only('email'))
-                ->withErrors(['email' => 'Email atau password salah.']);
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => 'Email atau kata sandi salah.']);
         }
 
-        $r->session()->regenerate();
-        return redirect()->intended('/cuanjujur');
+        $request->session()->regenerate();
+
+        return redirect()->intended('/dashboard');
     }
 
-    public function showRegister()
+    public function showRegister(): View
     {
         return view('auth.register');
     }
 
-    public function register(Request $r)
+    public function register(Request $request): RedirectResponse
     {
-        $d = $r->validate([
-            'name' => 'required|string|max:120',
-            'email' => 'required|email|max:255|unique:users,email',
-            'password' => 'required|string|min:6|confirmed',
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'restaurant_name' => ['nullable', 'string', 'max:150'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $user = User::create([
-            'name' => trim($d['name']),
-            'email' => strtolower(trim($d['email'])),
-            'password' => $d['password'],
-        ]);
+        $user = DB::transaction(function () use ($data): User {
+            $owner = User::create([
+                'name' => trim($data['name']),
+                'email' => strtolower(trim($data['email'])),
+                'password' => $data['password'],
+            ]);
+
+            Restaurant::create([
+                'owner_id' => $owner->id,
+                'name' => trim((string) ($data['restaurant_name'] ?? '')) ?: 'Restoran '.trim($data['name']),
+                'phone' => trim((string) ($data['phone'] ?? '')) ?: null,
+                'address' => trim((string) ($data['address'] ?? '')) ?: null,
+                'opening_cash_balance' => 0,
+            ]);
+
+            return $owner;
+        });
 
         Auth::login($user);
-        $r->session()->regenerate();
+        $request->session()->regenerate();
 
-        return redirect('/cuanjujur');
+        return redirect('/dashboard');
     }
 
-    public function logout(Request $r)
+    public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
-        $r->session()->invalidate();
-        $r->session()->regenerateToken();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect('/login');
     }

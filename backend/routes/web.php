@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return Auth::check() ? redirect('/cuanjujur') : redirect()->route('login');
+    return Auth::check() ? redirect('/dashboard') : redirect()->route('login');
 });
 
 Route::middleware('guest')->group(function () {
@@ -15,6 +15,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
 });
 
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
-
-require __DIR__.'/cuanjujur.php';
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/dashboard', fn () => response('Dashboard PAK-AI siap dibangun.', 200))->name('dashboard');
+});

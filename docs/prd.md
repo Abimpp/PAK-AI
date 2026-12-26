@@ -23,7 +23,7 @@ Selaras dengan tema **Tech League 2026 (*"Agentic Era: Human-AI Collaboration in
 | **Implementasi Agen AI & Kolaborasi Manusia** (*Beyond Text Generation, Tool Calling, Task Decomposition, Human-in-the-Loop*) | **25% / 30%** | 3 gerbang *approval* kritis (Promo Bundling/Decoy maks. 5 *pending*, Substitusi Bahan berbasis Simulasi Skor 0–100, dan Penyesuaian Harga Saran Menu) + panel visual **Jejak Eksekusi Agen AI** (*Agent Execution Trace*) yang memperlihatkan *sub-task* & *tool calling* secara *real-time*. |
 | **Fungsionalitas, Stabilitas & Kualitas Teknis** | **20% / 20%** | Alur *end-to-end* terintegrasi (Resep/Stok → Kasir POS Multi-Item → Arus Kas Otomatis → Analisis & Aksi AI → Void Audit Trail), *Hybrid Gemini API + Deterministic Local Fallback* anti-gagal saat *live demo*, PHPUnit & Flutter tests, serta `README.md` 9 poin lengkap. |
 | **Identifikasi Masalah & Nilai Solusi** | **20% / —** | Menjawab kebocoran margin UMKM kuliner akibat pencatatan kas manual, ketidaktahuan HPP efektif (termasuk susut/tenaga kerja/overhead), lonjakan harga bahan pokok, serta promo tanpa kalkulasi margin. |
-| **Arsitektur Sistem & Penguasaan Teknis** | **15% / 25%** | Arsitektur *Shared Domain Services* (Laravel 13 Web + REST API v1 untuk Flutter), skema 20 tabel multi-tenant berbasis UUID, dan 5 rumus matematika bisnis teruji unit test. |
+| **Arsitektur Sistem & Penguasaan Teknis** | **15% / 25%** | Arsitektur *Shared Domain Services* (Laravel 13 Web + REST API v1 untuk Flutter), skema **18 tabel domain efisien** multi-tenant berbasis UUID, dan 5 rumus matematika bisnis teruji unit test. |
 | **Rancangan UI/UX, Aksesibilitas & Kesiapan Pengguna** | **10% / 10%** | Antarmuka 100% Bahasa Indonesia, desain *Light Mode* modern disiplin warna **60-30-10** dan **WCAG 2.1 AA**, tipografi `Plus Jakarta Sans` *tabular numerals*, serta ergonomi 1 peran terpadu (`Owner`). |
 | **Potensi Dampak & Keberlanjutan** | **10% / —** | Arsitektur *multi-tenant* (`restaurant_id`) siap dipakai banyak UMKM kuliner dengan pendaftaran mandiri, data terisolasi per restoran, dan *roadmap* pengembangan pasca-kompetisi yang jelas. |
 
@@ -121,7 +121,7 @@ Tim menargetkan **kedua platform** sebelum **6 Januari 2027**, dengan strategi e
 Agar pasti lolos seleksi Preliminary dan unggul di Final, MVP dibagi menjadi **3 Tingkatan Prioritas**:
 
 - **MVP Core — Wajib 100% Jalan & Teruji (Laravel Web + REST API v1):**
-  1. Skema database 20 tabel UUID multi-tenant + `PakAiSeeder` 30 hari data sintetis realistis (**Ayam Geprek Mas Beni**).
+  1. Skema database **18 tabel domain efisien** (UUID multi-tenant) + `PakAiSeeder` 30 hari data sintetis realistis (**Ayam Geprek Mas Beni**).
   2. Seluruh 5 rumus bisnis kuantitatif (Arus Kas & Margin Kas, HPP Efektif per Porsi, Margin/Markup/Harga Saran/BEP, Simulasi Skor Bahan 0–100, Bundling `Support & Lift`) teruji unit test.
   3. Seluruh 10 layar Web inti (Dashboard, Kasir POS + Struk, Riwayat Transaksi + Void, Buku Arus Kas + Belanja Bahan, Produk & Resep, Bahan Baku + Riwayat Harga + Koreksi Stok, Asisten AI Bundling/Alternatif/Strategi + **Jejak Eksekusi Agen**, AI Chatbot Multi-Sesi, Promo Manager, Pengaturan Restoran).
   4. 3 gerbang *Human-in-the-Loop* + batas keras **5 slot *pending*** + **Hybrid Gemini API & Deterministic Local Fallback**.
@@ -389,10 +389,12 @@ Mengonsumsi 100% **REST API v1 Laravel (`/api/v1/*`)** dengan **Bottom Navigatio
 
 ---
 
-## 12. Arsitektur Data, Penyempurnaan ERD (20 Tabel) & Kontrak Sinkronisasi
+## 12. Arsitektur Data, Penyempurnaan ERD (18 Tabel Efisien) & Kontrak Sinkronisasi
 
-### 12.1 Penyempurnaan Skema dari [docs/erd.md](erd.md)
-Seluruh 19 tabel berbasis **UUID** dan *multi-tenant* (`restaurant_id`) pada [docs/erd.md](erd.md) dipertahankan sebagai dasar, ditambah penyesuaian wajib berikut agar **5 rumus bisnis**, **seluruh 10 layar UI**, dan **transparansi *tool calling* Tech League** berjalan tanpa celah:
+### 12.1 Optimasi & Penyempurnaan Skema pada [docs/erd.md](erd.md)
+Skema target dirampingkan menjadi **18 tabel domain berbasis UUID dan *multi-tenant* (`restaurant_id`)** untuk efisiensi implementasi 11 hari tanpa mengurangi 1 pun fitur PRD:
+- **Dihapus/Digabung (2 tabel redundan di MVP):** `restaurant_users` dihapus karena peran tunggal `Owner` sudah direpresentasikan langsung oleh `restaurants.owner_id`; `ingredient_alternatives` digabung ke `ai_recommendations` (`type = 'ingredient'`) sehingga seluruh 3 gerbang *Human-in-the-Loop* memakai 1 alur *approval* terpadu.
+- **Dipertahankan & Ditambahkan:** `purchase_details` dipertahankan demi normalisasi 3NF; ditambahkan **`agent_execution_logs`** serta kolom penunjang 5 rumus bisnis & UI:
 
 | Tabel | Penyesuaian / Penambahan | Alasan Fungsional & Teknis |
 | :--- | :--- | :--- |
@@ -462,7 +464,7 @@ Seluruh 19 tabel berbasis **UUID** dan *multi-tenant* (`restaurant_id`) pada [do
 
 | Periode | Target Milestone | Output Terverifikasi |
 | :--- | :--- | :--- |
-| **26–27 Des 2026** | **Fondasi & Skema 20 Tabel Laravel** | Konfigurasi `config/pakai.php` (`Asia/Jakarta`, `id`), migrasi 20 tabel UUID, 12+ Enum, 20 Model Eloquent, `PakAiSeeder` (*Ayam Geprek Mas Beni*), dan aktifkan PHP `gd`. |
+| **26–27 Des 2026** | **Fondasi & Skema 18 Tabel Laravel** | Konfigurasi `config/pakai.php` (`Asia/Jakarta`, `id`), migrasi 18 tabel domain UUID, 11 Enum, 18 Model Eloquent, `PakAiSeeder` (*Ayam Geprek Mas Beni*), dan aktifkan PHP `gd` & `intl`. |
 | **28–29 Des 2026** | **Core Domain Services + Design System Web** | Seluruh 5 rumus bisnis + POS/Kas/Stok/Void services lulus PHPUnit; token Tailwind v4 (60-30-10 & WCAG AA), `<x-layouts.app>`, dan komponen Blade *reusable*. |
 | **30–31 Des 2026** | **6 Layar Web Pilar 1 (Per Halaman)** | Produk/Resep/HPP → Bahan Baku/Riwayat Harga/Koreksi Stok → Kasir POS + Struk → Riwayat Transaksi + Void → Buku Arus Kas → Dashboard & Pengaturan Restoran. |
 | **1–2 Jan 2027** | **AI Orchestrator + 4 Layar Web Pilar 2 + Auth** | `AgentOrchestratorService` (*Tool Calling*, *Deterministic Fallback*, *Cap-5*), `agent_execution_logs` panel visual, Bundling AI, Alternatif Bahan (Skor 0–100), Strategi/*Decoy*/Harga Saran, AI Chatbot, Promo Manager, serta **Login & Register Multi-UMKM**. |

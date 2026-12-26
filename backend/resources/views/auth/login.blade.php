@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Masuk · CuanJujur</title>
+<title>Masuk · PAK-AI</title>
 <style>
 :root{color-scheme:light;--bad:#DC2626;--accent:#0F766E;--border:#E2E8F0;--surface:#FFFFFF;--canvas:#F8FAFC;--text:#0F172A;--muted:#475569}
 *{box-sizing:border-box}
@@ -19,8 +19,8 @@ button{width:100%;padding:10px;margin-top:14px;font:inherit;font-weight:600;bord
 </head>
 <body>
 <div class="card">
-  <h1>Masuk ke CuanJujur</h1>
-  <small>Asisten Resep &amp; Margin UMKM</small>
+  <h1>Masuk ke PAK-AI</h1>
+  <small>Platform Kasir POS &amp; Asisten AI UMKM Restoran</small>
 
   @foreach($errors->all() as $e)<p class="bad">{{ $e }}</p>@endforeach
 

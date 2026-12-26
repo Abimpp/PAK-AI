@@ -1,27 +1,31 @@
 # PAK-AI — Entity Relationship Diagram (ERD)
 
-> **Status:** Target Database Schema (*Single Source of Truth*) untuk platform **PAK-AI** (Backend Laravel 13 & Mobile Flutter).
+> **Status:** Final Production Schema (*Single Source of Truth* — **18 Tabel Domain**) untuk platform **PAK-AI** (Backend Laravel 13 Web + REST API v1 & Mobile Flutter).
 >
-> **Catatan Codebase:** Migrasi awal di `backend/database/migrations/` saat ini masih menggunakan skema prototipe `cj_*` (integer ID, single-tenant). Saat membangun fitur baru atau melakukan migrasi ke skema penuh multi-UMKM, jadikan dokumen ini sebagai acuan utama.
+> **Optimasi Arsitektur (Tech League 2026):** Dirampingkan dari rancangan awal 19–20 tabel menjadi **18 tabel domain efisien** tanpa menghilangkan 1 pun fitur pada [docs/prd.md](prd.md):
+> - Menghapus `restaurant_users` karena MVP memakai *Single Unified Role (`Owner`)* yang sudah direpresentasikan langsung oleh `restaurants.owner_id`.
+> - Menggabungkan `ingredient_alternatives` ke dalam `ai_recommendations` (`type = 'ingredient'`, detail opsi & hasil Simulasi Skor 0–100 disimpan di `recommendation_data`) agar seluruh **3 Gerbang *Human-in-the-Loop*** memakai 1 mesin *approval* terpadu.
+> - Menambahkan **`agent_execution_logs`** untuk transparansi *Task Decomposition & Tool Calling* serta kolom penunjang **5 Rumus Bisnis** (`waste_rate`, `quality_score`, `packaging_cost`, `batch_portions`, `labor_cost`, `overhead_cost`, `fixed_cost_monthly`, `target_margin`, `opening_cash_balance`).
+> - Di luar 18 tabel domain ini, Laravel secara otomatis mengelola tabel sistem (`migrations`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `password_reset_tokens`, serta `personal_access_tokens` saat Sanctum diaktifkan).
 
 ---
 
-## 1. Diagram ERD (Mermaid)
+## 1. Diagram ERD (Mermaid — 18 Tabel Domain)
 
 ```mermaid
 erDiagram
     USERS ||--o{ RESTAURANTS : "memiliki"
-    USERS ||--o{ RESTAURANT_USERS : "bertugas"
     USERS ||--o{ CHAT_SESSIONS : "memulai"
     USERS ||--o{ AI_RECOMMENDATIONS : "meminta"
-    USERS ||--o{ SALES : "kasir"
+    USERS ||--o{ AGENT_EXECUTION_LOGS : "memicu"
+    USERS ||--o{ SALES : "kasir_owner"
     USERS ||--o{ CASH_TRANSACTIONS : "mencatat"
     USERS |o--o{ PROMOTIONS : "menyetujui"
 
-    RESTAURANTS ||--o{ RESTAURANT_USERS : "mempekerjakan"
     RESTAURANTS ||--o{ CHAT_SESSIONS : "mempunyai"
     RESTAURANTS ||--o{ PROFIT_TARGETS : "menetapkan"
     RESTAURANTS ||--o{ AI_RECOMMENDATIONS : "menerima"
+    RESTAURANTS ||--o{ AGENT_EXECUTION_LOGS : "merekam"
     RESTAURANTS ||--o{ CATEGORIES : "mempunyai"
     RESTAURANTS ||--o{ PRODUCTS : "menjual"
     RESTAURANTS ||--o{ INGREDIENTS : "mengelola"
@@ -31,20 +35,20 @@ erDiagram
 
     CHAT_SESSIONS ||--o{ CHAT_MESSAGES : "berisi"
     CHAT_SESSIONS |o--o{ AI_RECOMMENDATIONS : "memicu"
+    CHAT_SESSIONS |o--o{ AGENT_EXECUTION_LOGS : "jejak_tool"
 
     PROFIT_TARGETS |o--o{ AI_RECOMMENDATIONS : "acuan"
 
     AI_RECOMMENDATIONS |o--o{ PROMOTIONS : "mengusulkan"
-    AI_RECOMMENDATIONS ||--o{ INGREDIENT_ALTERNATIVES : "menyarankan"
+    AI_RECOMMENDATIONS |o--o{ AGENT_EXECUTION_LOGS : "jejak_eksekusi"
 
-    CATEGORIES ||--o{ PRODUCTS : "mengelompokkan"
+    CATEGORIES |o--o{ PRODUCTS : "mengelompokkan"
 
     PRODUCTS ||--o{ RECIPES : "tersusun"
     PRODUCTS ||--o{ PROMOTION_DETAILS : "termasuk"
     PRODUCTS ||--o{ SALE_DETAILS : "terjual"
 
     INGREDIENTS ||--o{ RECIPES : "dipakai"
-    INGREDIENTS ||--o{ INGREDIENT_ALTERNATIVES : "digantikan"
     INGREDIENTS ||--o{ INGREDIENT_PRICE_HISTORIES : "riwayat_harga"
     INGREDIENTS ||--o{ PURCHASE_DETAILS : "dibeli"
 
@@ -62,6 +66,7 @@ erDiagram
         varchar email UK
         varchar password
         datetime created_at
+        datetime updated_at
     }
 
     RESTAURANTS {
@@ -70,13 +75,72 @@ erDiagram
         varchar name
         text address
         varchar phone
+        decimal opening_cash_balance "saldo awal kas"
+        datetime created_at
+        datetime updated_at
     }
 
-    RESTAURANT_USERS {
+    CATEGORIES {
         uuid id PK
         uuid restaurant_id FK
-        uuid user_id FK
-        enum role "owner, cashier"
+        varchar name
+        datetime created_at
+        datetime updated_at
+    }
+
+    PRODUCTS {
+        uuid id PK
+        uuid restaurant_id FK
+        uuid category_id FK "nullable"
+        varchar name
+        text description "nullable"
+        varchar image_url "nullable"
+        decimal selling_price
+        decimal packaging_cost
+        int batch_portions "default 1"
+        decimal labor_cost
+        decimal overhead_cost
+        decimal fixed_cost_monthly
+        decimal target_margin "default 0.30"
+        boolean is_active
+        datetime deleted_at "soft delete"
+    }
+
+    INGREDIENTS {
+        uuid id PK
+        uuid restaurant_id FK
+        varchar name
+        varchar brand "nullable"
+        varchar unit "gram, ml, pcs"
+        decimal stock
+        decimal minimum_stock
+        decimal current_price
+        decimal waste_rate "0.0000 - 0.9500"
+        decimal quality_score "1.00 - 10.00"
+        datetime deleted_at "soft delete"
+    }
+
+    RECIPES {
+        uuid id PK
+        uuid product_id FK
+        uuid ingredient_id FK
+        decimal quantity "per batch"
+    }
+
+    INGREDIENT_PRICE_HISTORIES {
+        uuid id PK
+        uuid ingredient_id FK
+        decimal old_price "nullable"
+        decimal price
+        datetime recorded_at
+    }
+
+    PROFIT_TARGETS {
+        uuid id PK
+        uuid restaurant_id FK
+        decimal target_amount
+        date start_date
+        date end_date
     }
 
     CHAT_SESSIONS {
@@ -91,16 +155,9 @@ erDiagram
         uuid id PK
         uuid session_id FK
         enum sender "user, ai"
-        text message
+        longtext message
+        json metadata "nullable: widget/chart"
         datetime created_at
-    }
-
-    PROFIT_TARGETS {
-        uuid id PK
-        uuid restaurant_id FK
-        decimal target_amount
-        date start_date
-        date end_date
     }
 
     AI_RECOMMENDATIONS {
@@ -109,62 +166,29 @@ erDiagram
         uuid user_id FK
         uuid session_id FK "nullable"
         uuid profit_target_id FK "nullable"
-        enum type "ingredient, sales_strategy, bundling"
+        enum type "bundling, ingredient, sales_strategy, price_adjustment"
+        enum status "pending, approved, rejected, stale"
         varchar title
         text explanation
-        json recommendation_data
+        decimal cost_snapshot "nullable: validasi stale"
+        json recommendation_data "item bundle / simulasi skor 0-100 / harga saran"
         datetime created_at
     }
 
-    CATEGORIES {
+    AGENT_EXECUTION_LOGS {
         uuid id PK
         uuid restaurant_id FK
-        varchar name
-    }
-
-    PRODUCTS {
-        uuid id PK
-        uuid restaurant_id FK
-        uuid category_id FK
-        varchar name
-        text description
-        decimal selling_price
-        boolean is_active
-    }
-
-    INGREDIENTS {
-        uuid id PK
-        uuid restaurant_id FK
-        varchar name
-        varchar unit
-        decimal stock
-        decimal minimum_stock
-        decimal current_price
-    }
-
-    RECIPES {
-        uuid id PK
-        uuid product_id FK
-        uuid ingredient_id FK
-        decimal quantity
-    }
-
-    INGREDIENT_PRICE_HISTORIES {
-        uuid id PK
-        uuid ingredient_id FK
-        decimal price
-        datetime recorded_at
-    }
-
-    INGREDIENT_ALTERNATIVES {
-        uuid id PK
-        uuid recommendation_id FK
-        uuid ingredient_id FK
-        varchar alternative_name
-        decimal estimated_price
-        varchar unit
-        text reason
-        enum status "pending, approved, rejected"
+        uuid user_id FK "nullable"
+        uuid session_id FK "nullable"
+        uuid recommendation_id FK "nullable"
+        varchar workflow_type "bundling, ingredient, strategy, chatbot"
+        smallint step_order
+        varchar tool_name
+        json input_payload "nullable"
+        json output_summary "nullable"
+        enum status "success, fallback, error"
+        int latency_ms
+        datetime created_at
     }
 
     PROMOTIONS {
@@ -173,12 +197,13 @@ erDiagram
         uuid recommendation_id FK "nullable"
         uuid approved_by FK "nullable"
         varchar name
+        text description "nullable"
         enum type "bundling, discount, decoy"
         enum source "manual, ai"
         decimal promo_price
         enum status "pending, approved, rejected, ended"
-        datetime start_date
-        datetime end_date
+        datetime start_date "nullable"
+        datetime end_date "nullable"
     }
 
     PROMOTION_DETAILS {
@@ -201,6 +226,7 @@ erDiagram
         decimal paid_amount
         decimal change_amount
         enum status "paid, void"
+        text note "nullable"
         datetime transaction_date
     }
 
@@ -211,7 +237,7 @@ erDiagram
         uuid promotion_id FK "nullable"
         int quantity
         decimal unit_price
-        decimal unit_cost "HPP saat terjual"
+        decimal unit_cost "snapshot HPP saat terjual"
         decimal subtotal
     }
 
@@ -221,9 +247,10 @@ erDiagram
         uuid user_id FK
         uuid sale_id FK,UK "nullable, unique"
         enum type "in, out"
-        varchar category
-        text description
+        varchar category "penjualan, modal, pinjaman, belanja_bahan, gaji, operasional, cicilan, prive, lainnya"
+        text description "nullable"
         decimal amount
+        enum status "posted, void"
         datetime transaction_date
     }
 
@@ -238,30 +265,26 @@ erDiagram
 
 ---
 
-## 2. Kelompok Domain (19 Tabel)
+## 2. Kelompok Domain (18 Tabel Efisien)
 
-| Domain | Tabel | Fungsi Utama |
-| :--- | :--- | :--- |
-| **Tenant & Akun** | `users`, `restaurants`, `restaurant_users` | Manajemen pemilik UMKM dan ruang lingkup restoran (`restaurant_id`). |
-| **Menu, Resep & Inventori** | `categories`, `products`, `ingredients`, `recipes`, `ingredient_price_histories` | Katalog menu, BOM resep untuk hitung HPP, stok & batas minimum, serta histori fluktuasi harga bahan. |
-| **POS & Arus Kas** | `sales`, `sale_details`, `cash_transactions`, `purchase_details` | Transaksi kasir multi-item, snapshot HPP saat terjual (`unit_cost`), buku kas masuk/keluar, dan rincian belanja bahan baku. |
-| **Promo & Strategi Harga** | `promotions`, `promotion_details` | Promo manual maupun usulan AI (`bundling`, `discount`, `decoy`) beserta peran item (`item`, `target`, `decoy`). |
-| **Asisten AI & Target Laba** | `profit_targets`, `chat_sessions`, `chat_messages`, `ai_recommendations`, `ingredient_alternatives` | Target laba, riwayat chatbot AI, pusat rekomendasi AI, dan alternatif bahan baku dengan approval owner. |
+| Domain | Tabel | Jumlah | Fungsi Utama |
+| :--- | :--- | :---: | :--- |
+| **Tenant & Akun** | `users`, `restaurants` | **2** | Akun *Owner* (UUID) dan profil restoran (`owner_id`, `opening_cash_balance`). |
+| **Menu, Resep & Inventori** | `categories`, `products`, `ingredients`, `recipes`, `ingredient_price_histories` | **5** | Katalog menu + biaya HPP/batch/TK/overhead/BEP, BOM resep, stok + susut + skor kualitas, dan histori harga bahan. |
+| **POS & Arus Kas** | `sales`, `sale_details`, `cash_transactions`, `purchase_details` | **4** | Transaksi kasir multi-item, *snapshot* HPP (`unit_cost`), buku kas masuk/keluar berstatus audit (`posted/void`), dan rincian belanja bahan. |
+| **Promo & Strategi Harga** | `promotions`, `promotion_details` | **2** | Promo manual maupun hasil *approval* AI (`bundling`, `discount`, `decoy`) beserta peran item (`item`, `target`, `decoy`). |
+| **Target Laba & Agen AI** | `profit_targets`, `chat_sessions`, `chat_messages`, `ai_recommendations`, `agent_execution_logs` | **5** | Target laba, riwayat chatbot multi-sesi + *rich widget*, pusat 3 gerbang *approval* AI (cap-5 promo, alternatif bahan skor 0–100, harga saran), dan jejak *tool calling* Tech League. |
 
 ---
 
-## 3. Aturan Domain & Catatan Implementasi
+## 3. Aturan Domain & Invarian Skema
 
-Saat mengimplementasikan migrasi Laravel, model Eloquent, API, atau fitur Flutter dari ERD ini, perhatikan ketentuan berikut (mengacu pada `GEMINI.md`):
-
-1. **Multi-Tenant (`restaurant_id`):** Seluruh query operasional (menu, kategori, bahan baku, penjualan, kas, target laba, promo, chat, rekomendasi AI) wajib di-scope berdasarkan `restaurant_id`.
-2. **Single Unified Role (`Owner`) di MVP:**
-   - Meskipun tabel `restaurant_users` (`owner, cashier`) dan kolom `sales.cashier_id` disiapkan di ERD sebagai *future-proofing*, cakupan saat ini menggabungkan peran Owner dan Kasir menjadi satu role **`Owner`**.
-   - Jangan membuat UI manajemen staf/kasir atau filter kasir kecuali diminta secara eksplisit; isi `sales.cashier_id` dengan ID `Owner` yang aktif.
-3. **Alur Approval AI (Maksimal 5 Pending):**
-   - Promo (`promotions` dengan `source = 'ai'`) dan alternatif bahan (`ingredient_alternatives`) **tidak pernah aktif otomatis** — wajib melalui persetujuan Owner (`status: pending -> approved / rejected`).
-   - Rekomendasi AI pending dibatasi **maksimal 5 item** per restoran. Saat implementasi migrasi, pertimbangkan menambahkan kolom `status` (`pending, approved, rejected`) pada `ai_recommendations` agar batas cap-5 mudah ditegakkan untuk semua tipe rekomendasi termasuk `sales_strategy`.
+1. **Multi-Tenant (`restaurant_id`):** Seluruh query operasional wajib memakai *local scope* `forRestaurant($restaurantId)` melalui trait `BelongsToRestaurant`.
+2. **Single Unified Role (`Owner`):** `restaurants.owner_id` dan `sales.cashier_id` keduanya menunjuk ke `users.id` milik *Owner* aktif.
+3. **3 Gerbang *Human-in-the-Loop* Terpadu di `ai_recommendations`:**
+   - **Promo Bundling / Decoy (`type = bundling | sales_strategy`):** Batas keras maksimal **5 slot `pending`** per restoran; saat `approved`, otomatis membuat `promotions` + `promotion_details`.
+   - **Alternatif Bahan Baku (`type = ingredient`):** Menyimpan hasil **Simulasi Skor 0–100** pada `recommendation_data`; saat `approved`, memperbarui `recipes` pada produk terdampak.
+   - **Penyesuaian Harga Saran (`type = price_adjustment`):** Menyimpan `cost_snapshot`; jika HPP berubah sebelum disetujui, status otomatis menjadi `stale`.
 4. **Integritas Keuangan & Inventori:**
-   - `sale_details.unit_cost` wajib menyimpan snapshot HPP pada saat transaksi terjadi agar laporan margin historis tidak berubah saat harga bahan baku diperbarui.
-   - `cash_transactions.sale_id` bersifat `nullable` dan `unique`: terisi untuk kas masuk otomatis dari POS, dan `null` untuk pencatatan kas masuk/keluar manual (seperti belanja bahan yang dirinci di `purchase_details`).
-   - Saat implementasi migrasi Laravel, pertimbangkan menambahkan `updated_at` (`timestamps()`), soft delete (`deleted_at`) untuk `products` dan `ingredients`, serta `status` (`posted, void`) pada `cash_transactions` untuk sinkronisasi saat transaksi `sales` di-void.
+   - `sale_details.unit_cost` wajib menyimpan *snapshot* HPP efektif saat transaksi terjadi.
+   - `cash_transactions.sale_id` bersifat `nullable` dan `unique` (`null` untuk kas manual); saat `sales` di-*void*, `cash_transactions.status` ikut menjadi `void` dan stok dipulihkan.
