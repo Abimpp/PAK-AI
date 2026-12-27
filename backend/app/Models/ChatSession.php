@@ -22,7 +22,9 @@ class ChatSession extends Model
 
     public function messages(): HasMany
     {
-        return $this->hasMany(ChatMessage::class, 'session_id')->orderBy('created_at');
+        return $this->hasMany(ChatMessage::class, 'session_id')
+            ->orderBy('created_at')
+            ->orderBy('id');
     }
 
     public function aiRecommendations(): HasMany

@@ -37,8 +37,61 @@ class AiIngredientScreenTest extends TestCase
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
+        // API key kosong wajib mengembalikan error eksplisit tanpa fallback palsu
         config()->set('pakai.gemini.api_key', '');
-        Http::fake();
+        $this->actingAs($owner)
+            ->from('/ai/ingredients')
+            ->post('/ai/ingredients/analyze', ['w_cost' => 60])
+            ->assertRedirect('/ai/ingredients')
+            ->assertSessionHasErrors('ai');
+
+        // Dengan respons Gemini valid -> hasil simulasi skor 0-100 tercipta dan bisa diterapkan ke resep
+        config()->set('pakai.gemini.api_key', 'test-fake-key');
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'parts' => [[
+                                'text' => json_encode([
+                                    'alternative_name' => 'Blend 65% Cabai Rawit + 35% Cabai Keriting',
+                                    'price_discount_percent' => 22,
+                                    'quality_score' => 8.4,
+                                    'quality_impact_note' => 'Tetap pedas segar dengan biaya jauh lebih hemat.',
+                                ]),
+                            ]],
+                        ],
+                    ]],
+                ], 200)
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'parts' => [[
+                                'text' => json_encode([
+                                    'alternative_name' => 'Minyak Goreng Kemasan Curah Premium 18L',
+                                    'price_discount_percent' => 18,
+                                    'quality_score' => 8.3,
+                                    'quality_impact_note' => 'Titik asap stabil dan lebih hemat per liter.',
+                                ]),
+                            ]],
+                        ],
+                    ]],
+                ], 200)
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'parts' => [[
+                                'text' => json_encode([
+                                    'alternative_name' => 'Ayam Broiler Kemitraan Pemasok Lokal',
+                                    'price_discount_percent' => 15,
+                                    'quality_score' => 8.6,
+                                    'quality_impact_note' => 'Kesegaran terjaga dengan harga grosir rutin.',
+                                ]),
+                            ]],
+                        ],
+                    ]],
+                ], 200),
+        ]);
 
         $this->actingAs($owner)
             ->post('/ai/ingredients/analyze', ['w_cost' => 60])

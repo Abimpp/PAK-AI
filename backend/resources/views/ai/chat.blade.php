@@ -2,13 +2,6 @@
     use App\Enums\ChatSender;
     use App\Support\Format;
 
-    $formatChatText = static function (string $text): string {
-        $escaped = e($text);
-        $bolded = preg_replace('/\*\*(.+?)\*\*/s', '<strong class="font-semibold text-ink">$1</strong>', $escaped) ?? $escaped;
-
-        return nl2br($bolded, false);
-    };
-
     $quickPrompts = [
         'Tampilkan best seller dan worst seller bulan ini',
         'Hitung estimasi profit minggu ini',
@@ -214,23 +207,44 @@
                         @else
                             @php
                                 $meta = is_array($msg->metadata) ? $msg->metadata : [];
+                                $isError = (bool) ($meta['is_error'] ?? false);
                                 $widgetType = $meta['widget_type'] ?? null;
                                 $bestSellers = is_array($meta['best_sellers'] ?? null) ? $meta['best_sellers'] : [];
                                 $worstSellers = is_array($meta['worst_sellers'] ?? null) ? $meta['worst_sellers'] : [];
                                 $lowStock = is_array($meta['low_stock'] ?? null) ? $meta['low_stock'] : [];
                                 $priceSpikes = is_array($meta['price_spikes'] ?? null) ? $meta['price_spikes'] : [];
                                 $toolTraces = is_array($meta['tool_traces'] ?? null) ? $meta['tool_traces'] : [];
-                                $showBundleActions = $widgetType === 'sales_ranking' || ! empty($meta['suggested_bundle']);
+                                $showBundleActions = ! $isError && ($widgetType === 'sales_ranking' || ! empty($meta['suggested_bundle']));
                             @endphp
                             <div class="flex max-w-3xl items-start gap-3">
-                                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-ai-soft text-ai">
-                                    <x-icon name="sparkles" class="h-4 w-4" />
-                                </div>
-
-                                <div class="min-w-0 flex-1 space-y-4 rounded-2xl rounded-tl-sm border border-indigo-200/80 bg-surface p-4 shadow-xs sm:p-5">
-                                    <div class="space-y-2 text-sm leading-relaxed text-ink">
-                                        {!! $formatChatText($msg->message) !!}
+                                @if ($isError)
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-red-200 bg-danger-soft text-danger-ink">
+                                        <x-icon name="alert-triangle" class="h-4 w-4" />
                                     </div>
+                                @else
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-ai-soft text-ai">
+                                        <x-icon name="sparkles" class="h-4 w-4" />
+                                    </div>
+                                @endif
+
+                                <div
+                                    @if ($isError) role="alert" @endif
+                                    class="min-w-0 flex-1 space-y-4 rounded-2xl rounded-tl-sm border p-4 shadow-xs sm:p-5 {{ $isError ? 'border-red-200 bg-danger-soft/75' : 'border-indigo-200/80 bg-surface' }}"
+                                >
+                                    @if ($isError)
+                                        <div class="space-y-1">
+                                            <p class="text-xs font-bold tracking-wide text-danger-ink uppercase">
+                                                Gagal Memproses Permintaan AI
+                                            </p>
+                                            <p class="text-sm leading-relaxed text-danger-ink">
+                                                {{ $msg->message }}
+                                            </p>
+                                        </div>
+                                    @else
+                                        <div class="space-y-2 text-sm leading-relaxed text-ink">
+                                            {!! Format::chatMarkdown($msg->message) !!}
+                                        </div>
+                                    @endif
 
                                     {{-- Embedded Widget: Best Seller & Worst Seller --}}
                                     @if ($widgetType === 'sales_ranking' && ($bestSellers !== [] || $worstSellers !== []))

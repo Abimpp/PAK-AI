@@ -63,7 +63,9 @@ class GeminiClientService
                     return $this->parseSuccess($response->json() ?? [], $model, $latencyMs);
                 }
 
-                $lastError = "HTTP {$response->status()} pada model {$model}";
+                $apiErr = trim((string) ($response->json('error.message') ?? ''));
+                $lastError = "HTTP {$response->status()} pada model {$model}"
+                    .($apiErr !== '' ? ': '.mb_substr($apiErr, 0, 220) : '');
                 if (! in_array($response->status(), [400, 404, 429, 500, 502, 503, 504], true)) {
                     break;
                 }
@@ -163,6 +165,7 @@ class GeminiClientService
         $parts = (array) ($json['candidates'][0]['content']['parts'] ?? []);
         $textChunks = [];
         $functionCalls = [];
+        $normalizedParts = [];
 
         foreach ($parts as $part) {
             if (! is_array($part)) {
@@ -173,15 +176,20 @@ class GeminiClientService
             }
             if (isset($part['functionCall']) && is_array($part['functionCall'])) {
                 $name = (string) ($part['functionCall']['name'] ?? '');
+                $rawArgs = $part['functionCall']['args'] ?? [];
+                $args = is_array($rawArgs) ? $rawArgs : [];
+
+                // Pastikan args kosong tetap diserialisasi sebagai JSON object {} (bukan []) saat dikirim balik ke Gemini
+                $part['functionCall']['args'] = $args === [] ? (object) [] : $args;
+
                 if ($name !== '') {
                     $functionCalls[] = [
                         'name' => $name,
-                        'args' => is_array($part['functionCall']['args'] ?? null)
-                            ? $part['functionCall']['args']
-                            : [],
+                        'args' => $args,
                     ];
                 }
             }
+            $normalizedParts[] = $part;
         }
 
         return [
@@ -189,7 +197,7 @@ class GeminiClientService
             'model' => $model,
             'text' => trim(implode("\n", $textChunks)),
             'function_calls' => $functionCalls,
-            'raw_parts' => $parts,
+            'raw_parts' => $normalizedParts,
             'latency_ms' => $latencyMs,
             'error' => null,
         ];

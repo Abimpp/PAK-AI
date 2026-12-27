@@ -69,23 +69,35 @@ class AiBundlingAndEngineTest extends TestCase
             ->assertSessionHasErrors('quota');
     }
 
-    public function test_deterministic_fallback_generates_bundle_without_crash_when_gemini_fails(): void
+    public function test_bundling_generation_returns_explicit_error_when_gemini_fails_or_unconfigured(): void
     {
         $this->seed(PakAiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
+        // 1) API key kosong -> error eksplisit tanpa membuat rekomendasi palsu
+        config()->set('pakai.gemini.api_key', '');
+        $this->actingAs($owner)
+            ->from('/ai/bundling')
+            ->post('/ai/bundling/generate')
+            ->assertRedirect('/ai/bundling')
+            ->assertSessionHasErrors('ai');
+
+        $this->assertSame(4, AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count());
+
+        // 2) Gemini mengembalikan 503 -> error eksplisit tanpa fallback palsu
         config()->set('pakai.gemini.api_key', 'test-fake-key');
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::response(['error' => 'Service Unavailable'], 503),
         ]);
 
         $this->actingAs($owner)
+            ->from('/ai/bundling')
             ->post('/ai/bundling/generate')
-            ->assertRedirect(route('ai.bundling', ['status' => 'pending']))
-            ->assertSessionHas('status');
+            ->assertRedirect('/ai/bundling')
+            ->assertSessionHasErrors('ai');
 
-        $this->assertSame(5, AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count());
+        $this->assertSame(4, AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count());
     }
 
     public function test_owner_can_approve_and_reject_recommendations_while_cross_tenant_is_forbidden(): void

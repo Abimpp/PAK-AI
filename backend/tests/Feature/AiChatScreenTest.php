@@ -134,44 +134,169 @@ class AiChatScreenTest extends TestCase
         ]);
     }
 
-    public function test_chat_fallback_handles_delivery_commission_simulation_and_ingredient_widget(): void
+    public function test_chat_sends_history_in_chronological_order_with_latest_message_last(): void
     {
         $this->seed(PakAiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
-        config(['pakai.gemini.api_key' => '']);
+        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
 
         $session = ChatSession::create([
             'restaurant_id' => $restaurant->id,
             'user_id' => $owner->id,
-            'title' => 'Simulasi & Bahan',
+            'title' => 'Percakapan Baru',
         ]);
 
-        // 1) Simulasi komisi ojol GoFood 20%
-        $resDelivery = $this->actingAs($owner)
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'role' => 'model',
+                            'parts' => [['text' => 'Ringkasan keuangan bulan ini sudah dicek.']],
+                        ],
+                    ]],
+                ], 200)
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'role' => 'model',
+                            'parts' => [['text' => 'Menu yang kurang laris bulan ini adalah Es Jeruk Segar.']],
+                        ],
+                    ]],
+                ], 200),
+        ]);
+
+        // Putaran 1
+        $this->actingAs($owner)
             ->postJson("/ai/chat/sessions/{$session->id}/messages", [
-                'message' => 'Simulasi harga GoFood komisi 20% untuk target Rp 20.000',
+                'message' => 'Bagaimana kondisi keuangan bisnis saya?',
+            ])
+            ->assertOk();
+
+        // Putaran 2 (pertanyaan berbeda)
+        $this->actingAs($owner)
+            ->postJson("/ai/chat/sessions/{$session->id}/messages", [
+                'message' => 'Menu makanan mana yang kurang laris?',
+            ])
+            ->assertOk();
+
+        $recorded = Http::recorded();
+        $this->assertCount(2, $recorded);
+
+        $secondRequestContents = $recorded[1][0]['contents'];
+        $this->assertCount(3, $secondRequestContents);
+        $this->assertSame('Bagaimana kondisi keuangan bisnis saya?', $secondRequestContents[0]['parts'][0]['text']);
+        $this->assertSame('Ringkasan keuangan bulan ini sudah dicek.', $secondRequestContents[1]['parts'][0]['text']);
+        $this->assertSame('Menu makanan mana yang kurang laris?', $secondRequestContents[2]['parts'][0]['text']);
+    }
+
+    public function test_zero_arg_tool_call_serializes_args_as_json_object_on_step_two(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+
+        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+
+        $session = ChatSession::create([
+            'restaurant_id' => $restaurant->id,
+            'user_id' => $owner->id,
+            'title' => 'Percakapan Baru',
+        ]);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'role' => 'model',
+                            'parts' => [[
+                                'functionCall' => [
+                                    'name' => 'list_products_with_hpp',
+                                    'args' => (object) [],
+                                ],
+                            ]],
+                        ],
+                    ]],
+                ], 200)
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'role' => 'model',
+                            'parts' => [[
+                                'text' => 'Menu aktif saat ini meliputi Ayam Geprek Original dan Es Teh Manis.',
+                            ]],
+                        ],
+                    ]],
+                ], 200),
+        ]);
+
+        $this->actingAs($owner)
+            ->postJson("/ai/chat/sessions/{$session->id}/messages", [
+                'message' => 'Restoran saya ada menu makanan apa saja sih?',
+            ])
+            ->assertOk()
+            ->assertJsonPath('ai_message.metadata.tool_traces.0.tool_name', 'list_products_with_hpp');
+
+        $recorded = Http::recorded();
+        $this->assertCount(2, $recorded);
+        // Pastikan raw JSON body Step 2 mengirim "args":{} bukan "args":[]
+        $this->assertStringContainsString('"args":{}', $recorded[1][0]->body());
+    }
+
+    public function test_chat_keeps_user_message_and_records_ai_error_bubble_when_gemini_fails_or_unconfigured(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+
+        $session = ChatSession::create([
+            'restaurant_id' => $restaurant->id,
+            'user_id' => $owner->id,
+            'title' => 'Sesi Uji Error',
+        ]);
+
+        // 1) API key kosong -> pesan Owner tetap masuk, AI menampilkan kartu error transparan
+        config(['pakai.gemini.api_key' => '']);
+        $this->actingAs($owner)
+            ->postJson("/ai/chat/sessions/{$session->id}/messages", [
+                'message' => 'Cek profit minggu ini',
+            ])
+            ->assertOk()
+            ->assertJsonPath('ai_message.metadata.is_error', true);
+
+        $this->assertDatabaseHas('chat_messages', [
+            'session_id' => $session->id,
+            'sender' => ChatSender::User->value,
+            'message' => 'Cek profit minggu ini',
+        ]);
+        $this->assertSame(2, ChatMessage::where('session_id', $session->id)->count());
+
+        // 2) Gemini API error 503 -> pesan Owner tetap masuk, AI mencatat error asli + log eksekusi error
+        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'error' => ['message' => 'Model overloaded sementara'],
+            ], 503),
+        ]);
+
+        $res = $this->actingAs($owner)
+            ->postJson("/ai/chat/sessions/{$session->id}/messages", [
+                'message' => 'Bahan baku mana yang naik?',
             ]);
 
-        $resDelivery->assertOk()
-            ->assertJsonPath('ai_message.metadata.tool_traces.0.tool_name', 'simulate_delivery_price');
-        $this->assertStringContainsString('25.000', (string) $resDelivery->json('ai_message.message'));
+        $res->assertOk()
+            ->assertJsonPath('ai_message.metadata.is_error', true);
+        $this->assertStringContainsString('503', (string) $res->json('ai_message.message'));
+        $this->assertStringContainsString('Model overloaded sementara', (string) $res->json('ai_message.message'));
 
-        // 2) Anomali bahan baku memunculkan embedded widget ingredient_alerts
-        $resIngredient = $this->actingAs($owner)
-            ->postJson("/ai/chat/sessions/{$session->id}/messages", [
-                'message' => 'Bahan baku mana yang harganya paling naik?',
-            ]);
-
-        $resIngredient->assertOk()
-            ->assertJsonPath('ai_message.metadata.widget_type', 'ingredient_alerts');
-
-        $this->assertGreaterThanOrEqual(
-            2,
-            AgentExecutionLog::where('session_id', $session->id)->where('workflow_type', 'chatbot')->count()
-        );
         $this->assertSame(4, ChatMessage::where('session_id', $session->id)->count());
+        $this->assertGreaterThanOrEqual(
+            1,
+            AgentExecutionLog::where('session_id', $session->id)->where('status', 'error')->count()
+        );
     }
 
     public function test_queue_bundle_from_chat_respects_max_five_pending_approval_slots(): void
@@ -180,7 +305,22 @@ class AiChatScreenTest extends TestCase
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
-        config(['pakai.gemini.api_key' => '']);
+        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => json_encode([
+                                'title' => 'Paket Hemat Chat AI',
+                                'explanation' => 'Dipasangkan dari data performa menu chatbot untuk mendongkrak penjualan.',
+                                'strategy_tag' => 'Rekomendasi Chat',
+                            ]),
+                        ]],
+                    ],
+                ]],
+            ], 200),
+        ]);
 
         // Seeder memiliki 4 slot pending -> antrekan slot ke-5 berhasil
         $this->assertSame(4, AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count());

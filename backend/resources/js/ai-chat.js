@@ -15,10 +15,80 @@ function escapeHtml(text) {
         .replace(/'/g, '&#39;');
 }
 
+function formatInlineMarkdown(raw) {
+    return escapeHtml(raw)
+        .replace(/`([^`]+)`/g, '<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-ai-ink">$1</code>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-ink">$1</strong>')
+        .replace(/(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, '<em class="italic text-ink-muted">$1</em>');
+}
+
 function formatMessageHtml(text) {
-    return escapeHtml(text)
-        .replace(/\*\*(.+?)\*\*/gs, '<strong class="font-semibold text-ink">$1</strong>')
-        .replace(/\n/g, '<br>');
+    const lines = String(text ?? '').trim().split(/\r\n|\r|\n/);
+    const html = [];
+    let listType = null;
+
+    const closeList = () => {
+        if (listType !== null) {
+            html.push(listType === 'ol' ? '</ol>' : '</ul>');
+            listType = null;
+        }
+    };
+
+    lines.forEach((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+            closeList();
+            return;
+        }
+
+        if (/^([-*_])\1{2,}$/.test(trimmed)) {
+            closeList();
+            html.push('<hr class="my-2 border-slate-200">');
+            return;
+        }
+
+        const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+        if (headingMatch) {
+            closeList();
+            html.push(`<h3 class="pt-1 text-sm font-bold text-ink">${formatInlineMarkdown(headingMatch[1])}</h3>`);
+            return;
+        }
+
+        const quoteMatch = trimmed.match(/^>\s?(.*)$/);
+        if (quoteMatch) {
+            closeList();
+            html.push(`<blockquote class="rounded-lg border-l-3 border-amber-400 bg-amber-50/70 px-3 py-2 text-xs leading-relaxed text-ink">${formatInlineMarkdown(quoteMatch[1])}</blockquote>`);
+            return;
+        }
+
+        const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+        if (ulMatch) {
+            if (listType !== 'ul') {
+                closeList();
+                html.push('<ul class="list-disc space-y-1 pl-5">');
+                listType = 'ul';
+            }
+            html.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
+            return;
+        }
+
+        const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+        if (olMatch) {
+            if (listType !== 'ol') {
+                closeList();
+                html.push('<ol class="list-decimal space-y-1 pl-5">');
+                listType = 'ol';
+            }
+            html.push(`<li>${formatInlineMarkdown(olMatch[1])}</li>`);
+            return;
+        }
+
+        closeList();
+        html.push(`<p>${formatInlineMarkdown(trimmed)}</p>`);
+    });
+
+    closeList();
+    return html.join('\n');
 }
 
 function formatQuantity(qty, unit) {
@@ -263,6 +333,7 @@ export function initAiChatPage() {
         `;
         thread.appendChild(wrapper);
         scrollToBottom();
+        return wrapper;
     };
 
     const appendTypingIndicator = () => {
@@ -284,15 +355,16 @@ export function initAiChatPage() {
 
     const appendAiCard = (aiMessage, pendingCount, maxSlots) => {
         const meta = aiMessage.metadata && typeof aiMessage.metadata === 'object' ? aiMessage.metadata : {};
+        const isError = Boolean(meta.is_error);
         let widgetHtml = '';
-        if (meta.widget_type === 'sales_ranking') {
+        if (!isError && meta.widget_type === 'sales_ranking') {
             widgetHtml = renderSalesRankingWidget(meta);
-        } else if (meta.widget_type === 'ingredient_alerts') {
+        } else if (!isError && meta.widget_type === 'ingredient_alerts') {
             widgetHtml = renderIngredientAlertsWidget(meta);
         }
 
         const tracesHtml = renderToolTraces(meta.tool_traces);
-        const showBundleActions = meta.widget_type === 'sales_ranking' || Boolean(meta.suggested_bundle);
+        const showBundleActions = !isError && (meta.widget_type === 'sales_ranking' || Boolean(meta.suggested_bundle));
         const actionsHtml = showBundleActions
             ? renderBundleActionBar({
                   promotionsUrl: form.getAttribute('data-promotions-url') || '/promotions',
@@ -303,20 +375,39 @@ export function initAiChatPage() {
               })
             : '';
 
-        const wrapper = document.createElement('div');
-        wrapper.className = 'flex max-w-3xl items-start gap-3';
-        wrapper.innerHTML = `
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-ai-soft text-ai">
+        const avatarHtml = isError
+            ? `<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-red-200 bg-danger-soft text-danger-ink">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+                    <path d="M12 9v4" />
+                    <path d="M12 17h.01" />
+                </svg>
+            </div>`
+            : `<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-ai-soft text-ai">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
                     <path d="M20 3v4" />
                     <path d="M22 5h-4" />
                 </svg>
-            </div>
-            <div class="min-w-0 flex-1 space-y-4 rounded-2xl rounded-tl-sm border border-indigo-200/80 bg-surface p-4 shadow-xs sm:p-5">
-                <div class="space-y-2 text-sm leading-relaxed text-ink">
-                    ${formatMessageHtml(aiMessage.message || '')}
-                </div>
+            </div>`;
+
+        const bodyHtml = isError
+            ? `<div class="space-y-1">
+                <p class="text-xs font-bold tracking-wide text-danger-ink uppercase">Gagal Memproses Permintaan AI</p>
+                <p class="text-sm leading-relaxed text-danger-ink">${escapeHtml(aiMessage.message || '')}</p>
+            </div>`
+            : `<div class="space-y-2 text-sm leading-relaxed text-ink">${formatMessageHtml(aiMessage.message || '')}</div>`;
+
+        const cardClasses = isError
+            ? 'border-red-200 bg-danger-soft/75'
+            : 'border-indigo-200/80 bg-surface';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex max-w-3xl items-start gap-3';
+        wrapper.innerHTML = `
+            ${avatarHtml}
+            <div ${isError ? 'role="alert"' : ''} class="min-w-0 flex-1 space-y-4 rounded-2xl rounded-tl-sm border p-4 shadow-xs sm:p-5 ${cardClasses}">
+                ${bodyHtml}
                 ${widgetHtml}
                 ${tracesHtml}
                 ${actionsHtml}
@@ -373,8 +464,15 @@ export function initAiChatPage() {
 
             if (!response.ok) {
                 const validationMsg = payload?.errors?.message?.[0] || payload?.message || 'Gagal menghubungi Asisten AI. Silakan coba lagi.';
-                showError(validationMsg);
-                input.value = text;
+                appendAiCard(
+                    {
+                        message: validationMsg,
+                        metadata: { is_error: true },
+                        created_at: 'Baru saja',
+                    },
+                    Number(form.getAttribute('data-pending-count') ?? 0),
+                    Number(form.getAttribute('data-max-slots') ?? 5)
+                );
                 return;
             }
 
@@ -397,8 +495,15 @@ export function initAiChatPage() {
             }
         } catch {
             typingEl.remove();
-            showError('Koneksi terputus saat mengirim pesan. Periksa jaringan lalu coba lagi.');
-            input.value = text;
+            appendAiCard(
+                {
+                    message: 'Koneksi terputus saat mengirim pesan. Periksa jaringan lalu coba lagi.',
+                    metadata: { is_error: true },
+                    created_at: 'Baru saja',
+                },
+                Number(form.getAttribute('data-pending-count') ?? 0),
+                Number(form.getAttribute('data-max-slots') ?? 5)
+            );
         } finally {
             inFlight = false;
             input.disabled = false;

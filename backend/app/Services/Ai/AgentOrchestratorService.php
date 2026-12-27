@@ -32,7 +32,6 @@ class AgentOrchestratorService
         public AgentToolRegistry $toolRegistry,
         public BundleAnalyzerService $bundleAnalyzer,
         public IngredientSimulationService $simulationService,
-        public DeterministicFallbackEngine $fallback,
         public PromotionService $promotionService,
     ) {}
 
@@ -47,6 +46,12 @@ class AgentOrchestratorService
         if ($pendingCount >= $maxSlots) {
             throw ValidationException::withMessages([
                 'quota' => "Kuota rekomendasi promo AI sudah penuh ({$pendingCount}/{$maxSlots}). Setujui atau tolak salah satu usulan terlebih dahulu.",
+            ]);
+        }
+
+        if (! $this->gemini->isConfigured()) {
+            throw ValidationException::withMessages([
+                'ai' => 'GEMINI_API_KEY belum dikonfigurasi. Lengkapi API key Gemini pada berkas .env untuk menghasilkan rekomendasi AI.',
             ]);
         }
 
@@ -80,7 +85,7 @@ class AgentOrchestratorService
                 'candidates_found' => count($candidates),
                 'total_invoices' => $bundleAnalysis['total_invoices'],
             ],
-            'status' => $candidates !== [] ? AgentExecutionStatus::Success : AgentExecutionStatus::Fallback,
+            'status' => $candidates !== [] ? AgentExecutionStatus::Success : AgentExecutionStatus::Error,
             'latency_ms' => max(1, (int) round((microtime(true) - $t2) * 1000)),
         ];
 
@@ -91,54 +96,55 @@ class AgentOrchestratorService
         }
 
         $chosen = $candidates[0];
-        $narrated = $this->fallback->narrateBundle($chosen);
-        $step3Status = AgentExecutionStatus::Fallback;
-        $step3Model = 'deterministic-fallback';
         $t3 = microtime(true);
 
-        // Step 3: Penalaran & copywriting strategi oleh Gemini API (jika dikonfigurasi)
-        if ($this->gemini->isConfigured()) {
-            $system = 'Kamu adalah konsultan strategi promo UMKM restoran Indonesia untuk PAK-AI. '
-                .'Diberikan 1 kandidat paket bundling yang sudah dihitung HPP dan marginnya secara presisi oleh sistem. '
-                .'Balas HANYA dalam format JSON valid tanpa markdown fence dengan kunci: '
-                .'{"title": "nama paket menarik maks 65 karakter", "explanation": "alasan bisnis konkret 2 kalimat Bahasa Indonesia memakai angka yang diberikan", "strategy_tag": "label singkat 2-3 kata"}. '
-                .'Dilarang mengarang angka harga atau margin di luar data yang diberikan.';
+        // Step 3: Penalaran & copywriting strategi oleh Gemini API
+        $system = 'Kamu adalah konsultan strategi promo UMKM restoran Indonesia untuk PAK-AI. '
+            .'Diberikan 1 kandidat paket bundling yang sudah dihitung HPP dan marginnya secara presisi oleh sistem. '
+            .'Balas HANYA dalam format JSON valid tanpa markdown fence dengan kunci: '
+            .'{"title": "nama paket menarik maks 65 karakter", "explanation": "alasan bisnis konkret 2 kalimat Bahasa Indonesia memakai angka yang diberikan", "strategy_tag": "label singkat 2-3 kata"}. '
+            .'Dilarang mengarang angka harga atau margin di luar data yang diberikan.';
 
-            $prompt = 'Restoran: '.$restaurant->name."\nData kandidat bundling terverifikasi:\n".json_encode($chosen, JSON_UNESCAPED_UNICODE);
-            $aiResp = $this->gemini->generateContent(
-                [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-                $system,
-                [],
-                512
-            );
+        $prompt = 'Restoran: '.$restaurant->name."\nData kandidat bundling terverifikasi:\n".json_encode($chosen, JSON_UNESCAPED_UNICODE);
+        $aiResp = $this->gemini->generateContent(
+            [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+            $system,
+            [],
+            512
+        );
 
-            if ($aiResp['ok'] && $aiResp['text'] !== '') {
-                $parsed = $this->extractJsonObject($aiResp['text']);
-                if (is_array($parsed) && ! empty($parsed['title']) && ! empty($parsed['explanation'])) {
-                    $narrated = [
-                        'title' => mb_substr(trim((string) $parsed['title']), 0, 120),
-                        'explanation' => mb_substr(trim((string) $parsed['explanation']), 0, 600),
-                        'strategy_tag' => mb_substr(trim((string) ($parsed['strategy_tag'] ?? $chosen['strategy_tag'])), 0, 40),
-                    ];
-                    $step3Status = AgentExecutionStatus::Success;
-                    $step3Model = (string) $aiResp['model'];
-                }
-            }
+        if (! $aiResp['ok'] || trim($aiResp['text']) === '') {
+            throw ValidationException::withMessages([
+                'ai' => 'Gagal menghasilkan rekomendasi bundling dari Gemini AI: '.($aiResp['error'] ?? 'Layanan AI tidak merespons.'),
+            ]);
         }
+
+        $parsed = $this->extractJsonObject($aiResp['text']);
+        if (! is_array($parsed) || empty($parsed['title']) || empty($parsed['explanation'])) {
+            throw ValidationException::withMessages([
+                'ai' => 'Respons Gemini AI untuk rekomendasi bundling tidak berformat JSON yang valid. Silakan coba lagi.',
+            ]);
+        }
+
+        $narrated = [
+            'title' => mb_substr(trim((string) $parsed['title']), 0, 120),
+            'explanation' => mb_substr(trim((string) $parsed['explanation']), 0, 600),
+            'strategy_tag' => mb_substr(trim((string) ($parsed['strategy_tag'] ?? $chosen['strategy_tag'])), 0, 40),
+        ];
 
         $logs[] = [
             'step_order' => 3,
             'tool_name' => 'propose_bundling_promo',
             'input_payload' => [
                 'pending_slot_check' => ($pendingCount + 1)."/{$maxSlots}",
-                'engine' => $step3Model,
+                'engine' => (string) $aiResp['model'],
             ],
             'output_summary' => [
                 'status' => 'pending_owner_approval',
                 'promo_price' => $chosen['promo_price'],
                 'estimated_margin' => $chosen['estimated_margin'],
             ],
-            'status' => $step3Status,
+            'status' => AgentExecutionStatus::Success,
             'latency_ms' => max(1, (int) round((microtime(true) - $t3) * 1000)),
         ];
 
@@ -257,6 +263,12 @@ class AgentOrchestratorService
         float $wCost = 50.0,
         float $wQuality = 50.0
     ): array {
+        if (! $this->gemini->isConfigured()) {
+            throw ValidationException::withMessages([
+                'ai' => 'GEMINI_API_KEY belum dikonfigurasi. Lengkapi API key Gemini pada berkas .env untuk menjalankan analisis alternatif bahan.',
+            ]);
+        }
+
         $t1 = microtime(true);
         $anomalies = $this->toolRegistry->execute($restaurant, $user, 'detect_ingredient_anomalies');
         $step1Ms = max(1, (int) round((microtime(true) - $t1) * 1000));
@@ -296,53 +308,51 @@ class AgentOrchestratorService
 
         foreach ($targets as $ingredient) {
             $t2 = microtime(true);
-            $candidate = $this->fallback->suggestIngredientAlternative(
+
+            $system = 'Kamu adalah konsultan pengadaan bahan UMKM kuliner Indonesia untuk PAK-AI. '
+                .'Sarankan 1 bahan alternatif atau kombinasi/merek lebih ekonomis di pasar Indonesia untuk bahan baku yang diberikan. '
+                .'Balas HANYA dalam JSON valid tanpa markdown fence: '
+                .'{"alternative_name": "nama alternatif/kombinasi realistis", "price_discount_percent": angka_antara_10_dan_30, "quality_score": angka_antara_7.0_dan_9.5, "quality_impact_note": "catatan dampak rasa & kualitas 1-2 kalimat Bahasa Indonesia"}.';
+
+            $prompt = sprintf(
+                'Restoran: %s | Bahan: %s (Merek: %s) | Satuan dasar: %s | Harga per %s: Rp %s | Skor kualitas: %s/10',
+                $restaurant->name,
                 $ingredient->name,
-                (float) $ingredient->current_price,
-                $ingredient->unit
+                $ingredient->brand ?? '-',
+                $ingredient->unit,
+                $ingredient->unit,
+                $ingredient->current_price,
+                $ingredient->quality_score
             );
-            $simEngine = 'deterministic-fallback';
-            $step2Status = AgentExecutionStatus::Fallback;
 
-            if ($this->gemini->isConfigured()) {
-                $system = 'Kamu adalah konsultan pengadaan bahan UMKM kuliner Indonesia untuk PAK-AI. '
-                    .'Sarankan 1 bahan alternatif atau kombinasi/merek lebih ekonomis di pasar Indonesia untuk bahan baku yang diberikan. '
-                    .'Balas HANYA dalam JSON valid tanpa markdown fence: '
-                    .'{"alternative_name": "nama alternatif/kombinasi realistis", "price_discount_percent": angka_antara_10_dan_30, "quality_score": angka_antara_7.0_dan_9.5, "quality_impact_note": "catatan dampak rasa & kualitas 1-2 kalimat Bahasa Indonesia"}.';
+            $resp = $this->gemini->generateContent(
+                [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                $system,
+                [],
+                400
+            );
 
-                $prompt = sprintf(
-                    'Restoran: %s | Bahan: %s (Merek: %s) | Satuan dasar: %s | Harga per %s: Rp %s | Skor kualitas: %s/10',
-                    $restaurant->name,
-                    $ingredient->name,
-                    $ingredient->brand ?? '-',
-                    $ingredient->unit,
-                    $ingredient->unit,
-                    $ingredient->current_price,
-                    $ingredient->quality_score
-                );
-
-                $resp = $this->gemini->generateContent(
-                    [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-                    $system,
-                    [],
-                    400
-                );
-
-                if ($resp['ok'] && $resp['text'] !== '') {
-                    $parsed = $this->extractJsonObject($resp['text']);
-                    if (is_array($parsed) && ! empty($parsed['alternative_name'])) {
-                        $discPct = max(5.0, min(35.0, (float) ($parsed['price_discount_percent'] ?? 20)));
-                        $candidate = [
-                            'alternative_name' => mb_substr(trim((string) $parsed['alternative_name']), 0, 140),
-                            'estimated_price_per_unit' => round((float) $ingredient->current_price * (1 - ($discPct / 100)), 4),
-                            'quality_score' => max(6.0, min(9.8, (float) ($parsed['quality_score'] ?? 8.2))),
-                            'quality_impact_note' => mb_substr(trim((string) ($parsed['quality_impact_note'] ?? $candidate['quality_impact_note'])), 0, 400),
-                        ];
-                        $simEngine = (string) $resp['model'];
-                        $step2Status = AgentExecutionStatus::Success;
-                    }
-                }
+            if (! $resp['ok'] || trim($resp['text']) === '') {
+                throw ValidationException::withMessages([
+                    'ai' => 'Gagal menganalisis alternatif bahan dari Gemini AI: '.($resp['error'] ?? 'Layanan AI tidak merespons.'),
+                ]);
             }
+
+            $parsed = $this->extractJsonObject($resp['text']);
+            if (! is_array($parsed) || empty($parsed['alternative_name'])) {
+                throw ValidationException::withMessages([
+                    'ai' => 'Respons Gemini AI untuk alternatif bahan tidak berformat JSON yang valid. Silakan coba lagi.',
+                ]);
+            }
+
+            $discPct = max(5.0, min(35.0, (float) ($parsed['price_discount_percent'] ?? 20)));
+            $candidate = [
+                'alternative_name' => mb_substr(trim((string) $parsed['alternative_name']), 0, 140),
+                'estimated_price_per_unit' => round((float) $ingredient->current_price * (1 - ($discPct / 100)), 4),
+                'quality_score' => max(6.0, min(9.8, (float) ($parsed['quality_score'] ?? 8.2))),
+                'quality_impact_note' => mb_substr(trim((string) ($parsed['quality_impact_note'] ?? 'Efisiensi biaya bahan sambil menjaga konsistensi rasa menu.')), 0, 400),
+            ];
+            $simEngine = (string) $resp['model'];
 
             $sim = $this->simulationService->simulate($restaurant, $ingredient, $candidate, $wCost, $wQuality);
             $step2Ms = max(1, (int) round((microtime(true) - $t2) * 1000));
@@ -356,7 +366,7 @@ class AgentOrchestratorService
             $sim['alert_badge'] = $badgeLabel;
             $sim['spike_ratio'] = $spikeRatio;
 
-            $rec = DB::transaction(function () use ($restaurant, $user, $ingredient, $sim, $step1Ms, $step2Ms, $step2Status, $simEngine, $wCost, $wQuality, $badgeLabel): AiRecommendation {
+            $rec = DB::transaction(function () use ($restaurant, $user, $ingredient, $sim, $step1Ms, $step2Ms, $simEngine, $wCost, $wQuality, $badgeLabel): AiRecommendation {
                 // Hapus rekomendasi ingredient pending lama untuk bahan yang sama agar daftar tidak menumpuk duplikat
                 AiRecommendation::forRestaurant($restaurant)
                     ->where('type', AiRecommendationType::Ingredient)
@@ -401,7 +411,7 @@ class AgentOrchestratorService
                         'simulation_score' => $sim['simulation_score'],
                         'savings_per_portion' => $sim['estimated_savings_per_portion'],
                     ],
-                    'status' => $step2Status,
+                    'status' => AgentExecutionStatus::Success,
                     'latency_ms' => $step2Ms,
                 ]);
 
@@ -516,16 +526,25 @@ class AgentOrchestratorService
     {
         $restaurant = $session->restaurant;
         $cleanMessage = trim($message);
+        $hadMessagesBefore = $session->messages()->exists();
 
+        // Pesan Owner selalu masuk dan tersimpan di riwayat percakapan terlebih dahulu
         ChatMessage::create([
             'session_id' => $session->id,
             'sender' => ChatSender::User,
             'message' => $cleanMessage,
         ]);
 
-        // Perbarui judul sesi otomatis bila masih baru
-        if ($session->messages()->count() <= 1) {
+        // Perbarui judul sesi otomatis bila ini adalah pesan pertama pada sesi
+        if (! $hadMessagesBefore) {
             $session->update(['title' => mb_substr($cleanMessage, 0, 80)]);
+        }
+
+        if (! $this->gemini->isConfigured()) {
+            return $this->createChatErrorMessage(
+                $session,
+                'GEMINI_API_KEY belum dikonfigurasi. Lengkapi API key Gemini pada berkas .env untuk menggunakan AI Chatbot.'
+            );
         }
 
         $system = 'Kamu adalah Asisten Bisnis AI resmi PAK-AI untuk UMKM restoran Indonesia ("'.$restaurant->name.'"). '
@@ -533,94 +552,123 @@ class AgentOrchestratorService
             .'1) Jawab dalam Bahasa Indonesia natural, ringkas, dan berbasis data aktual dari tool — DILARANG mengarang angka omzet, HPP, atau stok. '
             .'2) Selalu panggil tool yang relevan saat ditanya soal penjualan, best/worst seller, arus kas, target profit, stok/harga bahan, resep, atau bundling. '
             .'3) PAK-AI gratis Rp 0 (tidak memotong harga POS). Namun jika Owner bertanya simulasi harga tayang GoFood/GrabFood/ShopeeFood, WAJIB panggil tool simulate_delivery_price memakai komisi ojol dari Owner. '
-            .'4) Jangan pernah mengklaim promo/harga/resep sudah langsung aktif; seluruh usulan promo wajib melalui antrean persetujuan Owner (maks. 5 slot pending).';
+            .'4) Jangan pernah mengklaim promo/harga/resep sudah langsung aktif; seluruh usulan promo wajib melalui antrean persetujuan Owner (maks. 5 slot pending). '
+            .'5) Fokus menjawab pesan TERBARU dari Owner di akhir riwayat percakapan.';
 
-        $history = $session->messages()->latest('created_at')->limit(10)->get()->reverse()->values();
-        $contents = $history->map(fn (ChatMessage $m): array => [
-            'role' => $m->sender === ChatSender::User ? 'user' : 'model',
-            'parts' => [['text' => $m->message]],
-        ])->all();
+        // Ambil 12 pesan terbaru lalu balik ke urutan kronologis (terlama -> terbaru), lewati pesan error sistem
+        $history = $session->messages()
+            ->reorder('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->limit(12)
+            ->get()
+            ->reverse()
+            ->filter(fn (ChatMessage $m): bool => ! (bool) (($m->metadata ?? [])['is_error'] ?? false))
+            ->values();
+
+        // Gabungkan giliran berurutan dengan role sama agar struktur percakapan valid di Gemini API
+        $contents = [];
+        foreach ($history as $m) {
+            $role = $m->sender === ChatSender::User ? 'user' : 'model';
+            $lastIdx = count($contents) - 1;
+
+            if ($lastIdx >= 0 && $contents[$lastIdx]['role'] === $role) {
+                $contents[$lastIdx]['parts'][] = ['text' => $m->message];
+            } else {
+                $contents[] = [
+                    'role' => $role,
+                    'parts' => [['text' => $m->message]],
+                ];
+            }
+        }
 
         $toolTraces = [];
         $widgetMetadata = null;
         $replyText = '';
-        $usedFallback = false;
+        $declarations = $this->toolRegistry->declarations();
+        $maxSteps = 5;
 
-        if ($this->gemini->isConfigured()) {
-            $declarations = $this->toolRegistry->declarations();
-            $maxSteps = 5;
+        for ($step = 1; $step <= $maxSteps; $step++) {
+            $resp = $this->gemini->generateContent($contents, $system, $declarations, 2048);
 
-            for ($step = 1; $step <= $maxSteps; $step++) {
-                $resp = $this->gemini->generateContent($contents, $system, $declarations, 2048);
+            if (! $resp['ok']) {
+                $errorDetail = $resp['error'] ?? 'Layanan Gemini tidak merespons.';
 
-                if (! $resp['ok']) {
-                    $usedFallback = true;
-                    break;
-                }
+                AgentExecutionLog::create([
+                    'restaurant_id' => $restaurant->id,
+                    'user_id' => $user->id,
+                    'session_id' => $session->id,
+                    'workflow_type' => 'chatbot',
+                    'step_order' => count($toolTraces) + 1,
+                    'tool_name' => 'gemini_generate_content',
+                    'input_payload' => ['step' => $step],
+                    'output_summary' => ['error' => $errorDetail],
+                    'status' => AgentExecutionStatus::Error,
+                    'latency_ms' => (int) ($resp['latency_ms'] ?? 0),
+                ]);
 
-                if ($resp['function_calls'] === []) {
-                    $replyText = $resp['text'];
-                    break;
-                }
-
-                $contents[] = ['role' => 'model', 'parts' => $resp['raw_parts']];
-                $functionResponses = [];
-
-                foreach ($resp['function_calls'] as $call) {
-                    $tStart = microtime(true);
-                    $toolOut = $this->toolRegistry->execute($restaurant, $user, $call['name'], $call['args']);
-                    $latency = max(1, (int) round((microtime(true) - $tStart) * 1000));
-
-                    if ($call['name'] === 'render_analytics_widget' && isset($toolOut['widget_type'])) {
-                        $widgetMetadata = $toolOut;
-                    }
-
-                    $trace = [
-                        'step_order' => count($toolTraces) + 1,
-                        'tool_name' => $call['name'],
-                        'input_payload' => $call['args'],
-                        'output_summary' => $this->compactSummary($toolOut),
-                        'status' => isset($toolOut['error']) ? AgentExecutionStatus::Error : AgentExecutionStatus::Success,
-                        'latency_ms' => $latency,
-                    ];
-                    $toolTraces[] = $trace;
-
-                    AgentExecutionLog::create(array_merge($trace, [
-                        'restaurant_id' => $restaurant->id,
-                        'user_id' => $user->id,
-                        'session_id' => $session->id,
-                        'workflow_type' => 'chatbot',
-                    ]));
-
-                    $functionResponses[] = [
-                        'functionResponse' => [
-                            'name' => $call['name'],
-                            'response' => ['result' => $toolOut],
-                        ],
-                    ];
-                }
-
-                $contents[] = ['role' => 'user', 'parts' => $functionResponses];
+                return $this->createChatErrorMessage(
+                    $session,
+                    'Gagal mendapatkan respons dari Gemini AI: '.$errorDetail,
+                    $toolTraces
+                );
             }
-        } else {
-            $usedFallback = true;
+
+            if ($resp['function_calls'] === []) {
+                $replyText = $resp['text'];
+                break;
+            }
+
+            $contents[] = ['role' => 'model', 'parts' => $resp['raw_parts']];
+            $functionResponses = [];
+
+            foreach ($resp['function_calls'] as $call) {
+                $tStart = microtime(true);
+                $toolOut = $this->toolRegistry->execute($restaurant, $user, $call['name'], $call['args']);
+                $latency = max(1, (int) round((microtime(true) - $tStart) * 1000));
+
+                if ($call['name'] === 'render_analytics_widget' && isset($toolOut['widget_type'])) {
+                    $widgetMetadata = $toolOut;
+                }
+
+                $trace = [
+                    'step_order' => count($toolTraces) + 1,
+                    'tool_name' => $call['name'],
+                    'input_payload' => $call['args'],
+                    'output_summary' => $this->compactSummary($toolOut),
+                    'status' => isset($toolOut['error']) ? AgentExecutionStatus::Error : AgentExecutionStatus::Success,
+                    'latency_ms' => $latency,
+                ];
+                $toolTraces[] = $trace;
+
+                AgentExecutionLog::create(array_merge($trace, [
+                    'restaurant_id' => $restaurant->id,
+                    'user_id' => $user->id,
+                    'session_id' => $session->id,
+                    'workflow_type' => 'chatbot',
+                ]));
+
+                $functionResponses[] = [
+                    'functionResponse' => [
+                        'name' => $call['name'],
+                        'response' => ['result' => $toolOut === [] ? (object) [] : $toolOut],
+                    ],
+                ];
+            }
+
+            $contents[] = ['role' => 'user', 'parts' => $functionResponses];
         }
 
-        if ($usedFallback || trim($replyText) === '') {
-            [$replyText, $fallbackWidget, $fallbackTraces] = $this->runDeterministicChatFallback($restaurant, $user, $session, $cleanMessage);
-            if ($widgetMetadata === null) {
-                $widgetMetadata = $fallbackWidget;
-            }
-            $toolTraces = array_merge($toolTraces, $fallbackTraces);
+        if (trim($replyText) === '') {
+            return $this->createChatErrorMessage(
+                $session,
+                'Gemini AI tidak mengembalikan teks jawaban setelah memproses data. Silakan coba ulangi pertanyaan Anda.',
+                $toolTraces
+            );
         }
 
         $metadata = $widgetMetadata ?? [];
         if ($toolTraces !== []) {
-            $metadata['tool_traces'] = array_map(fn (array $t): array => [
-                'tool_name' => $t['tool_name'],
-                'latency_ms' => $t['latency_ms'],
-                'status' => $t['status'] instanceof AgentExecutionStatus ? $t['status']->value : (string) $t['status'],
-            ], $toolTraces);
+            $metadata['tool_traces'] = $this->formatToolTraces($toolTraces);
         }
 
         return ChatMessage::create([
@@ -632,72 +680,34 @@ class AgentOrchestratorService
     }
 
     /**
-     * @return array{0: string, 1: ?array<string, mixed>, 2: array<int, array<string, mixed>>}
+     * @param  array<int, array<string, mixed>>  $toolTraces
      */
-    private function runDeterministicChatFallback(Restaurant $restaurant, User $user, ChatSession $session, string $message): array
+    private function createChatErrorMessage(ChatSession $session, string $errorText, array $toolTraces = []): ChatMessage
     {
-        $lower = mb_strtolower($message);
-        $outputs = [];
-        $traces = [];
-        $widget = null;
-
-        $runTool = function (string $name, array $args = []) use ($restaurant, $user, $session, &$outputs, &$traces): array {
-            $t0 = microtime(true);
-            $res = $this->toolRegistry->execute($restaurant, $user, $name, $args);
-            $latency = max(1, (int) round((microtime(true) - $t0) * 1000));
-            $outputs[$name] = $res;
-
-            $trace = [
-                'step_order' => count($traces) + 1,
-                'tool_name' => $name,
-                'input_payload' => $args,
-                'output_summary' => $this->compactSummary($res),
-                'status' => AgentExecutionStatus::Fallback,
-                'latency_ms' => $latency,
-            ];
-            $traces[] = $trace;
-
-            AgentExecutionLog::create(array_merge($trace, [
-                'restaurant_id' => $restaurant->id,
-                'user_id' => $user->id,
-                'session_id' => $session->id,
-                'workflow_type' => 'chatbot',
-            ]));
-
-            return $res;
-        };
-
-        if (preg_match('/(gofood|grabfood|shopeefood|ojol|komisi)/i', $lower)) {
-            $runTool('simulate_delivery_price', [
-                'target_net_revenue' => 20000,
-                'commission_percent' => 20,
-                'discount_percent' => 0,
-            ]);
+        $metadata = ['is_error' => true];
+        if ($toolTraces !== []) {
+            $metadata['tool_traces'] = $this->formatToolTraces($toolTraces);
         }
 
-        if (preg_match('/(best|worst|terlaris|sepi|omzet|jual|bundling|paket|jam)/i', $lower)) {
-            $runTool('query_sales_performance', ['period' => 'month']);
-            $widget = $this->toolRegistry->buildWidgetPayload($restaurant, 'sales_ranking');
-        }
+        return ChatMessage::create([
+            'session_id' => $session->id,
+            'sender' => ChatSender::Ai,
+            'message' => $errorText,
+            'metadata' => $metadata,
+        ]);
+    }
 
-        if (preg_match('/(kas|profit|laba|target|rugi|pengeluaran|margin|saldo)/i', $lower)) {
-            $runTool('query_cashflow_and_target', ['period' => 'month']);
-        }
-
-        if (preg_match('/(bahan|stok|cabai|minyak|naik|harga|alternatif|susut)/i', $lower)) {
-            $runTool('detect_ingredient_anomalies');
-            if ($widget === null) {
-                $widget = $this->toolRegistry->buildWidgetPayload($restaurant, 'ingredient_alerts');
-            }
-        }
-
-        if ($outputs === []) {
-            $runTool('query_sales_performance', ['period' => 'month']);
-            $runTool('list_products_with_hpp');
-            $widget = $this->toolRegistry->buildWidgetPayload($restaurant, 'sales_ranking');
-        }
-
-        return [$this->fallback->narrateChatReply($message, $outputs), $widget, $traces];
+    /**
+     * @param  array<int, array<string, mixed>>  $toolTraces
+     * @return array<int, array{tool_name: string, latency_ms: int, status: string}>
+     */
+    private function formatToolTraces(array $toolTraces): array
+    {
+        return array_map(fn (array $t): array => [
+            'tool_name' => (string) $t['tool_name'],
+            'latency_ms' => (int) $t['latency_ms'],
+            'status' => $t['status'] instanceof AgentExecutionStatus ? $t['status']->value : (string) $t['status'],
+        ], $toolTraces);
     }
 
     /**
