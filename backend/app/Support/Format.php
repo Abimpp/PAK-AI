@@ -72,4 +72,36 @@ class Format
 
         return self::MONTHS_FULL[$local->month].' '.$local->format('Y');
     }
+
+    public static function quantity(float|int $amount, string $unit): string
+    {
+        $normalized = mb_strtolower(trim($unit));
+        $val = (float) $amount;
+
+        if ($normalized === 'gram' && abs($val) >= 1000) {
+            return self::cleanDecimal($val / 1000).' kg';
+        }
+
+        if ($normalized === 'ml' && abs($val) >= 1000) {
+            return self::cleanDecimal($val / 1000).' L';
+        }
+
+        $displayUnit = match ($normalized) {
+            'gram' => 'gr',
+            'ml' => 'ml',
+            default => $unit,
+        };
+
+        return self::cleanDecimal($val).' '.$displayUnit;
+    }
+
+    private static function cleanDecimal(float $value): string
+    {
+        $rounded = round($value, 2);
+        if (abs($rounded - round($rounded)) < 0.001) {
+            return number_format($rounded, 0, ',', '.');
+        }
+
+        return rtrim(rtrim(number_format($rounded, 2, ',', '.'), '0'), ',');
+    }
 }

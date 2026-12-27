@@ -1,11 +1,12 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return Auth::check() ? redirect('/dashboard') : redirect()->route('login');
+    return Auth::check() ? redirect()->route('dashboard') : redirect()->route('login');
 });
 
 Route::middleware('guest')->group(function () {
@@ -17,5 +18,69 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    Route::get('/dashboard', fn () => response('Dashboard PAK-AI siap dibangun.', 200))->name('dashboard');
+
+    // Screen 1 — Dashboard Ringkasan
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Rute layar berikutnya (placeholder ramah hingga tiap screen dibangun bertahap)
+    Route::get('/pos', fn () => view('coming-soon', [
+        'title' => 'Kasir (POS)',
+        'subtitle' => 'Catat transaksi multi-item, diskon bundling, pembayaran cepat, dan cetak struk.',
+        'icon' => 'pos',
+        'description' => 'Screen 2 (Kasir / POS Multi-Item) akan dibangun pada tahap berikutnya sesuai alur MVP.',
+    ]))->name('pos.index');
+
+    Route::get('/transactions', fn () => view('coming-soon', [
+        'title' => 'Riwayat & Arus Kas',
+        'subtitle' => 'Pantau seluruh nota penjualan, aksi void, serta buku arus kas masuk dan keluar.',
+        'icon' => 'cashflow',
+        'description' => 'Screen 3A & 3B (Riwayat Transaksi dan Buku Arus Kas) akan dibangun setelah layar Kasir.',
+    ]))->name('transactions.index');
+
+    Route::get('/cashflow', fn () => redirect()->route('transactions.index'))->name('cashflow.index');
+
+    Route::get('/products', fn () => view('coming-soon', [
+        'title' => 'Produk & Resep',
+        'subtitle' => 'Kelola daftar menu, kategori, resep BOM, HPP otomatis, dan margin keuntungan.',
+        'icon' => 'products',
+        'description' => 'Screen 4A (Produk, Kategori & Resep) akan dibangun setelah Riwayat & Arus Kas.',
+    ]))->name('products.index');
+
+    Route::get('/ingredients', fn () => view('coming-soon', [
+        'title' => 'Stok Bahan Baku & Riwayat Harga',
+        'subtitle' => 'Pantau stok minimum, koreksi stok fisik, dan tren kenaikan harga bahan baku.',
+        'icon' => 'products',
+        'description' => 'Screen 4B (Stok Bahan Baku & Riwayat Harga) akan dibangun berdampingan dengan Produk & Resep.',
+    ]))->name('ingredients.index');
+
+    Route::get('/ai/bundling', fn () => view('coming-soon', [
+        'title' => 'Asisten AI — Rekomendasi Bundling',
+        'subtitle' => 'Antrean persetujuan promo bundling AI (maks. 5 slot pending) dengan jejak eksekusi agen.',
+        'icon' => 'sparkles',
+        'description' => 'Screen 5A–5C (Agentic AI Engine & Asisten AI) akan dibangun pada Pilar 2.',
+    ]))->name('ai.bundling');
+
+    Route::get('/ai/ingredients', fn () => redirect()->route('ai.bundling'))->name('ai.ingredients');
+    Route::get('/ai/strategy', fn () => redirect()->route('ai.bundling'))->name('ai.strategy');
+
+    Route::get('/ai/chat', fn () => view('coming-soon', [
+        'title' => 'AI Business Chatbot',
+        'subtitle' => 'Tanya performa menu, omzet, arus kas, dan strategi jualan berbasis data aktual restoran.',
+        'icon' => 'chat',
+        'description' => 'Screen 6 (AI Business Chatbot dengan tool calling data aktual) akan dibangun pada Pilar 2.',
+    ]))->name('ai.chat');
+
+    Route::get('/promotions', fn () => view('coming-soon', [
+        'title' => 'Promo & Bundling',
+        'subtitle' => 'Kelola promo manual maupun promo hasil persetujuan Asisten AI yang aktif di Kasir.',
+        'icon' => 'tag',
+        'description' => 'Screen 7 (Promo & Bundling Manager) akan dibangun melengkapi katalog dan Kasir.',
+    ]))->name('promotions.index');
+
+    Route::get('/settings', fn () => view('coming-soon', [
+        'title' => 'Pengaturan Restoran',
+        'subtitle' => 'Ubah profil usaha, alamat outlet, nomor kontak, dan saldo awal kas operasional.',
+        'icon' => 'settings',
+        'description' => 'Halaman Pengaturan Restoran akan dilengkapi pada tahap operasional berikutnya.',
+    ]))->name('settings.index');
 });

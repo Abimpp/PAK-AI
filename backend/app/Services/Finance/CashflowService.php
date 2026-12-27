@@ -215,7 +215,7 @@ class CashflowService
     /**
      * Deret waktu harian (Kas Masuk vs Kas Keluar) untuk grafik 30 hari Dashboard.
      *
-     * @return array{labels: array<int, string>, cash_in: array<int, float>, cash_out: array<int, float>}
+     * @return array{labels: array<int, string>, full_dates: array<int, string>, cash_in: array<int, float>, cash_out: array<int, float>}
      */
     public function dailySeries(Restaurant $restaurant, int $days = 30, ?CarbonInterface $endDate = null): array
     {
@@ -239,14 +239,23 @@ class CashflowService
             }
         }
 
+        $monthsShort = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
+            5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
+            9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+
         $labels = [];
+        $fullDates = [];
         $cashIn = [];
         $cashOut = [];
 
         $cursor = $start->copy();
         while ($cursor->lte($end)) {
             $key = $cursor->toDateString();
-            $labels[] = $cursor->format('d M');
+            $dayMonth = $cursor->day.' '.$monthsShort[$cursor->month];
+            $labels[] = $dayMonth;
+            $fullDates[] = $dayMonth.' '.$cursor->year;
             $cashIn[] = $inMap[$key] ?? 0.0;
             $cashOut[] = $outMap[$key] ?? 0.0;
             $cursor->addDay();
@@ -254,6 +263,7 @@ class CashflowService
 
         return [
             'labels' => $labels,
+            'full_dates' => $fullDates,
             'cash_in' => $cashIn,
             'cash_out' => $cashOut,
         ];
