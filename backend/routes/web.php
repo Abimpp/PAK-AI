@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CashflowController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IngredientController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -41,12 +43,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/cashflow/export', [CashflowController::class, 'export'])->name('cashflow.export');
     Route::post('/cashflow/{cashTransaction}/void', [CashflowController::class, 'void'])->name('cashflow.void');
 
-    Route::get('/products', fn () => view('coming-soon', [
-        'title' => 'Produk & Resep',
-        'subtitle' => 'Kelola daftar menu, kategori, resep BOM, HPP otomatis, dan margin keuntungan.',
-        'icon' => 'products',
-        'description' => 'Screen 4A (Produk, Kategori & Resep) akan dibangun setelah Riwayat & Arus Kas.',
-    ]))->name('products.index');
+    // Screen 4A — Produk, Kategori & Resep Menu
+    Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+    Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+    Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
+    Route::patch('/products/{product}/toggle', [ProductController::class, 'toggleActive'])->name('products.toggle');
+    Route::put('/products/{product}/recipes', [ProductController::class, 'updateRecipes'])->name('products.recipes.update');
+    Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+
+    Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+    Route::put('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
 
     // Screen 4B — Stok Bahan Baku & Riwayat Harga
     Route::get('/ingredients', [IngredientController::class, 'index'])->name('ingredients.index');

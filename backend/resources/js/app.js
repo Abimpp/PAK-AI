@@ -11,6 +11,7 @@ import {
 import { initCashflowPage } from './cashflow';
 import { initIngredientsPage } from './ingredients';
 import { initPosWorkspace } from './pos';
+import { initProductsPage } from './products';
 import { initTransactionsPage } from './transactions';
 
 Chart.register(
@@ -409,4 +410,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initTransactionsPage();
     initCashflowPage();
     initIngredientsPage();
+    initProductsPage();
 });
