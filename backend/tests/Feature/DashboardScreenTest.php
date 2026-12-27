@@ -24,7 +24,7 @@ class DashboardScreenTest extends TestCase
     {
         $this->seed(PakAiSeeder::class);
 
-        $owner = User::where('email', 'beni@ayamgeprekmasbeni.id')->firstOrFail();
+        $owner = User::where('name', 'Beni')->firstOrFail();
 
         $response = $this->actingAs($owner)->get('/dashboard');
 
@@ -49,7 +49,7 @@ class DashboardScreenTest extends TestCase
     {
         $this->seed(PakAiSeeder::class);
 
-        $owner = User::where('email', 'beni@ayamgeprekmasbeni.id')->firstOrFail();
+        $owner = User::where('name', 'Beni')->firstOrFail();
 
         $this->actingAs($owner)->get('/dashboard?period=today')->assertOk()->assertSee('Performa Menu Hari Ini');
         $this->actingAs($owner)->get('/dashboard?period=7d')->assertOk()->assertSee('Performa Menu 7 Hari Terakhir');

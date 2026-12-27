@@ -20,7 +20,7 @@ class PosScreenTest extends TestCase
     public function test_owner_can_open_pos_screen_with_active_products_and_promos(): void
     {
         $this->seed(PakAiSeeder::class);
-        $owner = User::where('email', 'beni@ayamgeprekmasbeni.id')->firstOrFail();
+        $owner = User::where('name', 'Beni')->firstOrFail();
 
         $response = $this->actingAs($owner)->get('/pos');
 
@@ -37,7 +37,7 @@ class PosScreenTest extends TestCase
     public function test_pos_checkout_creates_multi_item_and_promo_sale_with_auto_cashflow(): void
     {
         $this->seed(PakAiSeeder::class);
-        $owner = User::where('email', 'beni@ayamgeprekmasbeni.id')->firstOrFail();
+        $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
         $geprek = Product::forRestaurant($restaurant)->where('name', 'Ayam Geprek Original')->firstOrFail();
@@ -82,7 +82,7 @@ class PosScreenTest extends TestCase
     public function test_pos_checkout_rejects_underpaid_cash_and_cross_tenant_products(): void
     {
         $this->seed(PakAiSeeder::class);
-        $owner = User::where('email', 'beni@ayamgeprekmasbeni.id')->firstOrFail();
+        $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $geprek = Product::forRestaurant($restaurant)->where('name', 'Ayam Geprek Original')->firstOrFail();
 

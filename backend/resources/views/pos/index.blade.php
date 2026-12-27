@@ -34,7 +34,7 @@
                             data-sidebar-open
                             aria-label="Buka menu navigasi"
                             aria-expanded="false"
-                            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-surface text-ink hover:bg-slate-50 lg:hidden"
+                            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-surface text-ink hover:bg-slate-50 md:hidden"
                         >
                             <x-icon name="menu" class="h-5 w-5" />
                         </button>
@@ -113,7 +113,7 @@
                         :action-href="route('products.index')"
                     />
                 @else
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1360px]:grid-cols-3">
                         {{-- Active Bundling Promo Cards --}}
                         @foreach ($promotions as $promo)
                             <button

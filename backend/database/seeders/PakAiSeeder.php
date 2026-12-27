@@ -42,7 +42,7 @@ class PakAiSeeder extends Seeder
     {
         $owner = User::create([
             'name' => 'Beni',
-            'email' => 'beni@ayamgeprekmasbeni.id',
+            'email' => 'beni@gmail.com',
             'password' => 'password123',
             'email_verified_at' => now(),
         ]);

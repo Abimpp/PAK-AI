@@ -37,7 +37,7 @@ class PakAiSchemaAndSeederTest extends TestCase
     {
         $this->seed(PakAiSeeder::class);
 
-        $owner = User::where('email', 'beni@ayamgeprekmasbeni.id')->firstOrFail();
+        $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = app(ActiveRestaurantContext::class)->resolveOrFail($owner);
 
         $this->assertSame('Beni', $owner->name);
