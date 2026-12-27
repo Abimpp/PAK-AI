@@ -8,6 +8,7 @@ import {
     Filler,
     Tooltip,
 } from 'chart.js';
+import { initCashflowPage } from './cashflow';
 import { initPosWorkspace } from './pos';
 import { initTransactionsPage } from './transactions';
 
@@ -405,4 +406,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initDashboardSearch();
     initPosWorkspace();
     initTransactionsPage();
+    initCashflowPage();
 });

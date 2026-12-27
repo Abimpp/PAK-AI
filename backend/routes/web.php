@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\TransactionController;
@@ -33,13 +34,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');
     Route::post('/transactions/{sale}/void', [TransactionController::class, 'void'])->name('transactions.void');
 
-    // Screen 3B — Buku Arus Kas (placeholder hingga dibangun berikutnya)
-    Route::get('/cashflow', fn () => view('coming-soon', [
-        'title' => 'Buku Arus Kas (Masuk & Keluar)',
-        'subtitle' => 'Pantau seluruh arus kas otomatis dari POS maupun input manual & belanja bahan baku.',
-        'icon' => 'cashflow',
-        'description' => 'Screen 3B (Buku Arus Kas & Modal Catat Kas Manual) akan dibangun pada tahap berikutnya.',
-    ]))->name('cashflow.index');
+    // Screen 3B — Buku Arus Kas (Masuk & Keluar)
+    Route::get('/cashflow', [CashflowController::class, 'index'])->name('cashflow.index');
+    Route::post('/cashflow', [CashflowController::class, 'store'])->name('cashflow.store');
+    Route::get('/cashflow/export', [CashflowController::class, 'export'])->name('cashflow.export');
+    Route::post('/cashflow/{cashTransaction}/void', [CashflowController::class, 'void'])->name('cashflow.void');
 
     Route::get('/products', fn () => view('coming-soon', [
         'title' => 'Produk & Resep',
