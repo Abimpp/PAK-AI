@@ -9,6 +9,7 @@ import {
     Tooltip,
 } from 'chart.js';
 import { initPosWorkspace } from './pos';
+import { initTransactionsPage } from './transactions';
 
 Chart.register(
     LineController,
@@ -403,4 +404,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initCashflowChart();
     initDashboardSearch();
     initPosWorkspace();
+    initTransactionsPage();
 });

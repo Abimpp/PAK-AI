@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -27,14 +28,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
     Route::post('/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
 
-    Route::get('/transactions', fn () => view('coming-soon', [
-        'title' => 'Riwayat & Arus Kas',
-        'subtitle' => 'Pantau seluruh nota penjualan, aksi void, serta buku arus kas masuk dan keluar.',
-        'icon' => 'cashflow',
-        'description' => 'Screen 3A & 3B (Riwayat Transaksi dan Buku Arus Kas) akan dibangun setelah layar Kasir.',
-    ]))->name('transactions.index');
+    // Screen 3A — Riwayat Transaksi Penjualan
+    Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');
+    Route::post('/transactions/{sale}/void', [TransactionController::class, 'void'])->name('transactions.void');
 
-    Route::get('/cashflow', fn () => redirect()->route('transactions.index'))->name('cashflow.index');
+    // Screen 3B — Buku Arus Kas (placeholder hingga dibangun berikutnya)
+    Route::get('/cashflow', fn () => view('coming-soon', [
+        'title' => 'Buku Arus Kas (Masuk & Keluar)',
+        'subtitle' => 'Pantau seluruh arus kas otomatis dari POS maupun input manual & belanja bahan baku.',
+        'icon' => 'cashflow',
+        'description' => 'Screen 3B (Buku Arus Kas & Modal Catat Kas Manual) akan dibangun pada tahap berikutnya.',
+    ]))->name('cashflow.index');
 
     Route::get('/products', fn () => view('coming-soon', [
         'title' => 'Produk & Resep',

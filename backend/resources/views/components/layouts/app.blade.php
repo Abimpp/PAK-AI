@@ -299,14 +299,18 @@
                         </div>
                     </div>
 
-                    {{-- Primary CTA: + Buka Kasir --}}
-                    <a
-                        href="{{ route('pos.index') }}"
-                        class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-3.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-brand-hover active:scale-[0.98] sm:px-4"
-                    >
-                        <x-icon name="plus" class="h-4 w-4" />
-                        <span>Buka Kasir</span>
-                    </a>
+                    {{-- Primary CTA (customizable per page via $headerAction slot) --}}
+                    @isset($headerAction)
+                        {{ $headerAction }}
+                    @else
+                        <a
+                            href="{{ route('pos.index') }}"
+                            class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-3.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-brand-hover active:scale-[0.98] sm:px-4"
+                        >
+                            <x-icon name="plus" class="h-4 w-4" />
+                            <span>Buka Kasir</span>
+                        </a>
+                    @endisset
                 </div>
             </header>
 

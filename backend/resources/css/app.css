@@ -159,6 +159,7 @@ dialog::backdrop {
     }
 
     #pos-receipt-printable {
+        display: block !important;
         position: fixed !important;
         inset: 0 !important;
         width: 80mm !important;
