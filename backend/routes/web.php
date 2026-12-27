@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\IngredientController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Auth;
@@ -47,12 +48,13 @@ Route::middleware('auth')->group(function () {
         'description' => 'Screen 4A (Produk, Kategori & Resep) akan dibangun setelah Riwayat & Arus Kas.',
     ]))->name('products.index');
 
-    Route::get('/ingredients', fn () => view('coming-soon', [
-        'title' => 'Stok Bahan Baku & Riwayat Harga',
-        'subtitle' => 'Pantau stok minimum, koreksi stok fisik, dan tren kenaikan harga bahan baku.',
-        'icon' => 'products',
-        'description' => 'Screen 4B (Stok Bahan Baku & Riwayat Harga) akan dibangun berdampingan dengan Produk & Resep.',
-    ]))->name('ingredients.index');
+    // Screen 4B — Stok Bahan Baku & Riwayat Harga
+    Route::get('/ingredients', [IngredientController::class, 'index'])->name('ingredients.index');
+    Route::post('/ingredients', [IngredientController::class, 'store'])->name('ingredients.store');
+    Route::put('/ingredients/{ingredient}', [IngredientController::class, 'update'])->name('ingredients.update');
+    Route::post('/ingredients/{ingredient}/stock-price', [IngredientController::class, 'updateStockAndPrice'])->name('ingredients.stock-price');
+    Route::post('/ingredients/{ingredient}/adjust-stock', [IngredientController::class, 'adjustStock'])->name('ingredients.adjust-stock');
+    Route::delete('/ingredients/{ingredient}', [IngredientController::class, 'destroy'])->name('ingredients.destroy');
 
     Route::get('/ai/bundling', fn () => view('coming-soon', [
         'title' => 'Asisten AI — Rekomendasi Bundling',

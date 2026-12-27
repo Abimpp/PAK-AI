@@ -9,6 +9,7 @@ import {
     Tooltip,
 } from 'chart.js';
 import { initCashflowPage } from './cashflow';
+import { initIngredientsPage } from './ingredients';
 import { initPosWorkspace } from './pos';
 import { initTransactionsPage } from './transactions';
 
@@ -407,4 +408,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initPosWorkspace();
     initTransactionsPage();
     initCashflowPage();
+    initIngredientsPage();
 });
