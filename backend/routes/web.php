@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiBundlingController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\CategoryController;
@@ -65,15 +66,25 @@ Route::middleware('auth')->group(function () {
     Route::post('/ingredients/{ingredient}/adjust-stock', [IngredientController::class, 'adjustStock'])->name('ingredients.adjust-stock');
     Route::delete('/ingredients/{ingredient}', [IngredientController::class, 'destroy'])->name('ingredients.destroy');
 
-    Route::get('/ai/bundling', fn () => view('coming-soon', [
-        'title' => 'Asisten AI — Rekomendasi Bundling',
-        'subtitle' => 'Antrean persetujuan promo bundling AI (maks. 5 slot pending) dengan jejak eksekusi agen.',
-        'icon' => 'sparkles',
-        'description' => 'Screen 5A–5C (Agentic AI Engine & Asisten AI) akan dibangun pada Pilar 2.',
-    ]))->name('ai.bundling');
+    // Screen 5A — Asisten AI: Rekomendasi Bundling Otomatis (Maks. 5 Pending)
+    Route::get('/ai/bundling', [AiBundlingController::class, 'index'])->name('ai.bundling');
+    Route::post('/ai/bundling/generate', [AiBundlingController::class, 'generate'])->name('ai.bundling.generate');
+    Route::post('/ai/recommendations/{recommendation}/approve', [AiBundlingController::class, 'approve'])->name('ai.recommendations.approve');
+    Route::post('/ai/recommendations/{recommendation}/reject', [AiBundlingController::class, 'reject'])->name('ai.recommendations.reject');
 
-    Route::get('/ai/ingredients', fn () => redirect()->route('ai.bundling'))->name('ai.ingredients');
-    Route::get('/ai/strategy', fn () => redirect()->route('ai.bundling'))->name('ai.strategy');
+    Route::get('/ai/ingredients', fn () => view('coming-soon', [
+        'title' => 'Asisten AI — Alternatif Bahan Baku',
+        'subtitle' => 'Simulasi skor 0–100 dan rekomendasi bahan pengganti saat harga melonjak atau stok kritis.',
+        'icon' => 'sparkles',
+        'description' => 'Screen 5B (Alternatif Bahan Baku & Simulasi Skor 0–100) akan dibangun tepat setelah Screen 5A.',
+    ]))->name('ai.ingredients');
+
+    Route::get('/ai/strategy', fn () => view('coming-soon', [
+        'title' => 'Asisten AI — Strategi Penjualan & Target Profit',
+        'subtitle' => 'Pelacak target profit, strategi 3-tier Decoy Product, Happy Hour jam sepi, dan Harga Saran.',
+        'icon' => 'trending-up',
+        'description' => 'Screen 5C (Strategi Penjualan & Target Profit) akan dibangun setelah Screen 5B.',
+    ]))->name('ai.strategy');
 
     Route::get('/ai/chat', fn () => view('coming-soon', [
         'title' => 'AI Business Chatbot',

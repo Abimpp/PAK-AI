@@ -1,0 +1,159 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\PromotionSource;
+use App\Enums\RecommendationStatus;
+use App\Models\AgentExecutionLog;
+use App\Models\AiRecommendation;
+use App\Models\Promotion;
+use App\Models\Restaurant;
+use App\Models\User;
+use App\Services\Ai\AgentToolRegistry;
+use Database\Seeders\PakAiSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class AiBundlingAndEngineTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_owner_sees_ai_bundling_queue_and_hard_cap_5_is_enforced_with_gemini_and_fallback(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+
+        $this->actingAs($owner)->get('/ai/bundling')
+            ->assertOk()
+            ->assertSee('Usulan Promo Bundling Otomatis dari AI')
+            ->assertSee('4 / 5 Menunggu Persetujuan')
+            ->assertSee('Jejak Eksekusi Agen AI');
+
+        // Mock Gemini API sukses -> generate rekomendasi ke-5 (5/5)
+        config()->set('pakai.gemini.api_key', 'test-fake-key');
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => json_encode([
+                                'title' => 'Paket Juara Malam: Geprek + Sup',
+                                'explanation' => 'Mengangkat menu sepi dengan menu terlaris sambil menjaga margin aman.',
+                                'strategy_tag' => 'Best + Worst Seller',
+                            ]),
+                        ]],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $this->actingAs($owner)
+            ->post('/ai/bundling/generate')
+            ->assertRedirect(route('ai.bundling', ['status' => 'pending']))
+            ->assertSessionHas('status');
+
+        $pendingCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
+        $this->assertSame(5, $pendingCount);
+
+        $latest = AiRecommendation::forRestaurant($restaurant)
+            ->where('title', 'Paket Juara Malam: Geprek + Sup')
+            ->firstOrFail();
+        $this->assertSame(3, AgentExecutionLog::where('recommendation_id', $latest->id)->count());
+
+        // Percobaan generate ke-6 WAJIB ditolak (batas keras 5 slot pending)
+        $this->actingAs($owner)
+            ->from('/ai/bundling')
+            ->post('/ai/bundling/generate')
+            ->assertSessionHasErrors('quota');
+    }
+
+    public function test_deterministic_fallback_generates_bundle_without_crash_when_gemini_fails(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+
+        config()->set('pakai.gemini.api_key', 'test-fake-key');
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response(['error' => 'Service Unavailable'], 503),
+        ]);
+
+        $this->actingAs($owner)
+            ->post('/ai/bundling/generate')
+            ->assertRedirect(route('ai.bundling', ['status' => 'pending']))
+            ->assertSessionHas('status');
+
+        $this->assertSame(5, AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count());
+    }
+
+    public function test_owner_can_approve_and_reject_recommendations_while_cross_tenant_is_forbidden(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+
+        $pending = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->get();
+        $first = $pending[0];
+        $second = $pending[1];
+
+        // Cross-tenant ditolak 403
+        $otherOwner = User::factory()->create(['name' => 'Sari']);
+        Restaurant::factory()->create(['owner_id' => $otherOwner->id, 'name' => 'Warung Soto Sari']);
+        $this->actingAs($otherOwner)->post("/ai/recommendations/{$first->id}/approve")->assertForbidden();
+        $this->actingAs($otherOwner)->post("/ai/recommendations/{$second->id}/reject")->assertForbidden();
+
+        // Approve dengan penyesuaian harga -> otomatis membuat Promotion resmi source=ai
+        $this->actingAs($owner)
+            ->post("/ai/recommendations/{$first->id}/approve", [
+                'title' => 'Paket Hemat Sore Disetujui',
+                'promo_price' => 21500,
+            ])
+            ->assertRedirect(route('ai.bundling', ['status' => 'pending']));
+
+        $this->assertSame(RecommendationStatus::Approved, $first->refresh()->status);
+        $promo = Promotion::where('recommendation_id', $first->id)->first();
+        $this->assertNotNull($promo);
+        $this->assertSame(PromotionSource::Ai, $promo->source);
+        $this->assertSame('Paket Hemat Sore Disetujui', $promo->name);
+        $this->assertEquals(21500.0, (float) $promo->promo_price);
+        $this->assertGreaterThanOrEqual(2, $promo->details()->count());
+
+        // Reject membebaskan slot
+        $this->actingAs($owner)
+            ->post("/ai/recommendations/{$second->id}/reject")
+            ->assertRedirect(route('ai.bundling', ['status' => 'pending']));
+
+        $this->assertSame(RecommendationStatus::Rejected, $second->refresh()->status);
+        $this->assertSame(2, AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count());
+    }
+
+    public function test_agent_tool_registry_executes_analytics_and_delivery_price_simulation(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+
+        $registry = app(AgentToolRegistry::class);
+
+        $sales = $registry->execute($restaurant, $owner, 'query_sales_performance', ['period' => 'month']);
+        $this->assertGreaterThan(0, $sales['paid_transactions']);
+        $this->assertNotEmpty($sales['best_sellers']);
+        $this->assertNotEmpty($sales['transactions_by_hour_wib']);
+
+        $cash = $registry->execute($restaurant, $owner, 'query_cashflow_and_target', ['period' => 'month']);
+        $this->assertArrayHasKey('cash_summary', $cash);
+        $this->assertNotNull($cash['profit_target']);
+
+        // Uji aturan komisi ojol pihak ketiga (Q15-Q16 Audit AI): target Rp 20.000, komisi 20%, diskon 15%
+        $delivery = $registry->execute($restaurant, $owner, 'simulate_delivery_price', [
+            'target_net_revenue' => 20000,
+            'commission_percent' => 20,
+            'discount_percent' => 15,
+            'packaging_extra' => 1500,
+        ]);
+        // 21500 / (0.8 * 0.85) = 31617.64 -> ceil to 100 = 31700
+        $this->assertSame(31700, $delivery['recommended_display_price']);
+    }
+}

@@ -8,6 +8,7 @@ import {
     Filler,
     Tooltip,
 } from 'chart.js';
+import { initAiBundlingPage } from './ai-bundling';
 import { initCashflowPage } from './cashflow';
 import { initIngredientsPage } from './ingredients';
 import { initPosWorkspace } from './pos';
@@ -435,5 +436,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initIngredientsPage();
     initProductsPage();
     initPromotionsPage();
+    initAiBundlingPage();
     initPasswordToggles();
 });
