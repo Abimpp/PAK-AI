@@ -26,66 +26,126 @@ function formatMessageHtml(text) {
     const lines = String(text ?? '').trim().split(/\r\n|\r|\n/);
     const html = [];
     let listType = null;
+    let liOpen = false;
+    let subUlOpen = false;
+
+    const closeSubUl = () => {
+        if (subUlOpen) {
+            html.push('</ul>');
+            subUlOpen = false;
+        }
+    };
+
+    const closeLi = () => {
+        closeSubUl();
+        if (liOpen) {
+            html.push('</li>');
+            liOpen = false;
+        }
+    };
 
     const closeList = () => {
+        closeLi();
         if (listType !== null) {
             html.push(listType === 'ol' ? '</ol>' : '</ul>');
             listType = null;
         }
     };
 
-    lines.forEach((line) => {
+    const nextNonEmptyLine = (fromIndex) => {
+        for (let j = fromIndex + 1; j < lines.length; j++) {
+            if (lines[j].trim() !== '') {
+                return lines[j];
+            }
+        }
+        return null;
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const indent = line.length - line.replace(/^[ \t]+/, '').length;
         const trimmed = line.trim();
+
         if (!trimmed) {
+            if (listType === 'ol') {
+                const next = nextNonEmptyLine(i);
+                if (next && /^\d+\.\s+/.test(next.trim())) {
+                    continue;
+                }
+            } else if (listType === 'ul') {
+                const next = nextNonEmptyLine(i);
+                if (next && /^[-*•]\s+/.test(next.trim())) {
+                    continue;
+                }
+            }
             closeList();
-            return;
+            continue;
         }
 
         if (/^([-*_])\1{2,}$/.test(trimmed)) {
             closeList();
-            html.push('<hr class="my-2 border-slate-200">');
-            return;
+            html.push('<hr class="my-3 border-slate-200">');
+            continue;
         }
 
         const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
         if (headingMatch) {
             closeList();
-            html.push(`<h3 class="pt-1 text-sm font-bold text-ink">${formatInlineMarkdown(headingMatch[1])}</h3>`);
-            return;
+            html.push(`<h3 class="pt-2 text-sm font-bold text-ink">${formatInlineMarkdown(headingMatch[1])}</h3>`);
+            continue;
         }
 
         const quoteMatch = trimmed.match(/^>\s?(.*)$/);
         if (quoteMatch) {
             closeList();
             html.push(`<blockquote class="rounded-lg border-l-3 border-amber-400 bg-amber-50/70 px-3 py-2 text-xs leading-relaxed text-ink">${formatInlineMarkdown(quoteMatch[1])}</blockquote>`);
-            return;
+            continue;
+        }
+
+        const olMatch = trimmed.match(/^(\d+)\.\s+(.+)$/);
+        if (olMatch) {
+            const startNum = Number(olMatch[1]) || 1;
+            if (listType !== 'ol') {
+                closeList();
+                html.push(`<ol start="${startNum}" class="list-decimal space-y-3.5 pl-5 marker:font-semibold marker:text-ink">`);
+                listType = 'ol';
+            } else {
+                closeLi();
+            }
+            html.push('<li class="pl-0.5">');
+            html.push(`<div>${formatInlineMarkdown(olMatch[2])}</div>`);
+            liOpen = true;
+            continue;
         }
 
         const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
         if (ulMatch) {
+            if (liOpen && (listType === 'ol' || (listType === 'ul' && indent >= 2))) {
+                if (!subUlOpen) {
+                    const subMarker = listType === 'ol' ? 'list-disc' : 'list-[circle]';
+                    html.push(`<ul class="mt-1.5 ${subMarker} space-y-1 pl-5 text-[13px] text-ink">`);
+                    subUlOpen = true;
+                }
+                html.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
+                continue;
+            }
+
             if (listType !== 'ul') {
                 closeList();
-                html.push('<ul class="list-disc space-y-1 pl-5">');
+                html.push('<ul class="list-disc space-y-2 pl-5">');
                 listType = 'ul';
+            } else {
+                closeLi();
             }
-            html.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
-            return;
-        }
-
-        const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
-        if (olMatch) {
-            if (listType !== 'ol') {
-                closeList();
-                html.push('<ol class="list-decimal space-y-1 pl-5">');
-                listType = 'ol';
-            }
-            html.push(`<li>${formatInlineMarkdown(olMatch[1])}</li>`);
-            return;
+            html.push('<li class="pl-0.5">');
+            html.push(`<div>${formatInlineMarkdown(ulMatch[1])}</div>`);
+            liOpen = true;
+            continue;
         }
 
         closeList();
         html.push(`<p>${formatInlineMarkdown(trimmed)}</p>`);
-    });
+    }
 
     closeList();
     return html.join('\n');

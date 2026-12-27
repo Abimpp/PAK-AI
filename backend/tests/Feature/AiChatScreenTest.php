@@ -9,6 +9,7 @@ use App\Models\ChatMessage;
 use App\Models\ChatSession;
 use App\Models\Restaurant;
 use App\Models\User;
+use App\Support\Format;
 use Database\Seeders\PakAiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -297,6 +298,54 @@ class AiChatScreenTest extends TestCase
             1,
             AgentExecutionLog::where('session_id', $session->id)->where('status', 'error')->count()
         );
+    }
+
+    public function test_chat_markdown_preserves_ordered_list_hierarchy_with_nested_bullets(): void
+    {
+        $markdown = <<<'MD'
+Urutan menu makanan paling laris:
+
+1. **Ayam Geprek Original**
+   * **Terjual:** 21 porsi
+   * **Omzet:** Rp 378.000
+
+2. **Ayam Geprek Sambal Matah**
+   * **Terjual:** 14 porsi
+
+3. **Ayam Geprek Keju Mozza**
+   * **Terjual:** 9 porsi
+MD;
+
+        $html = Format::chatMarkdown($markdown);
+
+        // Hanya 1 tag <ol> pembuka sehingga urutan 1, 2, 3 tidak ter-reset menjadi 1, 1, 1
+        $this->assertSame(1, substr_count($html, '<ol '));
+        $this->assertSame(3, substr_count($html, '<ul class="mt-1.5 list-disc'));
+        $this->assertStringContainsString('space-y-3.5', $html);
+    }
+
+    public function test_chat_markdown_preserves_ordered_list_hierarchy_with_nested_bullets(): void
+    {
+        $markdown = <<<'MD'
+Urutan menu makanan paling laris:
+
+1. **Ayam Geprek Original**
+   * **Terjual:** 21 porsi
+   * **Omzet:** Rp 378.000
+
+2. **Ayam Geprek Sambal Matah**
+   * **Terjual:** 14 porsi
+
+3. **Ayam Geprek Keju Mozza**
+   * **Terjual:** 9 porsi
+MD;
+
+        $html = \App\Support\Format::chatMarkdown($markdown);
+
+        // Hanya 1 tag <ol> pembuka sehingga urutan 1, 2, 3 tidak ter-reset menjadi 1, 1, 1
+        $this->assertSame(1, substr_count($html, '<ol '));
+        $this->assertSame(3, substr_count($html, '<ul class="mt-1.5 list-disc'));
+        $this->assertStringContainsString('space-y-3.5', $html);
     }
 
     public function test_queue_bundle_from_chat_respects_max_five_pending_approval_slots(): void

@@ -98,10 +98,29 @@ class Format
     public static function chatMarkdown(string $text): string
     {
         $lines = preg_split('/\r\n|\r|\n/', trim($text)) ?: [];
+        $totalLines = count($lines);
         $html = [];
-        $listType = null;
+        $listType = null; // 'ol' | 'ul' | null
+        $liOpen = false;
+        $subUlOpen = false;
 
-        $closeList = static function () use (&$html, &$listType): void {
+        $closeSubUl = static function () use (&$html, &$subUlOpen): void {
+            if ($subUlOpen) {
+                $html[] = '</ul>';
+                $subUlOpen = false;
+            }
+        };
+
+        $closeLi = static function () use (&$html, &$liOpen, $closeSubUl): void {
+            $closeSubUl();
+            if ($liOpen) {
+                $html[] = '</li>';
+                $liOpen = false;
+            }
+        };
+
+        $closeList = static function () use (&$html, &$listType, $closeLi): void {
+            $closeLi();
             if ($listType !== null) {
                 $html[] = $listType === 'ol' ? '</ol>' : '</ul>';
                 $listType = null;
@@ -117,10 +136,35 @@ class Format
             return $safe;
         };
 
-        foreach ($lines as $line) {
+        $nextNonEmptyLine = static function (int $fromIndex) use ($lines, $totalLines): ?string {
+            for ($j = $fromIndex + 1; $j < $totalLines; $j++) {
+                $candidate = trim($lines[$j]);
+                if ($candidate !== '') {
+                    return $lines[$j];
+                }
+            }
+
+            return null;
+        };
+
+        for ($i = 0; $i < $totalLines; $i++) {
+            $line = $lines[$i];
+            $indent = strlen($line) - strlen(ltrim($line, " \t"));
             $trimmed = trim($line);
 
             if ($trimmed === '') {
+                // Pertahankan <ol>/<ul> tetap terbuka bila baris isi berikutnya masih kelanjutan item list
+                if ($listType === 'ol') {
+                    $next = $nextNonEmptyLine($i);
+                    if ($next !== null && preg_match('/^\d+\.\s+/', trim($next))) {
+                        continue;
+                    }
+                } elseif ($listType === 'ul') {
+                    $next = $nextNonEmptyLine($i);
+                    if ($next !== null && preg_match('/^[-*•]\s+/', trim($next))) {
+                        continue;
+                    }
+                }
                 $closeList();
 
                 continue;
@@ -128,14 +172,14 @@ class Format
 
             if (preg_match('/^([-*_])\1{2,}$/', $trimmed)) {
                 $closeList();
-                $html[] = '<hr class="my-2 border-slate-200">';
+                $html[] = '<hr class="my-3 border-slate-200">';
 
                 continue;
             }
 
             if (preg_match('/^(#{1,3})\s+(.+)$/', $trimmed, $m)) {
                 $closeList();
-                $html[] = '<h3 class="pt-1 text-sm font-bold text-ink">'.$inline($m[2]).'</h3>';
+                $html[] = '<h3 class="pt-2 text-sm font-bold text-ink">'.$inline($m[2]).'</h3>';
 
                 continue;
             }
@@ -147,24 +191,49 @@ class Format
                 continue;
             }
 
-            if (preg_match('/^[-*•]\s+(.+)$/', $trimmed, $m)) {
-                if ($listType !== 'ul') {
+            // Item bernomor (1. 2. 3.)
+            if (preg_match('/^(\d+)\.\s+(.+)$/', $trimmed, $m)) {
+                $itemNumber = (int) $m[1];
+                if ($listType !== 'ol') {
                     $closeList();
-                    $html[] = '<ul class="list-disc space-y-1 pl-5">';
-                    $listType = 'ul';
+                    $html[] = '<ol start="'.$itemNumber.'" class="list-decimal space-y-3.5 pl-5 marker:font-semibold marker:text-ink">';
+                    $listType = 'ol';
+                } else {
+                    $closeLi();
                 }
-                $html[] = '<li>'.$inline($m[1]).'</li>';
+
+                $html[] = '<li class="pl-0.5">';
+                $html[] = '<div>'.$inline($m[2]).'</div>';
+                $liOpen = true;
 
                 continue;
             }
 
-            if (preg_match('/^\d+\.\s+(.+)$/', $trimmed, $m)) {
-                if ($listType !== 'ol') {
-                    $closeList();
-                    $html[] = '<ol class="list-decimal space-y-1 pl-5">';
-                    $listType = 'ol';
+            // Item bullet (* / - / •)
+            if (preg_match('/^[-*•]\s+(.+)$/', $trimmed, $m)) {
+                // Sub-list di dalam item <ol> yang sedang aktif, atau bullet ber-indent di dalam <ul>
+                if ($liOpen && ($listType === 'ol' || ($listType === 'ul' && $indent >= 2))) {
+                    if (! $subUlOpen) {
+                        $subMarker = $listType === 'ol' ? 'list-disc' : 'list-[circle]';
+                        $html[] = '<ul class="mt-1.5 '.$subMarker.' space-y-1 pl-5 text-[13px] text-ink">';
+                        $subUlOpen = true;
+                    }
+                    $html[] = '<li>'.$inline($m[1]).'</li>';
+
+                    continue;
                 }
-                $html[] = '<li>'.$inline($m[1]).'</li>';
+
+                if ($listType !== 'ul') {
+                    $closeList();
+                    $html[] = '<ul class="list-disc space-y-2 pl-5">';
+                    $listType = 'ul';
+                } else {
+                    $closeLi();
+                }
+
+                $html[] = '<li class="pl-0.5">';
+                $html[] = '<div>'.$inline($m[1]).'</div>';
+                $liOpen = true;
 
                 continue;
             }
