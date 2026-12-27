@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PosController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -22,13 +23,9 @@ Route::middleware('auth')->group(function () {
     // Screen 1 — Dashboard Ringkasan
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Rute layar berikutnya (placeholder ramah hingga tiap screen dibangun bertahap)
-    Route::get('/pos', fn () => view('coming-soon', [
-        'title' => 'Kasir (POS)',
-        'subtitle' => 'Catat transaksi multi-item, diskon bundling, pembayaran cepat, dan cetak struk.',
-        'icon' => 'pos',
-        'description' => 'Screen 2 (Kasir / POS Multi-Item) akan dibangun pada tahap berikutnya sesuai alur MVP.',
-    ]))->name('pos.index');
+    // Screen 2 — Kasir (POS) Multi-Item
+    Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
+    Route::post('/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
 
     Route::get('/transactions', fn () => view('coming-soon', [
         'title' => 'Riwayat & Arus Kas',

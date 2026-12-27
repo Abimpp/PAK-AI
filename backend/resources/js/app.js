@@ -8,6 +8,7 @@ import {
     Filler,
     Tooltip,
 } from 'chart.js';
+import { initPosWorkspace } from './pos';
 
 Chart.register(
     LineController,
@@ -401,4 +402,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initAccessibleTabs();
     initCashflowChart();
     initDashboardSearch();
+    initPosWorkspace();
 });

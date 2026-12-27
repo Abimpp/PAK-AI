@@ -140,3 +140,34 @@
         scroll-behavior: auto !important;
     }
 }
+
+/* Native <dialog> backdrop styling */
+dialog::backdrop {
+    background-color: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+/* Print-ready 58mm / 80mm thermal receipt styling */
+@media print {
+    body * {
+        visibility: hidden !important;
+    }
+
+    #pos-receipt-printable,
+    #pos-receipt-printable * {
+        visibility: visible !important;
+    }
+
+    #pos-receipt-printable {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 80mm !important;
+        max-width: 100% !important;
+        margin: 0 auto !important;
+        padding: 4mm !important;
+        border: 0 !important;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+    }
+}
