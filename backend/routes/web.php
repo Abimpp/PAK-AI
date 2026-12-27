@@ -7,6 +7,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IngredientController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PromotionController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -80,17 +82,16 @@ Route::middleware('auth')->group(function () {
         'description' => 'Screen 6 (AI Business Chatbot dengan tool calling data aktual) akan dibangun pada Pilar 2.',
     ]))->name('ai.chat');
 
-    Route::get('/promotions', fn () => view('coming-soon', [
-        'title' => 'Promo & Bundling',
-        'subtitle' => 'Kelola promo manual maupun promo hasil persetujuan Asisten AI yang aktif di Kasir.',
-        'icon' => 'tag',
-        'description' => 'Screen 7 (Promo & Bundling Manager) akan dibangun melengkapi katalog dan Kasir.',
-    ]))->name('promotions.index');
+    // Screen 7 — Promo & Bundling Produk
+    Route::get('/promotions', [PromotionController::class, 'index'])->name('promotions.index');
+    Route::post('/promotions', [PromotionController::class, 'store'])->name('promotions.store');
+    Route::put('/promotions/{promotion}', [PromotionController::class, 'update'])->name('promotions.update');
+    Route::patch('/promotions/{promotion}/toggle', [PromotionController::class, 'toggle'])->name('promotions.toggle');
+    Route::delete('/promotions/{promotion}', [PromotionController::class, 'destroy'])->name('promotions.destroy');
 
-    Route::get('/settings', fn () => view('coming-soon', [
-        'title' => 'Pengaturan Restoran',
-        'subtitle' => 'Ubah profil usaha, alamat outlet, nomor kontak, dan saldo awal kas operasional.',
-        'icon' => 'settings',
-        'description' => 'Halaman Pengaturan Restoran akan dilengkapi pada tahap operasional berikutnya.',
-    ]))->name('settings.index');
+    // Pengaturan Restoran & Akun Pemilik
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::put('/settings/restaurant', [SettingsController::class, 'updateRestaurant'])->name('settings.restaurant.update');
+    Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile.update');
+    Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password.update');
 });

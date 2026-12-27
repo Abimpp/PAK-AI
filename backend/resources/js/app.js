@@ -12,6 +12,7 @@ import { initCashflowPage } from './cashflow';
 import { initIngredientsPage } from './ingredients';
 import { initPosWorkspace } from './pos';
 import { initProductsPage } from './products';
+import { initPromotionsPage } from './promotions';
 import { initTransactionsPage } from './transactions';
 
 Chart.register(
@@ -400,6 +401,28 @@ function initDashboardSearch() {
     });
 }
 
+function initPasswordToggles() {
+    document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
+        const targetId = btn.getAttribute('data-password-toggle');
+        const input = targetId ? document.getElementById(targetId) : null;
+        if (!input) {
+            return;
+        }
+
+        btn.addEventListener('click', () => {
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+            btn.setAttribute('aria-label', isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+
+            const eyeShow = btn.querySelector('[data-eye-show]');
+            const eyeHide = btn.querySelector('[data-eye-hide]');
+            eyeShow?.classList.toggle('hidden', isHidden);
+            eyeHide?.classList.toggle('hidden', !isHidden);
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initMobileSidebar();
     initPopovers();
@@ -411,4 +434,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initCashflowPage();
     initIngredientsPage();
     initProductsPage();
+    initPromotionsPage();
+    initPasswordToggles();
 });
