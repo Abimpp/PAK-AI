@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AiBundlingController;
+use App\Http\Controllers\AiChatController;
 use App\Http\Controllers\AiIngredientController;
 use App\Http\Controllers\AiStrategyController;
 use App\Http\Controllers\AuthController;
@@ -86,12 +87,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/ai/strategy/apply-bundle', [AiStrategyController::class, 'applyBundle'])->name('ai.strategy.apply-bundle');
     Route::post('/ai/strategy/apply-price/{product}', [AiStrategyController::class, 'applyPrice'])->name('ai.strategy.apply-price');
 
-    Route::get('/ai/chat', fn () => view('coming-soon', [
-        'title' => 'AI Business Chatbot',
-        'subtitle' => 'Tanya performa menu, omzet, arus kas, dan strategi jualan berbasis data aktual restoran.',
-        'icon' => 'chat',
-        'description' => 'Screen 6 (AI Business Chatbot dengan tool calling data aktual) akan dibangun pada Pilar 2.',
-    ]))->name('ai.chat');
+    // Screen 6 — AI Business Chatbot
+    Route::get('/ai/chat', [AiChatController::class, 'index'])->name('ai.chat');
+    Route::post('/ai/chat/sessions', [AiChatController::class, 'createSession'])->name('ai.chat.sessions.store');
+    Route::delete('/ai/chat/sessions/{session}', [AiChatController::class, 'deleteSession'])->name('ai.chat.sessions.destroy');
+    Route::post('/ai/chat/sessions/{session}/messages', [AiChatController::class, 'sendMessage'])->name('ai.chat.messages.store');
+    Route::post('/ai/chat/queue-bundle', [AiChatController::class, 'queueBundle'])->name('ai.chat.queue-bundle');
 
     // Screen 7 — Promo & Bundling Produk
     Route::get('/promotions', [PromotionController::class, 'index'])->name('promotions.index');

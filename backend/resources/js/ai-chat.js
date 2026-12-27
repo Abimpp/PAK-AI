@@ -1,0 +1,411 @@
+const rupiahFormatter = new Intl.NumberFormat('id-ID', {
+    maximumFractionDigits: 0,
+});
+
+function formatRupiah(value) {
+    return `Rp ${rupiahFormatter.format(Math.round(Number(value) || 0))}`;
+}
+
+function escapeHtml(text) {
+    return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatMessageHtml(text) {
+    return escapeHtml(text)
+        .replace(/\*\*(.+?)\*\*/gs, '<strong class="font-semibold text-ink">$1</strong>')
+        .replace(/\n/g, '<br>');
+}
+
+function formatQuantity(qty, unit) {
+    const num = Number(qty) || 0;
+    const u = String(unit || '').toLowerCase();
+    if (u === 'gram' && num >= 1000) {
+        return `${(num / 1000).toFixed(1).replace('.', ',').replace(/,0$/, '')} kg`;
+    }
+    if (u === 'ml' && num >= 1000) {
+        return `${(num / 1000).toFixed(1).replace('.', ',').replace(/,0$/, '')} L`;
+    }
+    return `${rupiahFormatter.format(num)} ${unit || ''}`.trim();
+}
+
+function renderSalesRankingWidget(meta) {
+    const best = Array.isArray(meta.best_sellers) ? meta.best_sellers : [];
+    const worst = Array.isArray(meta.worst_sellers) ? meta.worst_sellers : [];
+    if (best.length === 0 && worst.length === 0) {
+        return '';
+    }
+
+    const renderList = (rows, amountClass, emptyText) => {
+        if (!rows.length) {
+            return `<li class="py-2 text-xs text-ink-muted">${emptyText}</li>`;
+        }
+        return rows
+            .map(
+                (row, idx) => `
+                <li class="flex items-center justify-between gap-2 py-2">
+                    <div class="min-w-0">
+                        <p class="truncate text-xs font-bold text-ink">${idx + 1}. ${escapeHtml(row.name || '-')}</p>
+                        <p class="text-[11px] font-medium text-ink-muted tabular-nums">${rupiahFormatter.format(Number(row.qty) || 0)} terjual</p>
+                    </div>
+                    <span class="shrink-0 text-xs font-bold ${amountClass} tabular-nums">${formatRupiah(row.revenue || 0)}</span>
+                </li>`
+            )
+            .join('');
+    };
+
+    return `
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div class="overflow-hidden rounded-xl border border-emerald-200/90 bg-emerald-50/30">
+                <div class="border-b border-emerald-100 bg-emerald-50/90 px-3.5 py-2 text-xs font-bold text-brand-hover">
+                    Top 3 Best Seller Bulan Ini
+                </div>
+                <ul class="divide-y divide-emerald-100/80 px-3.5 py-1.5">
+                    ${renderList(best, 'text-brand-hover', 'Belum ada transaksi terjual.')}
+                </ul>
+            </div>
+            <div class="overflow-hidden rounded-xl border border-rose-200/90 bg-rose-50/25">
+                <div class="border-b border-rose-100 bg-rose-50/90 px-3.5 py-2 text-xs font-bold text-danger-ink">
+                    Top 3 Worst Seller Bulan Ini
+                </div>
+                <ul class="divide-y divide-rose-100/80 px-3.5 py-1.5">
+                    ${renderList(worst, 'text-danger-ink', 'Belum ada data pembanding.')}
+                </ul>
+            </div>
+        </div>
+    `;
+}
+
+function renderIngredientAlertsWidget(meta) {
+    const lowStock = Array.isArray(meta.low_stock) ? meta.low_stock : [];
+    const priceSpikes = Array.isArray(meta.price_spikes) ? meta.price_spikes : [];
+    if (lowStock.length === 0 && priceSpikes.length === 0) {
+        return '';
+    }
+
+    const lowHtml = lowStock.length
+        ? lowStock
+              .map(
+                  (item) => `
+                  <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                      <span class="truncate font-semibold text-ink">${escapeHtml(item.name || '-')}</span>
+                      <span class="shrink-0 font-bold text-warning-ink tabular-nums">Sisa ${escapeHtml(formatQuantity(item.stock, item.unit))}</span>
+                  </li>`
+              )
+              .join('')
+        : '<li class="py-2 text-xs text-ink-muted">Semua stok bahan aman.</li>';
+
+    const spikeHtml = priceSpikes.length
+        ? priceSpikes
+              .map(
+                  (item) => `
+                  <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                      <span class="truncate font-semibold text-ink">${escapeHtml(item.name || '-')}</span>
+                      <span class="shrink-0 font-bold text-danger-ink tabular-nums">+${Number(item.change_percent || 0).toFixed(1).replace('.', ',')}%</span>
+                  </li>`
+              )
+              .join('')
+        : '<li class="py-2 text-xs text-ink-muted">Tidak ada lonjakan harga ekstrem.</li>';
+
+    return `
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div class="overflow-hidden rounded-xl border border-amber-200/90 bg-amber-50/30">
+                <div class="border-b border-amber-100 bg-amber-50 px-3.5 py-2 text-xs font-bold text-warning-ink">
+                    Stok Menipis / Kritis
+                </div>
+                <ul class="divide-y divide-amber-100/80 px-3.5 py-1.5">${lowHtml}</ul>
+            </div>
+            <div class="overflow-hidden rounded-xl border border-rose-200/90 bg-rose-50/30">
+                <div class="border-b border-rose-100 bg-rose-50 px-3.5 py-2 text-xs font-bold text-danger-ink">
+                    Lonjakan Harga Bahan
+                </div>
+                <ul class="divide-y divide-rose-100/80 px-3.5 py-1.5">${spikeHtml}</ul>
+            </div>
+        </div>
+    `;
+}
+
+function renderToolTraces(traces) {
+    if (!Array.isArray(traces) || traces.length === 0) {
+        return '';
+    }
+
+    const items = traces
+        .map(
+            (trace) => `
+            <li class="flex items-center justify-between gap-2 text-[11px]">
+                <code class="font-semibold text-ai-ink">${escapeHtml(trace.tool_name || '-')}</code>
+                <span class="text-ink-muted tabular-nums">${escapeHtml(trace.status || 'success')} &bull; ${Number(trace.latency_ms) || 0} ms</span>
+            </li>`
+        )
+        .join('');
+
+    return `
+        <details class="rounded-xl border border-slate-200/90 bg-slate-50/75 px-3.5 py-2 text-xs">
+            <summary class="cursor-pointer font-semibold text-ink-muted transition-colors hover:text-ink">
+                Jejak Tool AI (${traces.length} langkah data aktual)
+            </summary>
+            <ul class="mt-2 space-y-1 border-t border-slate-200/70 pt-2">${items}</ul>
+        </details>
+    `;
+}
+
+function renderBundleActionBar({ promotionsUrl, queueUrl, csrfToken, pendingCount, maxSlots }) {
+    const isFull = pendingCount >= maxSlots;
+    const btnClasses = isFull
+        ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-ink-muted'
+        : 'cursor-pointer border-indigo-300 bg-ai-soft/70 text-ai-ink hover:bg-ai-soft';
+    const label = isFull
+        ? `Antrean Approval Penuh (${pendingCount}/${maxSlots})`
+        : `Masukkan ke Antrean Approval AI (${pendingCount}/${maxSlots})`;
+
+    return `
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <a href="${escapeHtml(promotionsUrl)}" class="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover">
+                <span>Buat Promo Bundling dari Data Ini</span>
+            </a>
+            <form method="POST" action="${escapeHtml(queueUrl)}">
+                <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}">
+                <button type="submit" ${isFull ? 'disabled' : ''} class="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${btnClasses}">
+                    <span data-queue-slot-label>${escapeHtml(label)}</span>
+                </button>
+            </form>
+        </div>
+    `;
+}
+
+export function initAiChatPage() {
+    const form = document.querySelector('[data-chat-form]');
+    const thread = document.querySelector('[data-chat-thread]');
+    if (!form || !thread) {
+        return;
+    }
+
+    const input = document.getElementById('chat-message-input');
+    const submitBtn = form.querySelector('[data-chat-submit]');
+    const errorBanner = document.querySelector('[data-chat-error]');
+    const activeTitleEl = document.getElementById('chat-active-title');
+    const sidebarActiveTitleEl = document.querySelector('[data-active-session-sidebar-title]');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    const scrollToBottom = () => {
+        thread.scrollTop = thread.scrollHeight;
+    };
+
+    scrollToBottom();
+
+    // Filter riwayat sesi chat
+    const sessionSearch = document.querySelector('[data-chat-session-search]');
+    const sessionItems = Array.from(document.querySelectorAll('[data-chat-session-item]'));
+    const sessionGroups = Array.from(document.querySelectorAll('[data-chat-session-group]'));
+    const emptySearchMsg = document.querySelector('[data-chat-session-empty]');
+
+    if (sessionSearch && sessionItems.length > 0) {
+        sessionSearch.addEventListener('input', () => {
+            const term = sessionSearch.value.trim().toLowerCase();
+            let totalVisible = 0;
+
+            sessionItems.forEach((item) => {
+                const hay = (item.getAttribute('data-search-text') || '').toLowerCase();
+                const match = term === '' || hay.includes(term);
+                item.classList.toggle('hidden', !match);
+                if (match) {
+                    totalVisible++;
+                }
+            });
+
+            sessionGroups.forEach((group) => {
+                const visibleInGroup = group.querySelectorAll('[data-chat-session-item]:not(.hidden)').length;
+                group.classList.toggle('hidden', visibleInGroup === 0);
+            });
+
+            emptySearchMsg?.classList.toggle('hidden', totalVisible > 0);
+        });
+    }
+
+    // Quick prompt chips
+    document.querySelectorAll('[data-quick-prompt]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const promptText = chip.getAttribute('data-quick-prompt') || '';
+            if (!input || !promptText) {
+                return;
+            }
+            input.value = promptText;
+            input.focus();
+            form.requestSubmit();
+        });
+    });
+
+    const showError = (msg) => {
+        if (!errorBanner) return;
+        errorBanner.textContent = msg;
+        errorBanner.classList.remove('hidden');
+    };
+
+    const clearError = () => {
+        if (!errorBanner) return;
+        errorBanner.textContent = '';
+        errorBanner.classList.add('hidden');
+    };
+
+    const appendUserBubble = (text) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex flex-col items-end';
+        wrapper.innerHTML = `
+            <div class="max-w-2xl rounded-2xl rounded-tr-sm bg-brand px-4 py-3 text-sm leading-relaxed text-white shadow-xs">
+                ${escapeHtml(text).replace(/\n/g, '<br>')}
+            </div>
+            <span class="mt-1 text-[11px] font-medium text-ink-muted">Baru saja</span>
+        `;
+        thread.appendChild(wrapper);
+        scrollToBottom();
+    };
+
+    const appendTypingIndicator = () => {
+        const el = document.createElement('div');
+        el.setAttribute('data-chat-typing', 'true');
+        el.className = 'flex max-w-3xl items-start gap-3';
+        el.innerHTML = `
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-ai-soft text-ai">
+                <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-ai"></span>
+            </div>
+            <div class="rounded-2xl rounded-tl-sm border border-indigo-200/80 bg-surface px-4 py-3 text-xs font-medium text-ink-muted shadow-xs">
+                Asisten AI sedang memeriksa data kasir, stok, dan profit Anda...
+            </div>
+        `;
+        thread.appendChild(el);
+        scrollToBottom();
+        return el;
+    };
+
+    const appendAiCard = (aiMessage, pendingCount, maxSlots) => {
+        const meta = aiMessage.metadata && typeof aiMessage.metadata === 'object' ? aiMessage.metadata : {};
+        let widgetHtml = '';
+        if (meta.widget_type === 'sales_ranking') {
+            widgetHtml = renderSalesRankingWidget(meta);
+        } else if (meta.widget_type === 'ingredient_alerts') {
+            widgetHtml = renderIngredientAlertsWidget(meta);
+        }
+
+        const tracesHtml = renderToolTraces(meta.tool_traces);
+        const showBundleActions = meta.widget_type === 'sales_ranking' || Boolean(meta.suggested_bundle);
+        const actionsHtml = showBundleActions
+            ? renderBundleActionBar({
+                  promotionsUrl: form.getAttribute('data-promotions-url') || '/promotions',
+                  queueUrl: form.getAttribute('data-queue-url') || '/ai/chat/queue-bundle',
+                  csrfToken,
+                  pendingCount,
+                  maxSlots,
+              })
+            : '';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex max-w-3xl items-start gap-3';
+        wrapper.innerHTML = `
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-ai-soft text-ai">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+                    <path d="M20 3v4" />
+                    <path d="M22 5h-4" />
+                </svg>
+            </div>
+            <div class="min-w-0 flex-1 space-y-4 rounded-2xl rounded-tl-sm border border-indigo-200/80 bg-surface p-4 shadow-xs sm:p-5">
+                <div class="space-y-2 text-sm leading-relaxed text-ink">
+                    ${formatMessageHtml(aiMessage.message || '')}
+                </div>
+                ${widgetHtml}
+                ${tracesHtml}
+                ${actionsHtml}
+                <p class="text-[11px] font-medium text-ink-muted tabular-nums">
+                    Asisten AI PAK-AI &bull; ${escapeHtml(aiMessage.created_at || 'Baru saja')}
+                </p>
+            </div>
+        `;
+
+        thread.appendChild(wrapper);
+        scrollToBottom();
+    };
+
+    let inFlight = false;
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (inFlight || !input) {
+            return;
+        }
+
+        const text = input.value.trim();
+        if (!text) {
+            showError('Tulis pertanyaan terlebih dahulu sebelum mengirim.');
+            input.focus();
+            return;
+        }
+
+        clearError();
+        inFlight = true;
+        input.value = '';
+        input.disabled = true;
+        if (submitBtn) {
+            submitBtn.disabled = true;
+        }
+
+        appendUserBubble(text);
+        const typingEl = appendTypingIndicator();
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ message: text }),
+            });
+
+            const payload = await response.json().catch(() => ({}));
+            typingEl.remove();
+
+            if (!response.ok) {
+                const validationMsg = payload?.errors?.message?.[0] || payload?.message || 'Gagal menghubungi Asisten AI. Silakan coba lagi.';
+                showError(validationMsg);
+                input.value = text;
+                return;
+            }
+
+            if (payload.session_title) {
+                if (activeTitleEl) {
+                    activeTitleEl.textContent = payload.session_title;
+                }
+                if (sidebarActiveTitleEl) {
+                    sidebarActiveTitleEl.textContent = payload.session_title;
+                }
+            }
+
+            const nextPending = Number(payload.pending_count ?? form.getAttribute('data-pending-count') ?? 0);
+            const nextMax = Number(payload.max_slots ?? form.getAttribute('data-max-slots') ?? 5);
+            form.setAttribute('data-pending-count', String(nextPending));
+            form.setAttribute('data-max-slots', String(nextMax));
+
+            if (payload.ai_message) {
+                appendAiCard(payload.ai_message, nextPending, nextMax);
+            }
+        } catch {
+            typingEl.remove();
+            showError('Koneksi terputus saat mengirim pesan. Periksa jaringan lalu coba lagi.');
+            input.value = text;
+        } finally {
+            inFlight = false;
+            input.disabled = false;
+            if (submitBtn) {
+                submitBtn.disabled = false;
+            }
+            input.focus();
+        }
+    });
+}

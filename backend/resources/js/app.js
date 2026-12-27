@@ -9,6 +9,7 @@ import {
     Tooltip,
 } from 'chart.js';
 import { initAiBundlingPage } from './ai-bundling';
+import { initAiChatPage } from './ai-chat';
 import { initAiIngredientsPage } from './ai-ingredients';
 import { initCashflowPage } from './cashflow';
 import { initIngredientsPage } from './ingredients';
@@ -465,6 +466,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initProductsPage();
     initPromotionsPage();
     initAiBundlingPage();
+    initAiChatPage();
     initAiIngredientsPage();
     initPasswordToggles();
     initDialogTriggers();

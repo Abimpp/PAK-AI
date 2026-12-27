@@ -686,6 +686,9 @@ class AgentOrchestratorService
 
         if (preg_match('/(bahan|stok|cabai|minyak|naik|harga|alternatif|susut)/i', $lower)) {
             $runTool('detect_ingredient_anomalies');
+            if ($widget === null) {
+                $widget = $this->toolRegistry->buildWidgetPayload($restaurant, 'ingredient_alerts');
+            }
         }
 
         if ($outputs === []) {
