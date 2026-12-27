@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AiBundlingController;
+use App\Http\Controllers\AiIngredientController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\CategoryController;
@@ -72,12 +73,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/ai/recommendations/{recommendation}/approve', [AiBundlingController::class, 'approve'])->name('ai.recommendations.approve');
     Route::post('/ai/recommendations/{recommendation}/reject', [AiBundlingController::class, 'reject'])->name('ai.recommendations.reject');
 
-    Route::get('/ai/ingredients', fn () => view('coming-soon', [
-        'title' => 'Asisten AI — Alternatif Bahan Baku',
-        'subtitle' => 'Simulasi skor 0–100 dan rekomendasi bahan pengganti saat harga melonjak atau stok kritis.',
-        'icon' => 'sparkles',
-        'description' => 'Screen 5B (Alternatif Bahan Baku & Simulasi Skor 0–100) akan dibangun tepat setelah Screen 5A.',
-    ]))->name('ai.ingredients');
+    // Screen 5B — Asisten AI: Alternatif Bahan Baku & Simulasi Skor 0–100
+    Route::get('/ai/ingredients', [AiIngredientController::class, 'index'])->name('ai.ingredients');
+    Route::post('/ai/ingredients/analyze', [AiIngredientController::class, 'analyze'])->name('ai.ingredients.analyze');
+    Route::post('/ai/ingredients/{recommendation}/apply', [AiIngredientController::class, 'apply'])->name('ai.ingredients.apply');
+    Route::post('/ai/ingredients/{recommendation}/reject', [AiIngredientController::class, 'reject'])->name('ai.ingredients.reject');
 
     Route::get('/ai/strategy', fn () => view('coming-soon', [
         'title' => 'Asisten AI — Strategi Penjualan & Target Profit',

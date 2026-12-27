@@ -13,8 +13,12 @@ use App\Models\AgentExecutionLog;
 use App\Models\AiRecommendation;
 use App\Models\ChatMessage;
 use App\Models\ChatSession;
+use App\Models\Ingredient;
+use App\Models\IngredientPriceHistory;
+use App\Models\Product;
 use App\Models\ProfitTarget;
 use App\Models\Promotion;
+use App\Models\Recipe;
 use App\Models\Restaurant;
 use App\Models\User;
 use App\Services\Promotion\PromotionService;
@@ -240,6 +244,269 @@ class AgentOrchestratorService
         $recommendation->update(['status' => RecommendationStatus::Rejected]);
 
         return $recommendation->refresh();
+    }
+
+    /**
+     * Workflow Screen 5B: Analisis ulang bahan baku bermasalah + Simulasi Skor 0–100 + Jejak Eksekusi Agen.
+     *
+     * @return array<int, AiRecommendation>
+     */
+    public function analyzeIngredientAlternatives(
+        Restaurant $restaurant,
+        User $user,
+        float $wCost = 50.0,
+        float $wQuality = 50.0
+    ): array {
+        $t1 = microtime(true);
+        $anomalies = $this->toolRegistry->execute($restaurant, $user, 'detect_ingredient_anomalies');
+        $step1Ms = max(1, (int) round((microtime(true) - $t1) * 1000));
+
+        $alerts = $anomalies['alerts'] ?? ['low_stock' => [], 'price_spikes' => []];
+        $candidateIds = collect($alerts['price_spikes'] ?? [])->pluck('ingredient_id')
+            ->merge(collect($alerts['low_stock'] ?? [])->pluck('ingredient_id'))
+            ->unique()
+            ->values();
+
+        // Hanya fokus pada bahan yang benar-benar dipakai di resep aktif
+        $targets = Ingredient::forRestaurant($restaurant)
+            ->whereHas('recipes')
+            ->when($candidateIds->isNotEmpty(), fn ($q) => $q->whereIn('id', $candidateIds->all()))
+            ->with(['priceHistories' => fn ($q) => $q->limit(2)])
+            ->orderByDesc('current_price')
+            ->limit(3)
+            ->get();
+
+        if ($targets->isEmpty()) {
+            $targets = Ingredient::forRestaurant($restaurant)
+                ->whereHas('recipes')
+                ->with(['priceHistories' => fn ($q) => $q->limit(2)])
+                ->orderByDesc('current_price')
+                ->limit(3)
+                ->get();
+        }
+
+        if ($targets->isEmpty()) {
+            throw ValidationException::withMessages([
+                'ingredients' => 'Belum ada bahan baku yang terhubung ke resep menu untuk dianalisis.',
+            ]);
+        }
+
+        $created = [];
+        $spikeById = collect($alerts['price_spikes'] ?? [])->keyBy('ingredient_id');
+
+        foreach ($targets as $ingredient) {
+            $t2 = microtime(true);
+            $candidate = $this->fallback->suggestIngredientAlternative(
+                $ingredient->name,
+                (float) $ingredient->current_price,
+                $ingredient->unit
+            );
+            $simEngine = 'deterministic-fallback';
+            $step2Status = AgentExecutionStatus::Fallback;
+
+            if ($this->gemini->isConfigured()) {
+                $system = 'Kamu adalah konsultan pengadaan bahan UMKM kuliner Indonesia untuk PAK-AI. '
+                    .'Sarankan 1 bahan alternatif atau kombinasi/merek lebih ekonomis di pasar Indonesia untuk bahan baku yang diberikan. '
+                    .'Balas HANYA dalam JSON valid tanpa markdown fence: '
+                    .'{"alternative_name": "nama alternatif/kombinasi realistis", "price_discount_percent": angka_antara_10_dan_30, "quality_score": angka_antara_7.0_dan_9.5, "quality_impact_note": "catatan dampak rasa & kualitas 1-2 kalimat Bahasa Indonesia"}.';
+
+                $prompt = sprintf(
+                    'Restoran: %s | Bahan: %s (Merek: %s) | Satuan dasar: %s | Harga per %s: Rp %s | Skor kualitas: %s/10',
+                    $restaurant->name,
+                    $ingredient->name,
+                    $ingredient->brand ?? '-',
+                    $ingredient->unit,
+                    $ingredient->unit,
+                    $ingredient->current_price,
+                    $ingredient->quality_score
+                );
+
+                $resp = $this->gemini->generateContent(
+                    [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    $system,
+                    [],
+                    400
+                );
+
+                if ($resp['ok'] && $resp['text'] !== '') {
+                    $parsed = $this->extractJsonObject($resp['text']);
+                    if (is_array($parsed) && ! empty($parsed['alternative_name'])) {
+                        $discPct = max(5.0, min(35.0, (float) ($parsed['price_discount_percent'] ?? 20)));
+                        $candidate = [
+                            'alternative_name' => mb_substr(trim((string) $parsed['alternative_name']), 0, 140),
+                            'estimated_price_per_unit' => round((float) $ingredient->current_price * (1 - ($discPct / 100)), 4),
+                            'quality_score' => max(6.0, min(9.8, (float) ($parsed['quality_score'] ?? 8.2))),
+                            'quality_impact_note' => mb_substr(trim((string) ($parsed['quality_impact_note'] ?? $candidate['quality_impact_note'])), 0, 400),
+                        ];
+                        $simEngine = (string) $resp['model'];
+                        $step2Status = AgentExecutionStatus::Success;
+                    }
+                }
+            }
+
+            $sim = $this->simulationService->simulate($restaurant, $ingredient, $candidate, $wCost, $wQuality);
+            $step2Ms = max(1, (int) round((microtime(true) - $t2) * 1000));
+
+            $spike = $spikeById->get($ingredient->id);
+            $spikeRatio = $spike ? (float) $spike['change_ratio'] : 0.0;
+            $badgeLabel = $spikeRatio > 0
+                ? $ingredient->name.' +'.round($spikeRatio * 100).'%'
+                : ($ingredient->isLowStock() ? 'Stok Menipis' : 'Optimasi HPP');
+
+            $sim['alert_badge'] = $badgeLabel;
+            $sim['spike_ratio'] = $spikeRatio;
+
+            $rec = DB::transaction(function () use ($restaurant, $user, $ingredient, $sim, $step1Ms, $step2Ms, $step2Status, $simEngine, $wCost, $wQuality, $badgeLabel): AiRecommendation {
+                // Hapus rekomendasi ingredient pending lama untuk bahan yang sama agar daftar tidak menumpuk duplikat
+                AiRecommendation::forRestaurant($restaurant)
+                    ->where('type', AiRecommendationType::Ingredient)
+                    ->where('status', RecommendationStatus::Pending)
+                    ->get()
+                    ->filter(fn (AiRecommendation $r): bool => ($r->recommendation_data['ingredient_id'] ?? null) === $ingredient->id)
+                    ->each->delete();
+
+                $rec = AiRecommendation::create([
+                    'restaurant_id' => $restaurant->id,
+                    'user_id' => $user->id,
+                    'type' => AiRecommendationType::Ingredient,
+                    'status' => RecommendationStatus::Pending,
+                    'title' => "Alternatif {$ingredient->name} ({$badgeLabel}) — {$sim['alternative_name']}",
+                    'explanation' => $sim['quality_impact_note'],
+                    'cost_snapshot' => (float) $ingredient->current_price,
+                    'recommendation_data' => $sim,
+                ]);
+
+                AgentExecutionLog::create([
+                    'restaurant_id' => $restaurant->id,
+                    'user_id' => $user->id,
+                    'recommendation_id' => $rec->id,
+                    'workflow_type' => 'ingredient',
+                    'step_order' => 1,
+                    'tool_name' => 'detect_ingredient_anomalies',
+                    'input_payload' => ['ingredient' => $ingredient->name],
+                    'output_summary' => ['badge' => $badgeLabel, 'affected_menus' => count($sim['affected_product_ids'])],
+                    'status' => AgentExecutionStatus::Success,
+                    'latency_ms' => $step1Ms,
+                ]);
+
+                AgentExecutionLog::create([
+                    'restaurant_id' => $restaurant->id,
+                    'user_id' => $user->id,
+                    'recommendation_id' => $rec->id,
+                    'workflow_type' => 'ingredient',
+                    'step_order' => 2,
+                    'tool_name' => 'run_ingredient_simulation',
+                    'input_payload' => ['w_cost' => $wCost, 'w_quality' => $wQuality, 'engine' => $simEngine],
+                    'output_summary' => [
+                        'simulation_score' => $sim['simulation_score'],
+                        'savings_per_portion' => $sim['estimated_savings_per_portion'],
+                    ],
+                    'status' => $step2Status,
+                    'latency_ms' => $step2Ms,
+                ]);
+
+                return $rec->load('executionLogs');
+            });
+
+            $created[] = $rec;
+        }
+
+        return $created;
+    }
+
+    /**
+     * Gerbang Approval Screen 5B: terapkan bahan alternatif ke resep menu terdampak (auto-buat bahan baru bila belum ada).
+     *
+     * @param  array<int, string>  $selectedProductIds
+     * @return array{alternative_ingredient: Ingredient, updated_recipes_count: int}
+     */
+    public function applyIngredientAlternative(AiRecommendation $recommendation, User $user, array $selectedProductIds = []): array
+    {
+        if ($recommendation->status !== RecommendationStatus::Pending || $recommendation->type !== AiRecommendationType::Ingredient) {
+            throw ValidationException::withMessages([
+                'recommendation' => 'Rekomendasi alternatif bahan ini sudah diproses sebelumnya.',
+            ]);
+        }
+
+        $restaurant = $recommendation->restaurant;
+        $data = (array) ($recommendation->recommendation_data ?? []);
+        $originalId = (string) ($data['ingredient_id'] ?? '');
+        $original = Ingredient::forRestaurant($restaurant)->find($originalId);
+
+        if (! $original) {
+            throw ValidationException::withMessages([
+                'recommendation' => 'Bahan baku asli sudah tidak ditemukan di inventori.',
+            ]);
+        }
+
+        $altName = trim((string) ($data['alternative_name'] ?? 'Alternatif '.$original->name));
+        $altPrice = max(0.01, (float) ($data['estimated_price_per_unit'] ?? $original->current_price));
+        $altQuality = max(1.0, min(10.0, (float) ($data['quality_score'] ?? $original->quality_score)));
+
+        $targetProductIds = $selectedProductIds !== []
+            ? $selectedProductIds
+            : (array) ($data['affected_product_ids'] ?? []);
+
+        $validProductIds = Product::forRestaurant($restaurant)
+            ->when($targetProductIds !== [], fn ($q) => $q->whereIn('id', $targetProductIds))
+            ->pluck('id')
+            ->all();
+
+        return DB::transaction(function () use ($recommendation, $restaurant, $original, $altName, $altPrice, $altQuality, $validProductIds): array {
+            $altIngredient = Ingredient::forRestaurant($restaurant)
+                ->where('name', $altName)
+                ->first();
+
+            if (! $altIngredient) {
+                $altIngredient = Ingredient::create([
+                    'restaurant_id' => $restaurant->id,
+                    'name' => mb_substr($altName, 0, 120),
+                    'brand' => 'Rekomendasi AI',
+                    'unit' => $original->unit,
+                    'stock' => max((float) $original->stock, (float) $original->minimum_stock),
+                    'minimum_stock' => (float) $original->minimum_stock,
+                    'current_price' => $altPrice,
+                    'waste_rate' => (float) $original->waste_rate,
+                    'quality_score' => $altQuality,
+                ]);
+
+                IngredientPriceHistory::create([
+                    'ingredient_id' => $altIngredient->id,
+                    'old_price' => null,
+                    'price' => $altPrice,
+                    'recorded_at' => now(),
+                ]);
+            }
+
+            $recipes = Recipe::query()
+                ->whereIn('product_id', $validProductIds)
+                ->where('ingredient_id', $original->id)
+                ->get();
+
+            $updatedCount = 0;
+            foreach ($recipes as $recipe) {
+                $existingAlt = Recipe::where('product_id', $recipe->product_id)
+                    ->where('ingredient_id', $altIngredient->id)
+                    ->first();
+
+                if ($existingAlt) {
+                    $existingAlt->update([
+                        'quantity' => round((float) $existingAlt->quantity + (float) $recipe->quantity, 3),
+                    ]);
+                    $recipe->delete();
+                } else {
+                    $recipe->update(['ingredient_id' => $altIngredient->id]);
+                }
+                $updatedCount++;
+            }
+
+            $recommendation->update(['status' => RecommendationStatus::Approved]);
+
+            return [
+                'alternative_ingredient' => $altIngredient,
+                'updated_recipes_count' => $updatedCount,
+            ];
+        });
     }
 
     /**
