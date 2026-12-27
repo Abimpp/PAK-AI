@@ -425,6 +425,33 @@ function initPasswordToggles() {
     });
 }
 
+function initDialogTriggers() {
+    document.querySelectorAll('[data-dialog-open]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-dialog-open');
+            const dialog = targetId ? document.getElementById(targetId) : null;
+            if (!dialog) return;
+            if (typeof dialog.showModal === 'function') {
+                dialog.showModal();
+            } else {
+                dialog.setAttribute('open', '');
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-dialog-close]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const dialog = btn.closest('dialog');
+            if (!dialog) return;
+            if (typeof dialog.close === 'function') {
+                dialog.close();
+            } else {
+                dialog.removeAttribute('open');
+            }
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initMobileSidebar();
     initPopovers();
@@ -440,4 +467,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initAiBundlingPage();
     initAiIngredientsPage();
     initPasswordToggles();
+    initDialogTriggers();
 });

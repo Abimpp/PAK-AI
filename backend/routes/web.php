@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AiBundlingController;
 use App\Http\Controllers\AiIngredientController;
+use App\Http\Controllers\AiStrategyController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\CategoryController;
@@ -79,12 +80,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/ai/ingredients/{recommendation}/apply', [AiIngredientController::class, 'apply'])->name('ai.ingredients.apply');
     Route::post('/ai/ingredients/{recommendation}/reject', [AiIngredientController::class, 'reject'])->name('ai.ingredients.reject');
 
-    Route::get('/ai/strategy', fn () => view('coming-soon', [
-        'title' => 'Asisten AI — Strategi Penjualan & Target Profit',
-        'subtitle' => 'Pelacak target profit, strategi 3-tier Decoy Product, Happy Hour jam sepi, dan Harga Saran.',
-        'icon' => 'trending-up',
-        'description' => 'Screen 5C (Strategi Penjualan & Target Profit) akan dibangun setelah Screen 5B.',
-    ]))->name('ai.strategy');
+    // Screen 5C — Asisten AI: Strategi Penjualan, Target Profit, Decoy & Harga Saran
+    Route::get('/ai/strategy', [AiStrategyController::class, 'index'])->name('ai.strategy');
+    Route::post('/ai/strategy/target', [AiStrategyController::class, 'saveTarget'])->name('ai.strategy.target');
+    Route::post('/ai/strategy/apply-bundle', [AiStrategyController::class, 'applyBundle'])->name('ai.strategy.apply-bundle');
+    Route::post('/ai/strategy/apply-price/{product}', [AiStrategyController::class, 'applyPrice'])->name('ai.strategy.apply-price');
 
     Route::get('/ai/chat', fn () => view('coming-soon', [
         'title' => 'AI Business Chatbot',
