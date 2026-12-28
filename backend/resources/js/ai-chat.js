@@ -1,3 +1,6 @@
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
 const rupiahFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 0,
 });
@@ -15,11 +18,53 @@ function escapeHtml(text) {
         .replace(/'/g, '&#39;');
 }
 
+function renderLatex(container = document) {
+    container.querySelectorAll('.katex-math, .katex-block').forEach((node) => {
+        if (node.dataset.rendered === 'true') {
+            return;
+        }
+
+        const latex = node.dataset.latex || '';
+        if (!latex) {
+            return;
+        }
+
+        try {
+            node.innerHTML = katex.renderToString(latex, {
+                throwOnError: false,
+                strict: 'warn',
+                displayMode: node.classList.contains('katex-block'),
+            });
+            node.dataset.rendered = 'true';
+        } catch {
+            node.textContent = latex;
+        }
+    });
+}
+
 function formatInlineMarkdown(raw) {
-    return escapeHtml(raw)
-        .replace(/`([^`]+)`/g, '<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-ai-ink">$1</code>')
-        .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-ink">$1</strong>')
-        .replace(/(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, '<em class="italic text-ink-muted">$1</em>');
+    const latexPattern = /(\$\$[^$]+\$\$|\$[^$\n]+\$|\\\[[^\n]*?\\\]|\\\([^\n]*?\\\))/g;
+    const parts = String(raw).split(latexPattern);
+
+    return parts.map((part) => {
+        if (/^\$\$[^$]+\$\$$/.test(part)) {
+            return `<span class="katex-block block overflow-x-auto py-1" data-latex="${escapeHtml(part.slice(2, -2).trim())}"></span>`;
+        }
+        if (/^\$[^$\n]+\$$/.test(part)) {
+            return `<span class="katex-math" data-latex="${escapeHtml(part.slice(1, -1).trim())}"></span>`;
+        }
+        if (/^\\\[/.test(part) && /\\\]$/.test(part)) {
+            return `<span class="katex-block block overflow-x-auto py-1" data-latex="${escapeHtml(part.slice(2, -2).trim())}"></span>`;
+        }
+        if (/^\\\(/.test(part) && /\\\)$/.test(part)) {
+            return `<span class="katex-math" data-latex="${escapeHtml(part.slice(2, -2).trim())}"></span>`;
+        }
+
+        return escapeHtml(part)
+            .replace(/`([^`]+)`/g, '<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-ai-ink">$1</code>')
+            .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-ink">$1</strong>')
+            .replace(/(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, '<em class="italic text-ink-muted">$1</em>');
+    }).join('');
 }
 
 function formatMessageHtml(text) {
@@ -309,6 +354,7 @@ function renderBundleActionBar({ promotionsUrl, queueUrl, csrfToken, pendingCoun
 }
 
 export function initAiChatPage() {
+    renderLatex(document);
     const form = document.querySelector('[data-chat-form]');
     const thread = document.querySelector('[data-chat-thread]');
     if (!form || !thread) {

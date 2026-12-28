@@ -324,28 +324,14 @@ MD;
         $this->assertStringContainsString('space-y-3.5', $html);
     }
 
-    public function test_chat_markdown_preserves_ordered_list_hierarchy_with_nested_bullets(): void
+    public function test_chat_markdown_supports_block_and_inline_latex_placeholders(): void
     {
-        $markdown = <<<'MD'
-Urutan menu makanan paling laris:
+        $html = Format::chatMarkdown("Rumus harga:\n\n\$\$Harga = Target / ((1-Komisi) \\times (1-Diskon))\$\$\n\nNilai dari \\(target = 15000\\).");
 
-1. **Ayam Geprek Original**
-   * **Terjual:** 21 porsi
-   * **Omzet:** Rp 378.000
-
-2. **Ayam Geprek Sambal Matah**
-   * **Terjual:** 14 porsi
-
-3. **Ayam Geprek Keju Mozza**
-   * **Terjual:** 9 porsi
-MD;
-
-        $html = \App\Support\Format::chatMarkdown($markdown);
-
-        // Hanya 1 tag <ol> pembuka sehingga urutan 1, 2, 3 tidak ter-reset menjadi 1, 1, 1
-        $this->assertSame(1, substr_count($html, '<ol '));
-        $this->assertSame(3, substr_count($html, '<ul class="mt-1.5 list-disc'));
-        $this->assertStringContainsString('space-y-3.5', $html);
+        $this->assertStringContainsString('katex-block', $html);
+        $this->assertStringContainsString('katex-math', $html);
+        $this->assertStringContainsString('Harga = Target', $html);
+        $this->assertStringContainsString('target = 15000', $html);
     }
 
     public function test_queue_bundle_from_chat_respects_max_five_pending_approval_slots(): void
