@@ -174,5 +174,11 @@ class AiBundlingAndEngineTest extends TestCase
         ]);
         // 21500 / (0.8 * 0.85) = 31617.64 -> ceil to 100 = 31700
         $this->assertSame(31700, $delivery['recommended_display_price']);
+
+        $needsInput = $registry->execute($restaurant, $owner, 'simulate_delivery_price', [
+            'target_net_revenue' => 20000,
+        ]);
+        $this->assertSame('needs_input', $needsInput['status']);
+        $this->assertSame(['target_net_revenue', 'commission_percent'], $needsInput['required_fields']);
     }
 }

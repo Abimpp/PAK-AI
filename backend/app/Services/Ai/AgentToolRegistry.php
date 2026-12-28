@@ -129,8 +129,8 @@ class AgentToolRegistry
                 'parameters' => [
                     'type' => 'OBJECT',
                     'properties' => [
-                        'target_net_revenue' => ['type' => 'NUMBER', 'description' => 'Target harga bersih yang ingin diterima restoran (Rp).'],
-                        'commission_percent' => ['type' => 'NUMBER', 'description' => 'Persentase komisi ojol (misal 20 untuk 20%).'],
+                        'target_net_revenue' => ['type' => 'NUMBER', 'description' => 'Target penerimaan bersih per porsi yang ingin diterima restoran sebelum komisi dan diskon (Rp).'],
+                        'commission_percent' => ['type' => 'NUMBER', 'description' => 'Persentase komisi aplikasi ojol yang diberikan Owner (misal 20 untuk 20%). Jangan memakai tarif contoh sebagai asumsi.'],
                         'discount_percent' => ['type' => 'NUMBER', 'description' => 'Persentase diskon promo ojol (misal 15 untuk 15%, default 0).'],
                         'packaging_extra' => ['type' => 'NUMBER', 'description' => 'Tambahan biaya bungkus takeaway (Rp, default 0).'],
                     ],
@@ -421,16 +421,33 @@ class AgentToolRegistry
      */
     private function simulateDeliveryPrice(array $args): array
     {
-        $targetNet = max(0.0, (float) ($args['target_net_revenue'] ?? 0)) + max(0.0, (float) ($args['packaging_extra'] ?? 0));
-        $commissionRate = max(0.0, min(0.60, ((float) ($args['commission_percent'] ?? 20)) / 100));
-        $discountRate = max(0.0, min(0.70, ((float) ($args['discount_percent'] ?? 0)) / 100));
+        $targetNet = max(0.0, (float) ($args['target_net_revenue'] ?? 0));
+        $packagingExtra = max(0.0, (float) ($args['packaging_extra'] ?? 0));
+        $commissionRaw = $args['commission_percent'] ?? null;
+        $discountRaw = $args['discount_percent'] ?? null;
 
-        $displayPrice = HppCalculatorService::onlineDeliveryPrice($targetNet, $commissionRate, $discountRate, 100);
+        if ($targetNet <= 0 || $commissionRaw === null) {
+            return [
+                'status' => 'needs_input',
+                'message' => 'Lengkapi target penerimaan bersih per porsi dan persentase komisi aplikasi untuk menghitung harga tayang ojol.',
+                'required_fields' => ['target_net_revenue', 'commission_percent'],
+                'optional_fields' => ['discount_percent', 'packaging_extra'],
+            ];
+        }
+
+        $targetNetWithPackaging = $targetNet + $packagingExtra;
+        $commissionRate = max(0.0, min(0.60, ((float) $commissionRaw) / 100));
+        $discountRate = max(0.0, min(0.70, ((float) ($discountRaw ?? 0)) / 100));
+
+        $displayPrice = HppCalculatorService::onlineDeliveryPrice($targetNetWithPackaging, $commissionRate, $discountRate, 100);
         $afterDiscount = $displayPrice !== null ? round($displayPrice * (1 - $discountRate)) : null;
 
         return [
-            'note' => 'PAK-AI gratis Rp 0 (tidak memotong penjualan POS). Simulasi ini khusus membantu Owner menetapkan harga tayang di aplikasi ojol pihak ketiga.',
-            'target_net_with_packaging' => round($targetNet, 2),
+            'status' => 'calculated',
+            'note' => 'PAK-AI gratis Rp 0 dan tidak memotong penjualan POS. Simulasi ini khusus untuk aplikasi ojol pihak ketiga.',
+            'target_net_per_portion' => round($targetNet, 2),
+            'packaging_extra' => round($packagingExtra, 2),
+            'target_net_with_packaging' => round($targetNetWithPackaging, 2),
             'commission_percent' => round($commissionRate * 100, 1),
             'discount_percent' => round($discountRate * 100, 1),
             'recommended_display_price' => $displayPrice,
