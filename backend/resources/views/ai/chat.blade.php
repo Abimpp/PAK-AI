@@ -213,6 +213,9 @@
                                 $worstSellers = is_array($meta['worst_sellers'] ?? null) ? $meta['worst_sellers'] : [];
                                 $lowStock = is_array($meta['low_stock'] ?? null) ? $meta['low_stock'] : [];
                                 $priceSpikes = is_array($meta['price_spikes'] ?? null) ? $meta['price_spikes'] : [];
+                                $priceHistoryLabels = is_array($meta['chart_labels'] ?? null) ? $meta['chart_labels'] : [];
+                                $priceHistoryValues = is_array($meta['chart_values'] ?? null) ? $meta['chart_values'] : [];
+                                $priceHistoryName = (string) ($meta['ingredient_name'] ?? '');
                                 $toolTraces = is_array($meta['tool_traces'] ?? null) ? $meta['tool_traces'] : [];
                                 $showBundleActions = ! $isError && ($widgetType === 'sales_ranking' || ! empty($meta['suggested_bundle']));
                             @endphp
@@ -342,6 +345,28 @@
                                                         <li class="py-2 text-xs text-ink-muted">Tidak ada lonjakan harga ekstrem.</li>
                                                     @endforelse
                                                 </ul>
+                                            </div>
+                                        </div>
+                                    @endif
+
+                                    @if ($widgetType === 'price_history' && $priceHistoryLabels !== [])
+                                        <div class="overflow-hidden rounded-xl border border-amber-200/90 bg-amber-50/30 p-3.5">
+                                            <p class="mb-3 text-xs font-bold text-ink">Tren Harga {{ $priceHistoryName }} (3 bulan)</p>
+                                            <div class="grid gap-2">
+                                                @foreach ($priceHistoryLabels as $index => $label)
+                                                    @php
+                                                        $value = (float) ($priceHistoryValues[$index] ?? 0);
+                                                        $maxValue = max(1, collect($priceHistoryValues)->map(fn ($v) => (float) $v)->max());
+                                                        $width = $maxValue > 0 ? max(8, round(($value / $maxValue) * 100)) : 8;
+                                                    @endphp
+                                                    <div class="grid grid-cols-[92px_1fr_88px] items-center gap-2 text-[11px]">
+                                                        <span class="text-ink-muted">{{ $label }}</span>
+                                                        <div class="h-2 overflow-hidden rounded-full bg-amber-100">
+                                                            <div class="h-full rounded-full bg-amber-500" style="width: {{ $width }}%"></div>
+                                                        </div>
+                                                        <span class="text-right font-bold text-ink tabular-nums">{{ Format::rupiah($value) }}</span>
+                                                    </div>
+                                                @endforeach
                                             </div>
                                         </div>
                                     @endif

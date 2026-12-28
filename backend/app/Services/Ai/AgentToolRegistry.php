@@ -145,7 +145,11 @@ class AgentToolRegistry
                     'properties' => [
                         'widget_type' => [
                             'type' => 'STRING',
-                            'description' => 'Jenis widget: sales_ranking atau ingredient_alerts.',
+                            'description' => 'Jenis widget: sales_ranking, ingredient_alerts, atau price_history.',
+                        ],
+                        'ingredient_name' => [
+                            'type' => 'STRING',
+                            'description' => 'Nama bahan untuk widget tren harga (wajib jika widget_type=price_history).',
                         ],
                     ],
                     'required' => ['widget_type'],
@@ -190,7 +194,7 @@ class AgentToolRegistry
             'analyze_bundle_pairs' => $this->bundleAnalyzer->analyze($restaurant, (float) ($args['min_margin'] ?? 0.30)),
             'run_ingredient_simulation' => $this->runIngredientSimulation($restaurant, $args),
             'simulate_delivery_price' => $this->simulateDeliveryPrice($args),
-            'render_analytics_widget' => $this->buildWidgetPayload($restaurant, (string) ($args['widget_type'] ?? 'sales_ranking')),
+            'render_analytics_widget' => $this->buildWidgetPayload($restaurant, (string) ($args['widget_type'] ?? 'sales_ranking'), $args),
             'propose_bundling_promo' => $this->proposeBundlingPromo($restaurant, $user, $args),
             default => ['error' => "Tool '{$toolName}' tidak tersedia."],
         };
@@ -365,8 +369,9 @@ class AgentToolRegistry
     {
         $alerts = $this->inventoryService->getAlerts($restaurant);
 
+        $cutoff = now('Asia/Jakarta')->subMonths(3)->startOfDay();
         $ingredients = Ingredient::forRestaurant($restaurant)
-            ->with(['priceHistories' => fn ($q) => $q->limit(4)])
+            ->with(['priceHistories' => fn ($q) => $q->where('recorded_at', '>=', $cutoff)->limit(12)])
             ->orderByDesc('waste_rate')
             ->get()
             ->map(fn (Ingredient $i): array => [
@@ -379,7 +384,7 @@ class AgentToolRegistry
                 'current_price_per_unit' => (float) $i->current_price,
                 'waste_rate_percent' => round((float) $i->waste_rate * 100, 1),
                 'quality_score' => (float) $i->quality_score,
-                'recent_prices' => $i->priceHistories->map(fn ($h): array => [
+                'recent_prices' => $i->priceHistories->sortBy('recorded_at')->map(fn ($h): array => [
                     'date' => $h->recorded_at->toDateString(),
                     'price' => (float) $h->price,
                 ])->values()->all(),
@@ -387,9 +392,30 @@ class AgentToolRegistry
             ->values()
             ->all();
 
+        $threeMonthTrends = collect($ingredients)->map(function (array $ingredient): array {
+            $prices = collect($ingredient['recent_prices']);
+            $first = $prices->first();
+            $latest = $prices->last();
+            $firstPrice = (float) ($first['price'] ?? 0);
+            $latestPrice = (float) ($latest['price'] ?? $ingredient['current_price_per_unit']);
+
+            return [
+                'ingredient_id' => $ingredient['id'],
+                'name' => $ingredient['name'],
+                'unit' => $ingredient['unit'],
+                'first_price' => $firstPrice,
+                'latest_price' => $latestPrice,
+                'change_ratio' => $firstPrice > 0 ? round(($latestPrice - $firstPrice) / $firstPrice, 4) : 0.0,
+                'chart_labels' => $prices->pluck('date')->all(),
+                'chart_values' => $prices->pluck('price')->all(),
+            ];
+        })->filter(fn (array $trend): bool => count($trend['chart_labels']) >= 2)->values()->all();
+
         return [
             'alerts' => $alerts,
+            'period' => '3_months',
             'ingredients' => $ingredients,
+            'three_month_trends' => $threeMonthTrends,
         ];
     }
 
@@ -458,8 +484,37 @@ class AgentToolRegistry
     /**
      * @return array<string, mixed>
      */
-    public function buildWidgetPayload(Restaurant $restaurant, string $widgetType): array
+    public function buildWidgetPayload(Restaurant $restaurant, string $widgetType, array $args = []): array
     {
+        if ($widgetType === 'price_history') {
+            $ingredientName = trim((string) ($args['ingredient_name'] ?? ''));
+            $anomalies = $this->detectIngredientAnomalies($restaurant);
+            $ingredients = collect($anomalies['ingredients'] ?? []);
+
+            $ingredient = $ingredientName !== ''
+                ? $ingredients->first(fn (array $item): bool => str_contains(mb_strtolower($item['name']), mb_strtolower($ingredientName)))
+                : $ingredients->first();
+
+            if (! $ingredient) {
+                return [
+                    'widget_type' => 'price_history',
+                    'error' => 'Riwayat harga bahan tidak ditemukan.',
+                    'chart_labels' => [],
+                    'chart_values' => [],
+                ];
+            }
+
+            $series = collect($ingredient['recent_prices'])->sortBy('date')->values();
+
+            return [
+                'widget_type' => 'price_history',
+                'ingredient_name' => $ingredient['name'],
+                'unit' => $ingredient['unit'],
+                'chart_labels' => $series->pluck('date')->all(),
+                'chart_values' => $series->pluck('price')->all(),
+            ];
+        }
+
         if ($widgetType === 'ingredient_alerts') {
             $alerts = $this->inventoryService->getAlerts($restaurant);
 

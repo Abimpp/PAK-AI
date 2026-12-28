@@ -180,5 +180,23 @@ class AiBundlingAndEngineTest extends TestCase
         ]);
         $this->assertSame('needs_input', $needsInput['status']);
         $this->assertSame(['target_net_revenue', 'commission_percent'], $needsInput['required_fields']);
+
+        $anomalies = $registry->execute($restaurant, $owner, 'detect_ingredient_anomalies');
+        $cabaiTrend = collect($anomalies['three_month_trends'])->firstWhere('name', 'Cabai Rawit Merah');
+        $this->assertNotNull($cabaiTrend);
+        $this->assertSame(48.0, $cabaiTrend['first_price']);
+        $this->assertSame(62.0, $cabaiTrend['latest_price']);
+        $this->assertEqualsWithDelta(0.2917, $cabaiTrend['change_ratio'], 0.0001);
+        $this->assertCount(3, $cabaiTrend['chart_labels']);
+        $this->assertSame([48.0, 54.0, 62.0], $cabaiTrend['chart_values']);
+
+        $priceWidget = $registry->execute($restaurant, $owner, 'render_analytics_widget', [
+            'widget_type' => 'price_history',
+            'ingredient_name' => 'Cabai Rawit Merah',
+        ]);
+        $this->assertSame('price_history', $priceWidget['widget_type']);
+        $this->assertSame('Cabai Rawit Merah', $priceWidget['ingredient_name']);
+        $this->assertCount(3, $priceWidget['chart_labels']);
+        $this->assertSame([48.0, 54.0, 62.0], $priceWidget['chart_values']);
     }
 }

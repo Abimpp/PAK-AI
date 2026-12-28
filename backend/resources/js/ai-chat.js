@@ -255,6 +255,34 @@ function renderSalesRankingWidget(meta) {
     `;
 }
 
+function renderPriceHistoryWidget(meta) {
+    const labels = Array.isArray(meta.chart_labels) ? meta.chart_labels : [];
+    const values = Array.isArray(meta.chart_values) ? meta.chart_values : [];
+    if (labels.length === 0 || values.length === 0) {
+        return '';
+    }
+
+    const maxValue = Math.max(1, ...values.map((value) => Number(value) || 0));
+    const rows = labels.map((label, index) => {
+        const value = Number(values[index]) || 0;
+        const width = Math.max(8, Math.round((value / maxValue) * 100));
+        return `
+            <div class="grid grid-cols-[92px_1fr_88px] items-center gap-2 text-[11px]">
+                <span class="text-ink-muted">${escapeHtml(label)}</span>
+                <div class="h-2 overflow-hidden rounded-full bg-amber-100">
+                    <div class="h-full rounded-full bg-amber-500" style="width: ${width}%"></div>
+                </div>
+                <span class="text-right font-bold text-ink tabular-nums">${formatRupiah(value)}</span>
+            </div>`;
+    }).join('');
+
+    return `
+        <div class="overflow-hidden rounded-xl border border-amber-200/90 bg-amber-50/30 p-3.5">
+            <p class="mb-3 text-xs font-bold text-ink">Tren Harga ${escapeHtml(meta.ingredient_name || 'Bahan')} (3 bulan)</p>
+            <div class="grid gap-2">${rows}</div>
+        </div>`;
+}
+
 function renderIngredientAlertsWidget(meta) {
     const lowStock = Array.isArray(meta.low_stock) ? meta.low_stock : [];
     const priceSpikes = Array.isArray(meta.price_spikes) ? meta.price_spikes : [];
@@ -467,6 +495,8 @@ export function initAiChatPage() {
             widgetHtml = renderSalesRankingWidget(meta);
         } else if (!isError && meta.widget_type === 'ingredient_alerts') {
             widgetHtml = renderIngredientAlertsWidget(meta);
+        } else if (!isError && meta.widget_type === 'price_history') {
+            widgetHtml = renderPriceHistoryWidget(meta);
         }
 
         const tracesHtml = renderToolTraces(meta.tool_traces);
