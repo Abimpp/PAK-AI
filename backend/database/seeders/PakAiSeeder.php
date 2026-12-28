@@ -290,6 +290,18 @@ class PakAiSeeder extends Seeder
             'restaurant_id' => $restaurant->id,
             'user_id' => $owner->id,
             'sale_id' => null,
+            'type' => CashTransactionType::Out,
+            'category' => CashCategory::Gaji,
+            'description' => 'Gaji dua karyawan dapur dan kasir bulan berjalan',
+            'amount' => 2400000,
+            'status' => CashTransactionStatus::Posted,
+            'transaction_date' => now()->subDays(1)->setTime(16, 0),
+        ]);
+
+        CashTransaction::create([
+            'restaurant_id' => $restaurant->id,
+            'user_id' => $owner->id,
+            'sale_id' => null,
             'type' => CashTransactionType::In,
             'category' => CashCategory::Penjualan,
             'description' => 'DP Pesanan Katering 30 Box Ayam Geprek Acara Kampus',

@@ -285,7 +285,8 @@ class AgentToolRegistry
         arsort($expenseByCategory);
 
         $laborTotal = round((float) $txs->where('type', CashTransactionType::Out)->where('category', CashCategory::Gaji)->sum('amount'), 2);
-        $primeCost = round($summary['raw_materials'] + $laborTotal, 2);
+        $foodCost = (float) $summary['raw_materials'];
+        $primeCost = round($foodCost + $laborTotal, 2);
 
         $activeTarget = ProfitTarget::forRestaurant($restaurant)->latest('end_date')->first();
         $targetInfo = null;
@@ -310,6 +311,8 @@ class AgentToolRegistry
             'period' => $period,
             'cash_summary' => $summary,
             'expense_by_category' => $expenseByCategory,
+            'food_cost' => $foodCost,
+            'labor_cost' => $laborTotal,
             'prime_cost' => $primeCost,
             'prime_cost_ratio' => $summary['sales'] > 0 ? round($primeCost / $summary['sales'], 4) : 0.0,
             'profit_target' => $targetInfo,

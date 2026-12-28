@@ -158,6 +158,13 @@ class AiBundlingAndEngineTest extends TestCase
         $this->assertArrayHasKey('cash_summary', $cash);
         $this->assertNotNull($cash['profit_target']);
 
+        $this->assertSame(1063000.0, $cash['food_cost']);
+        $this->assertSame(2400000.0, $cash['labor_cost']);
+        $this->assertSame(3463000.0, $cash['prime_cost']);
+        $this->assertSame($cash['cash_summary']['sales'] > 0
+            ? round($cash['prime_cost'] / $cash['cash_summary']['sales'], 4)
+            : 0.0, $cash['prime_cost_ratio']);
+
         // Uji aturan komisi ojol pihak ketiga (Q15-Q16 Audit AI): target Rp 20.000, komisi 20%, diskon 15%
         $delivery = $registry->execute($restaurant, $owner, 'simulate_delivery_price', [
             'target_net_revenue' => 20000,
