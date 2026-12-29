@@ -135,6 +135,75 @@ class AiChatScreenTest extends TestCase
         ]);
     }
 
+    public function test_chat_renders_cashflow_chart_widget_from_analytics_tool(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+
+        $session = ChatSession::create([
+            'restaurant_id' => $restaurant->id,
+            'user_id' => $owner->id,
+            'title' => 'Percakapan Baru',
+        ]);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'role' => 'model',
+                            'parts' => [[
+                                'functionCall' => [
+                                    'name' => 'query_cashflow_and_target',
+                                    'args' => ['period' => '30d'],
+                                ],
+                            ]],
+                        ],
+                    ]],
+                ], 200)
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'role' => 'model',
+                            'parts' => [[
+                                'functionCall' => [
+                                    'name' => 'render_analytics_widget',
+                                    'args' => ['widget_type' => 'cashflow'],
+                                ],
+                            ]],
+                        ],
+                    ]],
+                ], 200)
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'role' => 'model',
+                            'parts' => [['text' => 'Berikut perbandingan kas masuk dan kas keluar 30 hari terakhir.']],
+                        ],
+                    ]],
+                ], 200),
+        ]);
+
+        $response = $this->actingAs($owner)
+            ->postJson("/ai/chat/sessions/{$session->id}/messages", [
+                'message' => 'Buat grafik kas masuk dan kas keluar 30 hari terakhir.',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('ai_message.metadata.widget_type', 'cashflow')
+            ->assertJsonCount(30, 'ai_message.metadata.chart_labels')
+            ->assertJsonPath('ai_message.metadata.tool_traces.0.tool_name', 'query_cashflow_and_target')
+            ->assertJsonPath('ai_message.metadata.tool_traces.1.tool_name', 'render_analytics_widget');
+
+        $this->actingAs($owner)
+            ->get('/ai/chat?session='.$session->id)
+            ->assertOk()
+            ->assertSee('Arus Kas Harian')
+            ->assertSee('Kas masuk');
+    }
+
     public function test_chat_sends_history_in_chronological_order_with_latest_message_last(): void
     {
         $this->seed(PakAiSeeder::class);

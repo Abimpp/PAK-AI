@@ -155,16 +155,16 @@ Keterangan Jalur: Tool Loop = lolos regex streamChat() masuk ke executeLoop() de
 
 |**No**|**Pertanyaan**|**Jalur Saat Ini**|**Status**|**Catatan Audit**|
 |---|---|---|---|---|
-|51|Kenapa warung saya ramai pembeli dan omzet besar, tapi uang<br>kas di akhir bulan tetap tipis?|SSE (No Tool)|SEBAGIAN|Bisa jawab edukasi umum UMKM, tapi tidak bisa menganalisis buku kas toko<br>sendiri.|
-|52|Berapa total kas masuk, kas keluar, dan saldo akhir saya bulan<br>ini?|SSE (No Tool)|**BELUM**|Tidak ada tool untuk membaca cj_cash_transactions &<br>BusinessCalculator::cashSummary().|
-|53|Berapa margin kotor kas dan margin bersih kas usaha saya<br>sekarang?|SSE (No Tool)|**BELUM**|Tidak lolos regex streamChat() (kata margin/kas tidak termasuk); rumus sudah<br>ada di BusinessCalculator::cashSummary(), tapi belum di-expose sebagai tool<br>AI.|
-|54|Kategori pengeluaran mana yang paling besar memakan kas<br>bulan ini (belanja bahan, operasional, gaji)?|SSE (No Tool)|**BELUM**|Tidak ada tool agregasi per category di cj_cash_transactions.|
-|55|Berapa target laba saya bulan ini dan sudah tercapai berapa<br>persen?|SSE (No Tool)|**BELUM**|Tabel cj_profit_targets sudah ada, tapi tidak dibaca oleh AI.|
-|56|Berapa porsi lagi yang harus terjual bulan ini agar target profit<br>Rp10 juta tercapai?|SSE (No Tool)|**BELUM**|Butuh gabungan cj_profit_targets + cj_cash_transactions + rata-rata laba per<br>porsi.|
-|57|Berapa titik impas (BEP porsi per bulan) untuk menutup biaya<br>tetap sewa + listrik?|Tool Loop|SEBAGIAN|break_even dihitung di Agent::menus() per menu, tapi tidak muncul di<br>compactMenusContext() maupun get_recipe, dan tidak ada BEP gabungan<br>seluruh restoran.|
-|58|Apakah uang pribadi (prive) dan cicilan boleh mengurangi laba<br>operasional usaha?|SSE (No Tool)|SEBAGIAN|AI bisa jawab umum; tidak punya akses ke total prive/cicilan aktual di<br>cj_cash_transactions.|
-|59|Berapa proyeksi laba rugi (P&L) restoran saya jika omzet turun<br>20% bulan depan?|Tool Loop|**BELUM**|Belum ada tool baca kas/omzet riil untuk simulasi sensitivitas.|
-|60|Buat grafik perbandingan kas masuk vs kas keluar selama 30 hari<br>terakhir.|Tool Loop|**BELUM**|render_chart ada, tetapi AI tidak bisa menarik time-series dari<br>cj_cash_transactions.|
+|51|Kenapa warung saya ramai pembeli dan omzet besar, tapi uang<br>kas di akhir bulan tetap tipis?|Tool Loop|SIAP|Ringkasan kas memberi kas masuk/keluar periode, saldo akhir yang membawa saldo sebelumnya, dan pengeluaran per kategori.|
+|52|Berapa total kas masuk, kas keluar, dan saldo akhir saya bulan<br>ini?|Tool Loop|SIAP|query_cashflow_and_target mendukung today, 7d bergulir, minggu kalender, month, dan 30d; saldo awal periode dihitung dari transaksi posted sebelumnya.|
+|53|Berapa margin kotor kas dan margin bersih kas usaha saya<br>sekarang?|Tool Loop|SIAP|Margin kas kotor dan bersih tersedia dalam cash_summary dan dihitung dengan rumus CashflowService.|
+|54|Kategori pengeluaran mana yang paling besar memakan kas<br>bulan ini (belanja bahan, operasional, gaji)?|Tool Loop|SIAP|expense_by_category diurutkan dari pengeluaran posted tertinggi.|
+|55|Berapa target laba saya bulan ini dan sudah tercapai berapa<br>persen?|Tool Loop|SIAP|Target aktif yang beririsan periode dibaca beserta laba kotor POS, progres, sisa target, dan kebutuhan per hari.|
+|56|Berapa porsi lagi yang harus terjual bulan ini agar target profit<br>Rp10 juta tercapai?|Tool Loop|SIAP|Target tersimpan atau nominal dari Owner dihitung bersama rata-rata laba kotor aktual per porsi; hasil ditandai estimasi.|
+|57|Berapa titik impas (BEP porsi per bulan) untuk menutup biaya<br>tetap sewa + listrik?|Tool Loop|SIAP|BEP gabungan memakai biaya tetap bulanan terkonfigurasi dan rata-rata laba/porsi aktual; hasil ditahan jika biaya tetap ambigu atau data tidak cukup.|
+|58|Apakah uang pribadi (prive) dan cicilan boleh mengurangi laba<br>operasional usaha?|Tool Loop|SIAP|Prive dan cicilan tersedia sebagai non_operating_outflows terpisah dari laba operasional.|
+|59|Berapa proyeksi laba rugi (P&L) restoran saya jika omzet turun<br>20% bulan depan?|Tool Loop|SIAP|Simulasi memakai pendapatan POS dan HPP aktual bulan berjalan; HPP mengikuti omzet, biaya operasional lain diasumsikan tetap, dan hasil diberi catatan estimasi.|
+|60|Buat grafik perbandingan kas masuk vs kas keluar selama 30 hari<br>terakhir.|Tool Loop|SIAP|Widget cashflow membangun seri kas posted 30 hari dan merender grafik komparatif di chat.|
 
 
 

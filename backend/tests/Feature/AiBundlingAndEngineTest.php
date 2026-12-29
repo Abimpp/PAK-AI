@@ -2,14 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CashTransactionStatus;
+use App\Enums\CashTransactionType;
 use App\Enums\PromotionSource;
 use App\Enums\RecommendationStatus;
 use App\Models\AgentExecutionLog;
 use App\Models\AiRecommendation;
+use App\Models\CashTransaction;
 use App\Models\Promotion;
 use App\Models\Restaurant;
 use App\Models\User;
 use App\Services\Ai\AgentToolRegistry;
+use Carbon\Carbon;
 use Database\Seeders\PakAiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -163,6 +167,48 @@ class AiBundlingAndEngineTest extends TestCase
         $cash = $registry->execute($restaurant, $owner, 'query_cashflow_and_target', ['period' => 'month']);
         $this->assertArrayHasKey('cash_summary', $cash);
         $this->assertNotNull($cash['profit_target']);
+        $this->assertEquals(
+            $cash['cash_summary']['opening_balance'] + $cash['cash_summary']['net_cash_flow'],
+            $cash['cash_summary']['ending_balance']
+        );
+        $todayStart = Carbon::now('Asia/Jakarta')->startOfDay();
+        $cashBeforeToday = CashTransaction::forRestaurant($restaurant)
+            ->where('status', CashTransactionStatus::Posted)
+            ->where('transaction_date', '<', $todayStart)
+            ->get(['type', 'amount']);
+        $expectedTodayOpening = (float) $restaurant->opening_cash_balance
+            + (float) $cashBeforeToday->where('type', CashTransactionType::In)->sum('amount')
+            - (float) $cashBeforeToday->where('type', CashTransactionType::Out)->sum('amount');
+        $todayCash = $registry->execute($restaurant, $owner, 'query_cashflow_and_target', ['period' => 'today']);
+        $this->assertEquals($expectedTodayOpening, $todayCash['cash_summary']['opening_balance']);
+        $weekCash = $registry->execute($restaurant, $owner, 'query_cashflow_and_target', ['period' => 'week']);
+        $this->assertSame(
+            Carbon::now('Asia/Jakarta')->startOfWeek(Carbon::MONDAY)->toDateString()
+                .' s/d '.Carbon::now('Asia/Jakarta')->endOfWeek(Carbon::SUNDAY)->toDateString(),
+            $weekCash['date_range']
+        );
+        $this->assertArrayHasKey('non_operating_outflows', $cash);
+        $this->assertArrayHasKey('Prive Pemilik', $cash['non_operating_outflows']);
+        $this->assertSame('estimated', $cash['restaurant_break_even']['status']);
+        $this->assertSame(20, $cash['profit_projection_revenue_down_20_percent']['revenue_drop_percent']);
+        $this->assertEquals(
+            round($cash['profit_projection_revenue_down_20_percent']['base_revenue'] * 0.8, 2),
+            $cash['profit_projection_revenue_down_20_percent']['projected_revenue']
+        );
+
+        $targetCash = $registry->execute($restaurant, $owner, 'query_cashflow_and_target', [
+            'period' => 'month',
+            'target_amount' => 10000000,
+        ]);
+        $this->assertSame(10000000.0, $targetCash['profit_target']['target_amount']);
+        $this->assertGreaterThan(0, $targetCash['profit_target']['average_profit_per_portion']);
+        $this->assertIsInt($targetCash['profit_target']['additional_portions_to_target']);
+
+        $cashWidget = $registry->execute($restaurant, $owner, 'render_analytics_widget', ['widget_type' => 'cashflow']);
+        $this->assertSame('cashflow', $cashWidget['widget_type']);
+        $this->assertCount(30, $cashWidget['chart_labels']);
+        $this->assertCount(30, $cashWidget['cash_in']);
+        $this->assertCount(30, $cashWidget['cash_out']);
 
         $this->assertSame(1063000.0, $cash['food_cost']);
         $this->assertSame(2400000.0, $cash['labor_cost']);

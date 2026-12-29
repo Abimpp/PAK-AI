@@ -55,13 +55,17 @@ class AgentToolRegistry
             ],
             [
                 'name' => 'query_cashflow_and_target',
-                'description' => 'Ambil ringkasan arus kas nyata (kas masuk, kas keluar, saldo akhir, margin kas kotor & bersih, pengeluaran terbesar per kategori, prime cost) serta progres target profit bulanan.',
+                'description' => 'Ambil analisis keuangan aktual: kas masuk/keluar dan saldo periode, margin kas, pengeluaran per kategori, prive/cicilan, progres target dan estimasi porsi tersisa, BEP gabungan, serta simulasi P&L jika omzet turun 20%.',
                 'parameters' => [
                     'type' => 'OBJECT',
                     'properties' => [
                         'period' => [
                             'type' => 'STRING',
-                            'description' => 'Periode: today, 7d, atau month (default month).',
+                            'description' => 'Periode: today, 7d (7 hari terakhir), week (minggu kalender), month, atau 30d (default month).',
+                        ],
+                        'target_amount' => [
+                            'type' => 'NUMBER',
+                            'description' => 'Nominal target laba dalam Rupiah jika Owner menyebut target tertentu.',
                         ],
                     ],
                 ],
@@ -145,7 +149,7 @@ class AgentToolRegistry
                     'properties' => [
                         'widget_type' => [
                             'type' => 'STRING',
-                            'description' => 'Jenis widget: sales_ranking, ingredient_alerts, atau price_history.',
+                            'description' => 'Jenis widget: sales_ranking, ingredient_alerts, price_history, atau cashflow.',
                         ],
                         'ingredient_name' => [
                             'type' => 'STRING',
@@ -187,7 +191,11 @@ class AgentToolRegistry
     {
         return match ($toolName) {
             'query_sales_performance' => $this->querySalesPerformance($restaurant, (string) ($args['period'] ?? 'month')),
-            'query_cashflow_and_target' => $this->queryCashflowAndTarget($restaurant, (string) ($args['period'] ?? 'month')),
+            'query_cashflow_and_target' => $this->queryCashflowAndTarget(
+                $restaurant,
+                (string) ($args['period'] ?? 'month'),
+                isset($args['target_amount']) ? max(0.0, (float) $args['target_amount']) : null,
+            ),
             'list_products_with_hpp' => $this->listProductsWithHpp($restaurant),
             'get_product_recipe_detail' => $this->getProductRecipeDetail($restaurant, (string) ($args['product_name'] ?? '')),
             'detect_ingredient_anomalies' => $this->detectIngredientAnomalies($restaurant),
@@ -230,6 +238,8 @@ class AgentToolRegistry
         return match ($period) {
             'today' => [$now->copy()->startOfDay(), $now->copy()->endOfDay()],
             '7d' => [$now->copy()->subDays(6)->startOfDay(), $now->copy()->endOfDay()],
+            'week' => [$now->copy()->startOfWeek(Carbon::MONDAY), $now->copy()->endOfWeek(Carbon::SUNDAY)],
+            '30d' => [$now->copy()->subDays(29)->startOfDay(), $now->copy()->endOfDay()],
             default => [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()],
         };
     }
@@ -392,57 +402,253 @@ class AgentToolRegistry
     /**
      * @return array<string, mixed>
      */
-    private function queryCashflowAndTarget(Restaurant $restaurant, string $period): array
+    private function queryCashflowAndTarget(Restaurant $restaurant, string $period, ?float $requestedTarget = null): array
     {
         [$start, $end] = $this->resolvePeriodRange($period);
+
+        $previousCashByType = CashTransaction::forRestaurant($restaurant)
+            ->where('status', CashTransactionStatus::Posted)
+            ->where('transaction_date', '<', $start)
+            ->selectRaw('type, SUM(amount) as total')
+            ->groupBy('type')
+            ->pluck('total', 'type');
+        $periodOpeningBalance = (float) $restaurant->opening_cash_balance
+            + (float) ($previousCashByType[CashTransactionType::In->value] ?? 0)
+            - (float) ($previousCashByType[CashTransactionType::Out->value] ?? 0);
 
         $txs = CashTransaction::forRestaurant($restaurant)
             ->where('status', CashTransactionStatus::Posted)
             ->whereBetween('transaction_date', [$start, $end])
             ->get();
 
-        $summary = CashflowService::summarize($txs, (float) $restaurant->opening_cash_balance);
+        $summary = CashflowService::summarize($txs, $periodOpeningBalance);
 
         $expenseByCategory = [];
+        $nonOperatingOutflows = [];
         foreach ($txs->where('type', CashTransactionType::Out) as $tx) {
             $label = $tx->category->label();
             $expenseByCategory[$label] = round(($expenseByCategory[$label] ?? 0.0) + (float) $tx->amount, 2);
+
+            if (! $tx->category->isOperatingExpense()) {
+                $nonOperatingOutflows[$label] = round(($nonOperatingOutflows[$label] ?? 0.0) + (float) $tx->amount, 2);
+            }
         }
         arsort($expenseByCategory);
+        arsort($nonOperatingOutflows);
 
         $laborTotal = round((float) $txs->where('type', CashTransactionType::Out)->where('category', CashCategory::Gaji)->sum('amount'), 2);
         $foodCost = (float) $summary['raw_materials'];
         $primeCost = round($foodCost + $laborTotal, 2);
 
-        $activeTarget = ProfitTarget::forRestaurant($restaurant)->latest('end_date')->first();
-        $targetInfo = null;
-        if ($activeTarget) {
-            $dashboard = $this->dashboardAnalytics->build($restaurant, $activeTarget->start_date, $activeTarget->end_date);
-            $achieved = (float) $dashboard['kpis']['estimated_gross_profit'];
-            $targetAmt = (float) $activeTarget->target_amount;
-            $remaining = max(0.0, round($targetAmt - $achieved, 2));
-            $daysLeft = max(1, (int) now('Asia/Jakarta')->startOfDay()->diffInDays($activeTarget->end_date->copy()->endOfDay(), false) + 1);
+        $targetInfo = $this->buildProfitTarget($restaurant, $start, $end, $requestedTarget);
 
-            $targetInfo = [
-                'target_amount' => $targetAmt,
-                'achieved_profit' => $achieved,
-                'progress_percent' => $targetAmt > 0 ? round(($achieved / $targetAmt) * 100, 1) : 0.0,
-                'remaining_profit' => $remaining,
-                'days_left' => $daysLeft,
-                'needed_per_day' => round($remaining / $daysLeft, 2),
-            ];
-        }
+        [$monthStart, $monthEnd] = $this->resolvePeriodRange('month');
+        $projectionEnd = now('Asia/Jakarta')->endOfDay();
+        $monthObservedEnd = $projectionEnd->lt($monthEnd) ? $projectionEnd : $monthEnd;
+        $monthMetrics = $this->salesProfitMetrics($restaurant, $monthStart, $monthObservedEnd);
+        $profitProjection = $this->buildProfitProjection($restaurant, $monthStart, $monthObservedEnd, $monthMetrics);
+        $breakEven = $this->buildRestaurantBreakEven($restaurant, $monthMetrics);
 
         return [
             'period' => $period,
+            'date_range' => $start->toDateString().' s/d '.$end->toDateString(),
             'cash_summary' => $summary,
             'expense_by_category' => $expenseByCategory,
+            'non_operating_outflows' => $nonOperatingOutflows,
             'food_cost' => $foodCost,
             'labor_cost' => $laborTotal,
             'prime_cost' => $primeCost,
             'prime_cost_ratio' => $summary['sales'] > 0 ? round($primeCost / $summary['sales'], 4) : 0.0,
             'profit_target' => $targetInfo,
+            'restaurant_break_even' => $breakEven,
+            'profit_projection_revenue_down_20_percent' => $profitProjection,
         ];
+    }
+
+    /**
+     * @return array{
+     *     revenue: float,
+     *     cogs: float,
+     *     gross_profit: float,
+     *     portion_count: int,
+     *     average_profit_per_portion: float,
+     *     labor_included_in_hpp: float
+     * }
+     */
+    private function salesProfitMetrics(Restaurant $restaurant, Carbon $start, Carbon $end): array
+    {
+        $sales = Sale::forRestaurant($restaurant)
+            ->where('status', SaleStatus::Paid)
+            ->whereBetween('transaction_date', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
+            ->with('details.product')
+            ->get();
+
+        $revenue = 0.0;
+        $cogs = 0.0;
+        $portions = 0;
+        $laborIncludedInHpp = 0.0;
+        foreach ($sales as $sale) {
+            $revenue += (float) $sale->grand_total;
+            foreach ($sale->details as $detail) {
+                $quantity = (int) $detail->quantity;
+                $cogs += (float) $detail->unit_cost * $quantity;
+                $portions += $quantity;
+
+                if ($detail->product) {
+                    $batchPortions = max(1, (int) $detail->product->batch_portions);
+                    $laborIncludedInHpp += (float) $detail->product->labor_cost / $batchPortions * $quantity;
+                }
+            }
+        }
+
+        $grossProfit = round($revenue - $cogs, 2);
+
+        return [
+            'revenue' => round($revenue, 2),
+            'cogs' => round($cogs, 2),
+            'gross_profit' => $grossProfit,
+            'portion_count' => $portions,
+            'average_profit_per_portion' => $portions > 0 ? round($grossProfit / $portions, 2) : 0.0,
+            'labor_included_in_hpp' => round($laborIncludedInHpp, 2),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function buildProfitTarget(Restaurant $restaurant, Carbon $start, Carbon $end, ?float $requestedTarget): ?array
+    {
+        $activeTarget = ProfitTarget::forRestaurant($restaurant)
+            ->whereDate('start_date', '<=', $end->toDateString())
+            ->whereDate('end_date', '>=', $start->toDateString())
+            ->latest('end_date')
+            ->first();
+
+        if (! $activeTarget && $requestedTarget === null) {
+            return null;
+        }
+
+        $targetStart = $activeTarget?->start_date ?? $start;
+        $targetEnd = $activeTarget?->end_date ?? $end;
+        $metrics = $this->salesProfitMetrics($restaurant, $targetStart, $targetEnd);
+        $targetAmount = $requestedTarget ?? (float) $activeTarget->target_amount;
+        $remaining = max(0.0, round($targetAmount - $metrics['gross_profit'], 2));
+        $daysLeft = max(0, (int) now('Asia/Jakarta')->startOfDay()->diffInDays($targetEnd->copy()->endOfDay(), false) + 1);
+        $additionalPortions = $remaining <= 0
+            ? 0
+            : ($metrics['average_profit_per_portion'] > 0
+                ? (int) ceil($remaining / $metrics['average_profit_per_portion'])
+                : null);
+
+        return [
+            'target_amount' => $targetAmount,
+            'target_source' => $requestedTarget !== null ? 'permintaan_owner' : 'target_tersimpan',
+            'start_date' => $targetStart->toDateString(),
+            'end_date' => $targetEnd->toDateString(),
+            'achieved_profit' => $metrics['gross_profit'],
+            'progress_percent' => $targetAmount > 0 ? round(($metrics['gross_profit'] / $targetAmount) * 100, 1) : 0.0,
+            'remaining_profit' => $remaining,
+            'days_left' => $daysLeft,
+            'needed_per_day' => $daysLeft > 0 ? round($remaining / $daysLeft, 2) : null,
+            'average_profit_per_portion' => $metrics['average_profit_per_portion'],
+            'additional_portions_to_target' => $additionalPortions,
+            'portion_estimate_note' => $metrics['average_profit_per_portion'] > 0
+                ? 'Estimasi memakai rata-rata laba kotor per porsi dari transaksi POS berbayar dalam periode target.'
+                : 'Belum dapat menghitung porsi tambahan karena belum ada transaksi berbayar atau laba kotor rata-rata per porsi tidak positif.',
+        ];
+    }
+
+    /**
+     * @param  array{revenue: float, cogs: float, gross_profit: float, portion_count: int, average_profit_per_portion: float, labor_included_in_hpp: float}  $metrics
+     * @return array<string, mixed>
+     */
+    private function buildProfitProjection(Restaurant $restaurant, Carbon $start, Carbon $end, array $metrics): array
+    {
+        $cashOut = CashTransaction::forRestaurant($restaurant)
+            ->where('status', CashTransactionStatus::Posted)
+            ->where('type', CashTransactionType::Out)
+            ->whereBetween('transaction_date', [$start, $end])
+            ->get(['category', 'amount']);
+        $payrollCashOut = (float) $cashOut->where('category', CashCategory::Gaji)->sum('amount');
+        $payrollNotInHpp = round(max(0.0, $payrollCashOut - $metrics['labor_included_in_hpp']), 2);
+        $otherOperatingExpenses = round((float) $cashOut
+            ->filter(fn (CashTransaction $tx): bool => $tx->category->isOperatingExpense()
+                && ! in_array($tx->category, [CashCategory::BelanjaBahan, CashCategory::Gaji], true))
+            ->sum('amount') + $payrollNotInHpp, 2);
+        $projectedRevenue = round($metrics['revenue'] * 0.8, 2);
+        $projectedCogs = round($metrics['cogs'] * 0.8, 2);
+        $projectedProfit = round($projectedRevenue - $projectedCogs - $otherOperatingExpenses, 2);
+
+        return [
+            'period_start' => $start->toDateString(),
+            'period_observed_through' => $end->toDateString(),
+            'revenue_drop_percent' => 20,
+            'base_revenue' => $metrics['revenue'],
+            'base_cogs' => $metrics['cogs'],
+            'base_payroll_not_in_hpp' => $payrollNotInHpp,
+            'base_other_operating_expenses' => $otherOperatingExpenses,
+            'base_operating_profit' => round($metrics['revenue'] - $metrics['cogs'] - $otherOperatingExpenses, 2),
+            'projected_revenue' => $projectedRevenue,
+            'projected_cogs' => $projectedCogs,
+            'projected_payroll_not_in_hpp' => $payrollNotInHpp,
+            'projected_other_operating_expenses' => $otherOperatingExpenses,
+            'projected_operating_profit' => $projectedProfit,
+            'projected_operating_margin' => $projectedRevenue > 0 ? round($projectedProfit / $projectedRevenue, 4) : 0.0,
+            'assumptions' => [
+                'biaya_hpp_berubah_sebanding_dengan_omzet',
+                'belanja_bahan_tidak_dihitung_ganda_dengan_hpp_dan_gaji_dikurangi_estimasi_tenaga_kerja_yang_sudah_masuk_hpp',
+                'biaya_operasional_di_luar_hpp_tetap',
+                'estimasi_berdasarkan_performa_bulan_berjalan_bukan_laporan_akuntansi',
+            ],
+        ];
+    }
+
+    /**
+     * @param  array{revenue: float, cogs: float, gross_profit: float, portion_count: int, average_profit_per_portion: float, labor_included_in_hpp: float}  $metrics
+     * @return array<string, mixed>
+     */
+    private function buildRestaurantBreakEven(Restaurant $restaurant, array $metrics): array
+    {
+        $fixedCostValues = Product::forRestaurant($restaurant)
+            ->where('is_active', true)
+            ->get(['fixed_cost_monthly'])
+            ->map(fn (Product $product): float => round((float) $product->fixed_cost_monthly, 2))
+            ->filter(fn (float $cost): bool => $cost > 0)
+            ->unique()
+            ->values();
+        $breakEven = [
+            'status' => 'insufficient_data',
+            'fixed_cost_monthly' => null,
+            'average_profit_per_portion' => $metrics['average_profit_per_portion'],
+            'required_portions_per_month' => null,
+            'sales_portions_observed' => $metrics['portion_count'],
+            'note' => null,
+        ];
+
+        if ($fixedCostValues->count() === 1 && $metrics['average_profit_per_portion'] > 0) {
+            $fixedCost = (float) $fixedCostValues->first();
+
+            return [
+                'status' => 'estimated',
+                'fixed_cost_monthly' => $fixedCost,
+                'average_profit_per_portion' => $metrics['average_profit_per_portion'],
+                'required_portions_per_month' => (int) ceil($fixedCost / $metrics['average_profit_per_portion']),
+                'sales_portions_observed' => $metrics['portion_count'],
+                'note' => 'BEP gabungan memakai satu nilai biaya tetap bulanan unik yang tercatat pada menu aktif dan rata-rata laba kotor per porsi POS. Pastikan biaya tetap tersebut mewakili total restoran, bukan nilai yang harus dijumlahkan per menu.',
+            ];
+        }
+
+        if ($fixedCostValues->count() > 1) {
+            $breakEven['status'] = 'ambiguous_fixed_cost';
+            $breakEven['note'] = 'Biaya tetap bulanan berbeda antar menu. Sistem tidak menjumlahkannya karena data tidak menjelaskan apakah nilainya biaya bersama atau alokasi per menu.';
+        } elseif ($metrics['average_profit_per_portion'] <= 0) {
+            $breakEven['note'] = 'Belum dapat menghitung BEP karena rata-rata laba kotor per porsi tidak positif atau belum ada transaksi POS bulan ini.';
+        } else {
+            $breakEven['status'] = 'fixed_cost_not_configured';
+            $breakEven['note'] = 'Isi biaya tetap bulanan pada menu aktif untuk menghitung BEP.';
+        }
+
+        return $breakEven;
     }
 
     /**
@@ -608,6 +814,19 @@ class AgentToolRegistry
      */
     public function buildWidgetPayload(Restaurant $restaurant, string $widgetType, array $args = []): array
     {
+        if ($widgetType === 'cashflow') {
+            $series = $this->dashboardAnalytics->cashflowService->dailySeries($restaurant, 30);
+
+            return [
+                'widget_type' => 'cashflow',
+                'period_days' => 30,
+                'chart_labels' => $series['labels'],
+                'chart_full_dates' => $series['full_dates'],
+                'cash_in' => $series['cash_in'],
+                'cash_out' => $series['cash_out'],
+            ];
+        }
+
         if ($widgetType === 'price_history') {
             $ingredientName = trim((string) ($args['ingredient_name'] ?? ''));
             $anomalies = $this->detectIngredientAnomalies($restaurant);

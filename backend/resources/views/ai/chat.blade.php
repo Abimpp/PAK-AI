@@ -216,6 +216,15 @@
                                 $priceHistoryLabels = is_array($meta['chart_labels'] ?? null) ? $meta['chart_labels'] : [];
                                 $priceHistoryValues = is_array($meta['chart_values'] ?? null) ? $meta['chart_values'] : [];
                                 $priceHistoryName = (string) ($meta['ingredient_name'] ?? '');
+                                $cashflowLabels = is_array($meta['chart_labels'] ?? null) ? $meta['chart_labels'] : [];
+                                $cashflowFullDates = is_array($meta['chart_full_dates'] ?? null) ? $meta['chart_full_dates'] : [];
+                                $cashInValues = is_array($meta['cash_in'] ?? null) ? $meta['cash_in'] : [];
+                                $cashOutValues = is_array($meta['cash_out'] ?? null) ? $meta['cash_out'] : [];
+                                $cashflowMaxValue = max(1, (float) (array_merge($cashInValues, $cashOutValues) !== []
+                                    ? max(array_map('floatval', array_merge($cashInValues, $cashOutValues)))
+                                    : 0));
+                                $cashInTotal = array_sum(array_map('floatval', $cashInValues));
+                                $cashOutTotal = array_sum(array_map('floatval', $cashOutValues));
                                 $toolTraces = is_array($meta['tool_traces'] ?? null) ? $meta['tool_traces'] : [];
                                 $showBundleActions = ! $isError && ($widgetType === 'sales_ranking' || ! empty($meta['suggested_bundle']));
                             @endphp
@@ -369,6 +378,60 @@
                                                 @endforeach
                                             </div>
                                         </div>
+                                    @endif
+
+                                    @if ($widgetType === 'cashflow' && $cashflowLabels !== [])
+                                        <section class="space-y-3 rounded-xl border border-emerald-200/90 bg-emerald-50/25 p-3.5" aria-label="Grafik arus kas harian 30 hari terakhir">
+                                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                                <div>
+                                                    <h3 class="text-xs font-bold text-ink">Arus Kas Harian · 30 Hari</h3>
+                                                    <p class="mt-1 text-[11px] text-ink-muted">Perbandingan transaksi kas yang tercatat</p>
+                                                </div>
+                                                <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                                                    <span class="inline-flex items-center gap-1.5 font-medium text-ink-muted">
+                                                        <span class="h-2 w-2 rounded-sm bg-emerald-600"></span>
+                                                        Kas masuk {{ Format::rupiah($cashInTotal) }}
+                                                    </span>
+                                                    <span class="inline-flex items-center gap-1.5 font-medium text-ink-muted">
+                                                        <span class="h-2 w-2 rounded-sm bg-amber-500"></span>
+                                                        Kas keluar {{ Format::rupiah($cashOutTotal) }}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            @if ($cashInTotal === 0.0 && $cashOutTotal === 0.0)
+                                                <p class="rounded-lg bg-white/70 px-3 py-5 text-center text-xs text-ink-muted">
+                                                    Belum ada transaksi kas tercatat dalam 30 hari terakhir.
+                                                </p>
+                                            @else
+                                                <div role="img" aria-label="Grafik perbandingan kas masuk dan kas keluar selama 30 hari terakhir">
+                                                    <div class="flex h-28 items-end gap-px border-b border-emerald-200/80 px-1">
+                                                        @foreach ($cashflowLabels as $index => $label)
+                                                            @php
+                                                                $cashIn = max(0, (float) ($cashInValues[$index] ?? 0));
+                                                                $cashOut = max(0, (float) ($cashOutValues[$index] ?? 0));
+                                                                $cashInHeight = $cashIn > 0 ? max(2, round(($cashIn / $cashflowMaxValue) * 100)) : 0;
+                                                                $cashOutHeight = $cashOut > 0 ? max(2, round(($cashOut / $cashflowMaxValue) * 100)) : 0;
+                                                                $fullDate = $cashflowFullDates[$index] ?? $label;
+                                                            @endphp
+                                                            <div class="flex h-full min-w-0 flex-1 items-end justify-center gap-px" title="{{ $fullDate }} · Masuk {{ Format::rupiah($cashIn) }} · Keluar {{ Format::rupiah($cashOut) }}">
+                                                                <span class="w-1/2 rounded-t-sm bg-emerald-600" style="height: {{ $cashInHeight }}%"></span>
+                                                                <span class="w-1/2 rounded-t-sm bg-amber-500" style="height: {{ $cashOutHeight }}%"></span>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                    <div class="mt-1 flex justify-between px-1 text-[9px] text-ink-muted">
+                                                        @foreach ($cashflowLabels as $index => $label)
+                                                            <span class="min-w-0 flex-1 text-center">
+                                                                @if ($index % 5 === 0 || $index === count($cashflowLabels) - 1)
+                                                                    {{ $label }}
+                                                                @endif
+                                                            </span>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                            @endif
+                                        </section>
                                     @endif
 
                                     {{-- Collapsible Jejak Tool Calling --}}

@@ -332,6 +332,65 @@ function renderIngredientAlertsWidget(meta) {
     `;
 }
 
+function renderCashflowWidget(meta) {
+    const labels = Array.isArray(meta.chart_labels) ? meta.chart_labels : [];
+    const fullDates = Array.isArray(meta.chart_full_dates) ? meta.chart_full_dates : [];
+    const cashIn = Array.isArray(meta.cash_in) ? meta.cash_in : [];
+    const cashOut = Array.isArray(meta.cash_out) ? meta.cash_out : [];
+    if (labels.length === 0) {
+        return '';
+    }
+
+    const maxValue = Math.max(1, ...cashIn, ...cashOut);
+    const totalIn = cashIn.reduce((total, value) => total + (Number(value) || 0), 0);
+    const totalOut = cashOut.reduce((total, value) => total + (Number(value) || 0), 0);
+    const bars = labels.map((label, index) => {
+        const incoming = Math.max(0, Number(cashIn[index]) || 0);
+        const outgoing = Math.max(0, Number(cashOut[index]) || 0);
+        const incomingHeight = incoming > 0 ? Math.max(2, Math.round((incoming / maxValue) * 100)) : 0;
+        const outgoingHeight = outgoing > 0 ? Math.max(2, Math.round((outgoing / maxValue) * 100)) : 0;
+        const date = fullDates[index] || label;
+
+        return `
+            <div class="flex h-full min-w-0 flex-1 items-end justify-center gap-px" title="${escapeHtml(date)} · Masuk ${formatRupiah(incoming)} · Keluar ${formatRupiah(outgoing)}">
+                <span class="w-1/2 rounded-t-sm bg-emerald-600" style="height: ${incomingHeight}%"></span>
+                <span class="w-1/2 rounded-t-sm bg-amber-500" style="height: ${outgoingHeight}%"></span>
+            </div>
+        `;
+    }).join('');
+    const ticks = labels.map((label, index) => `
+        <span class="min-w-0 flex-1 text-center">${index % 5 === 0 || index === labels.length - 1 ? escapeHtml(label) : ''}</span>
+    `).join('');
+    const chart = totalIn === 0 && totalOut === 0
+        ? '<p class="rounded-lg bg-white/70 px-3 py-5 text-center text-xs text-ink-muted">Belum ada transaksi kas tercatat dalam 30 hari terakhir.</p>'
+        : `<div role="img" aria-label="Grafik perbandingan kas masuk dan kas keluar selama 30 hari terakhir">
+            <div class="flex h-28 items-end gap-px border-b border-emerald-200/80 px-1">${bars}</div>
+            <div class="mt-1 flex justify-between px-1 text-[9px] text-ink-muted">${ticks}</div>
+        </div>`;
+
+    return `
+        <section class="space-y-3 rounded-xl border border-emerald-200/90 bg-emerald-50/25 p-3.5" aria-label="Arus kas harian 30 hari">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-xs font-bold text-ink">Arus Kas Harian · 30 Hari</h3>
+                    <p class="mt-1 text-[11px] text-ink-muted">Perbandingan transaksi kas yang tercatat</p>
+                </div>
+                <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                    <span class="inline-flex items-center gap-1.5 font-medium text-ink-muted">
+                        <span class="h-2 w-2 rounded-sm bg-emerald-600"></span>
+                        Kas masuk ${formatRupiah(totalIn)}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-medium text-ink-muted">
+                        <span class="h-2 w-2 rounded-sm bg-amber-500"></span>
+                        Kas keluar ${formatRupiah(totalOut)}
+                    </span>
+                </div>
+            </div>
+            ${chart}
+        </section>
+    `;
+}
+
 function renderToolTraces(traces) {
     if (!Array.isArray(traces) || traces.length === 0) {
         return '';
@@ -497,6 +556,8 @@ export function initAiChatPage() {
             widgetHtml = renderIngredientAlertsWidget(meta);
         } else if (!isError && meta.widget_type === 'price_history') {
             widgetHtml = renderPriceHistoryWidget(meta);
+        } else if (!isError && meta.widget_type === 'cashflow') {
+            widgetHtml = renderCashflowWidget(meta);
         }
 
         const tracesHtml = renderToolTraces(meta.tool_traces);
