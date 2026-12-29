@@ -131,13 +131,13 @@ Keterangan Jalur: Tool Loop = lolos regex streamChat() masuk ke executeLoop() de
 
 |**No**|**Pertanyaan**|**Jalur Saat Ini**|**Status**|**Catatan Audit**|
 |---|---|---|---|---|
-|41|Apa menu best seller dan worst seller saya bulan ini?|Tool Loop|**BELUM**|Tidak ada tool untuk membaca cj_sales & cj_sale_details! (Padahal fitur inti di<br>GEMINI.md.)|
-|42|Berapa total omzet dan jumlah transaksi (invoice) hari ini dan<br>minggu ini?|SSE (No Tool)|**BELUM**|Tidak lolos regex streamChat() dan tidak ada tool baca cj_sales.|
-|43|Berapa rata-rata nilai transaksi (Average Order Value / nota)<br>pelanggan saya?|SSE (No Tool)|**BELUM**|Butuh agregasi cj_sales — belum tersedia di AI.|
-|44|Jam berapa toko saya paling ramai (peak hours) dan paling sepi<br>(dead hours)?|SSE (No Tool)|**BELUM**|Tidak ada tool baca timestamp/pola jam transaksi (skema cj_sales bahkan hanya<br>punya sale_date, belum ada sale_time!).|
-|45|Kelompokkan menu saya ke dalam Menu Engineering (Star,<br>Plowhorse, Puzzle, Dog).|Tool Loop|**BELUM**|Butuh gabungan volume terjual (cj_sale_details) + margin (cj_menus).|
-|46|Menu apa yang paling laris tapi ternyata untungnya paling tipis?|Tool Loop|**BELUM**|Butuh data kuantitas terjual dari cj_sale_details.|
-|47|Apakah transaksi yang dibatalkan (void) banyak bulan ini? Apa<br>dampaknya ke omzet?|SSE (No Tool)|**BELUM**|Status void ada di cj_sales, tapi tidak terbaca oleh AI.|
+|41|Apa menu best seller dan worst seller saya bulan ini?|Tool Loop|SIAP|query_sales_performance menggabungkan cj_sales & cj_sale_details untuk ranking terjual.|
+|42|Berapa total omzet dan jumlah transaksi (invoice) hari ini dan minggu ini?|Tool Loop|SIAP|query_sales_performance mendukung periode today dan 7d serta mengembalikan omzet & invoice.|
+|43|Berapa rata-rata nilai transaksi (Average Order Value / nota) pelanggan saya?|Tool Loop|SIAP|AOV dihitung sebagai omzet transaksi berbayar dibagi jumlah transaksi berbayar.|
+|44|Jam berapa toko saya paling ramai (peak hours) dan paling sepi (dead hours)?|Tool Loop|SIAP|Data dihitung per jam WIB dari transaction_date dan hasil 24 jam selalu disediakan.|
+|45|Kelompokkan menu saya ke dalam Menu Engineering (Star, Plowhorse, Puzzle, Dog).|Tool Loop|SIAP|Volume terjual digabungkan dengan margin HPP aktual untuk klasifikasi median.|
+|46|Menu apa yang paling laris tapi ternyata untungnya paling tipis?|Tool Loop|SIAP|Best Seller diurutkan berdasarkan margin terkecil.|
+|47|Apakah transaksi yang dibatalkan (void) banyak bulan ini? Apa dampaknya ke omzet?|Tool Loop|SIAP|Jumlah dan nilai transaksi void tersedia terpisah dari omzet transaksi berbayar.|
 
 
 
@@ -145,9 +145,9 @@ Keterangan Jalur: Tool Loop = lolos regex streamChat() masuk ke executeLoop() de
 
 |**No**|**Pertanyaan**|**Jalur Saat Ini**|**Status**|**Catatan Audit**|
 |---|---|---|---|---|
-|48|Bagaimana perbandingan penjualan hari kerja (weekday) vs akhir<br>pekan (weekend)?|Tool Loop|**BELUM**|Tidak ada tool agregasi penjualan per hari.|
-|49|Menu apa yang cocok dihapus (discontinue) karena hampir tidak<br>pernah laku?|Tool Loop|**BELUM**|Tidak ada data penjualan per menu di AI.|
-|50|Buat grafik penjualan 10 menu teratas bulan ini.|Tool Loop|SEBAGIAN|render_chart ada, tetapi AI tidak punya sumber angka penjualannya<br>(ditolak/diminta tempel data manual).|
+|48|Bagaimana perbandingan penjualan hari kerja (weekday) vs akhir pekan (weekend)?|Tool Loop|SIAP|Omzet dibagi berdasarkan tanggal transaksi WIB.|
+|49|Menu apa yang cocok dihapus (discontinue) karena hampir tidak pernah laku?|Tool Loop|SIAP|Worst Seller dengan kuantitas terjual <=1 ditandai sebagai kandidat discontinue.|
+|50|Buat grafik penjualan 10 menu teratas bulan ini.|Tool Loop|SIAP|top_menus_chart tersedia dari data cj_sales dan cj_sale_details.|
 
 
 
@@ -451,4 +451,3 @@ Sumber berikut adalah media dan portal perpajakan; verifikasi ke peraturan resmi
 - Jangan mengandalkan regex untuk menahan prompt injection. Simpan kunci dan rahasia di luar konteks model, batasi hak setiap tool di sisi server, dan wajibkan persetujuan untuk semua operasi tulis. 
 
 12 
-

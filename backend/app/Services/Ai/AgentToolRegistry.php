@@ -42,7 +42,7 @@ class AgentToolRegistry
         return [
             [
                 'name' => 'query_sales_performance',
-                'description' => 'Ambil data performa penjualan kasir nyata: omzet, jumlah invoice, rata-rata nota (AOV), Best Seller, Worst Seller, pola jam ramai vs sepi, perbandingan weekday vs weekend, dan transaksi void.',
+                'description' => 'Ambil data performa penjualan kasir nyata: omzet, invoice, AOV, Best/Worst Seller, jam ramai/sepi, weekday/weekend, transaksi void, Menu Engineering, menu untung tipis, kandidat discontinue, dan data grafik 10 menu teratas.',
                 'parameters' => [
                     'type' => 'OBJECT',
                     'properties' => [
@@ -201,6 +201,26 @@ class AgentToolRegistry
     }
 
     /**
+     * @param  array<int, int|float>  $values
+     */
+    private function median(array $values): float
+    {
+        $values = array_values(array_filter($values, fn ($value): bool => $value !== null));
+        sort($values);
+        $count = count($values);
+
+        if ($count === 0) {
+            return 0.0;
+        }
+
+        $middle = intdiv($count, 2);
+
+        return $count % 2 === 1
+            ? (float) $values[$middle]
+            : ((float) $values[$middle - 1] + (float) $values[$middle]) / 2;
+    }
+
+    /**
      * @return array{0: Carbon, 1: Carbon}
      */
     private function resolvePeriodRange(string $period): array
@@ -249,7 +269,99 @@ class AgentToolRegistry
         }
         ksort($byHour);
 
-        $performance = $this->dashboardAnalytics->menuPerformance($restaurant, $start, $end, 5);
+        $transactionsByHour = [];
+        for ($hour = 0; $hour < 24; $hour++) {
+            $transactionsByHour[$hour] = $byHour[$hour] ?? 0;
+        }
+        $peakHours = [];
+        $deadHours = [];
+        if ($txCount > 0) {
+            $maxHourCount = max($transactionsByHour);
+            $minHourCount = min(array_values($transactionsByHour));
+            foreach ($transactionsByHour as $hour => $count) {
+                if ($count === $maxHourCount) {
+                    $peakHours[] = $hour;
+                }
+                if ($count === $minHourCount) {
+                    $deadHours[] = $hour;
+                }
+            }
+        }
+
+        $performance = $this->dashboardAnalytics->menuPerformance($restaurant, $start, $end, 1000);
+        $products = Product::forRestaurant($restaurant)
+            ->where('is_active', true)
+            ->with(['recipes.ingredient'])
+            ->get();
+        $hppByProduct = [];
+        $marginByProduct = [];
+        foreach ($products as $product) {
+            $calculation = $this->hppCalculator->calculateProduct($product);
+            $hppByProduct[$product->id] = (float) $calculation['hpp'];
+            $marginByProduct[$product->id] = (float) $calculation['margin'];
+        }
+
+        $allPerformance = array_map(function (array $row) use ($hppByProduct, $marginByProduct): array {
+            $hpp = $hppByProduct[$row['product_id']] ?? null;
+            $margin = $marginByProduct[$row['product_id']] ?? null;
+
+            return [
+                ...$row,
+                'hpp' => $hpp,
+                'margin' => $margin,
+                'profit_per_portion' => $hpp === null ? null : round((float) $row['selling_price'] - (float) $hpp, 2),
+            ];
+        }, array_merge($performance['best_sellers'], $performance['worst_sellers']));
+
+        $uniquePerformance = [];
+        foreach ($allPerformance as $row) {
+            $uniquePerformance[$row['product_id']] = $row;
+        }
+        $allPerformance = array_values($uniquePerformance);
+
+        $quantityMedian = $this->median(array_column($allPerformance, 'quantity_sold'));
+        $marginValues = array_values(array_filter(array_column($allPerformance, 'margin'), fn ($value): bool => $value !== null));
+        $marginMedian = $this->median($marginValues);
+
+        $menuEngineering = [
+            'Star' => [],
+            'Plowhorse' => [],
+            'Puzzle' => [],
+            'Dog' => [],
+        ];
+        foreach ($allPerformance as $row) {
+            $highQuantity = (int) $row['quantity_sold'] >= $quantityMedian;
+            $highMargin = $row['margin'] !== null && (float) $row['margin'] >= $marginMedian;
+            $category = $highQuantity && $highMargin
+                ? 'Star'
+                : ($highQuantity ? 'Plowhorse' : ($highMargin ? 'Puzzle' : 'Dog'));
+            $menuEngineering[$category][] = $row;
+        }
+
+        $thinMarginBestSellers = array_values(array_filter(
+            $performance['best_sellers'],
+            fn (array $row): bool => $row['quantity_sold'] > 0
+                && isset($marginByProduct[$row['product_id']])
+        ));
+        usort($thinMarginBestSellers, function (array $a, array $b) use ($marginByProduct): int {
+            return $marginByProduct[$a['product_id']] <=> $marginByProduct[$b['product_id']]
+                ?: $b['quantity_sold'] <=> $a['quantity_sold'];
+        });
+        $thinMarginBestSellers = array_slice(array_map(function (array $row) use ($hppByProduct, $marginByProduct): array {
+            $hpp = $hppByProduct[$row['product_id']] ?? null;
+
+            return [
+                ...$row,
+                'hpp' => $hpp,
+                'margin' => $marginByProduct[$row['product_id']] ?? null,
+                'profit_per_portion' => $hpp === null ? null : round((float) $row['selling_price'] - (float) $hpp, 2),
+            ];
+        }, $thinMarginBestSellers), 0, 5);
+
+        $discontinueCandidates = array_values(array_filter(
+            $performance['worst_sellers'],
+            fn (array $row): bool => (int) $row['quantity_sold'] <= 1
+        ));
 
         return [
             'period' => $period,
@@ -261,9 +373,19 @@ class AgentToolRegistry
             'void_amount' => round((float) $voidSales->sum('grand_total'), 2),
             'weekday_revenue' => round($weekdayTotal, 2),
             'weekend_revenue' => round($weekendTotal, 2),
-            'transactions_by_hour_wib' => $byHour,
+            'transactions_by_hour_wib' => $transactionsByHour,
+            'peak_hours_wib' => $peakHours,
+            'dead_hours_wib' => $deadHours,
             'best_sellers' => $performance['best_sellers'],
             'worst_sellers' => $performance['worst_sellers'],
+            'menu_engineering' => $menuEngineering,
+            'best_sellers_with_thinnest_margin' => $thinMarginBestSellers,
+            'discontinue_candidates' => $discontinueCandidates,
+            'top_menus_chart' => array_map(fn (array $row): array => [
+                'name' => $row['name'],
+                'quantity_sold' => (int) $row['quantity_sold'],
+                'revenue' => (float) $row['revenue'],
+            ], array_slice($performance['best_sellers'], 0, 10)),
         ];
     }
 

@@ -153,6 +153,12 @@ class AiBundlingAndEngineTest extends TestCase
         $this->assertGreaterThan(0, $sales['paid_transactions']);
         $this->assertNotEmpty($sales['best_sellers']);
         $this->assertNotEmpty($sales['transactions_by_hour_wib']);
+        $this->assertCount(24, $sales['transactions_by_hour_wib']);
+        $this->assertArrayHasKey('Star', $sales['menu_engineering']);
+        $this->assertArrayHasKey('Plowhorse', $sales['menu_engineering']);
+        $this->assertArrayHasKey('Puzzle', $sales['menu_engineering']);
+        $this->assertArrayHasKey('Dog', $sales['menu_engineering']);
+        $this->assertArrayHasKey('top_menus_chart', $sales);
 
         $cash = $registry->execute($restaurant, $owner, 'query_cashflow_and_target', ['period' => 'month']);
         $this->assertArrayHasKey('cash_summary', $cash);
