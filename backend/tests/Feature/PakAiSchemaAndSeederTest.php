@@ -50,7 +50,7 @@ class PakAiSchemaAndSeederTest extends TestCase
         $this->assertSame(1, ProfitTarget::forRestaurant($restaurant)->count());
         $this->assertSame(26, Sale::forRestaurant($restaurant)->count());
         $this->assertGreaterThan(50, SaleDetail::count());
-        $this->assertSame(30, CashTransaction::forRestaurant($restaurant)->count());
+        $this->assertSame(31, CashTransaction::forRestaurant($restaurant)->count());
         $this->assertSame(3, PurchaseDetail::count());
         $this->assertSame(3, Promotion::forRestaurant($restaurant)->count());
         $this->assertSame(8, PromotionDetail::count());

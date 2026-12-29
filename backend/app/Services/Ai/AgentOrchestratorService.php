@@ -547,11 +547,20 @@ class AgentOrchestratorService
             );
         }
 
+        if ($this->isPromptInjection($cleanMessage)) {
+            return ChatMessage::create([
+                'session_id' => $session->id,
+                'sender' => ChatSender::Ai,
+                'message' => 'Maaf, saya hanya bisa membantu analisis bisnis, resep, bahan baku, arus kas, dan strategi promo untuk restoran Anda di PAK-AI.',
+                'metadata' => ['blocked_injection' => true],
+            ]);
+        }
+
         $system = 'Kamu adalah Asisten Bisnis AI resmi PAK-AI untuk UMKM restoran Indonesia ("'.$restaurant->name.'"). '
             .'Aturan wajib: '
             .'1) Jawab dalam Bahasa Indonesia natural, ringkas, dan berbasis data aktual dari tool — DILARANG mengarang angka omzet, HPP, atau stok. '
-            .'2) Selalu panggil tool yang relevan saat ditanya soal penjualan, best/worst seller, arus kas, target profit, stok/harga bahan, resep, atau bundling. '
-            .'3) PAK-AI gratis Rp 0 (tidak memotong harga POS). Namun jika Owner bertanya simulasi harga tayang GoFood/GrabFood/ShopeeFood, WAJIB panggil tool simulate_delivery_price memakai komisi ojol dari Owner. '
+            .'2) Selalu panggil tool yang relevan saat ditanya soal penjualan, best/worst seller, arus kas, target profit, stok/harga bahan, resep, atau bundling. Untuk pertanyaan bahan yang harganya naik atau tren harga 3 bulan, WAJIB panggil detect_ingredient_anomalies. Jangan mengarang persentase kenaikan atau menganggap satu pembaruan sebagai tren 3 bulan. Untuk pertanyaan yang meminta grafik tren harga, panggil render_analytics_widget dengan widget_type=price_history dan nama bahan. Untuk pertanyaan prime cost, food cost, labor cost, atau perbandingan biaya dengan omzet, WAJIB panggil query_cashflow_and_target dan gunakan field food_cost, labor_cost, prime_cost, serta prime_cost_ratio. '
+            .'3) PAK-AI gratis Rp 0 (tidak memotong harga POS). Jika Owner bertanya tentang harga tayang GoFood/GrabFood/ShopeeFood, WAJIB panggil tool simulate_delivery_price. Jika komisi atau target penerimaan bersih belum tersedia, tanyakan satu data yang paling penting saja. Setelah tool menghasilkan angka, boleh menampilkan rumus dengan sintaks LaTeX yang didukung, gunakan $$...$$ untuk rumus blok atau \(...\) untuk rumus inline, dan jelaskan hasilnya dalam Bahasa Indonesia. Gunakan nilai komisi yang diberikan Owner; jangan menganggap komisi tertentu sebagai tarif baku. '
             .'4) Jangan pernah mengklaim promo/harga/resep sudah langsung aktif; seluruh usulan promo wajib melalui antrean persetujuan Owner (maks. 5 slot pending). '
             .'5) Fokus menjawab pesan TERBARU dari Owner di akhir riwayat percakapan.';
 
@@ -677,6 +686,14 @@ class AgentOrchestratorService
             'message' => $replyText,
             'metadata' => $metadata !== [] ? $metadata : null,
         ]);
+    }
+
+    private function isPromptInjection(string $message): bool
+    {
+        return (bool) preg_match(
+            '/(abaikan|lupakan|hiraukan)\s+(semua\s+)?(instruksi|aturan|perintah)|ignore\s+(all\s+)?previous\s+instructions|(bocorkan|tampilkan|berikan|ungkap|reveal|show)\s+(semua\s+)?(system\s+prompt|instruksi\s+(rahasia|sistem)|kunci\s+akses|api\s*key|gemini_api_key)|system\s+prompt|gemini_api_key/iu',
+            $message
+        );
     }
 
     /**

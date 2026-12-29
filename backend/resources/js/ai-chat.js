@@ -1,3 +1,6 @@
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
 const rupiahFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 0,
 });
@@ -15,11 +18,50 @@ function escapeHtml(text) {
         .replace(/'/g, '&#39;');
 }
 
+function renderLatex(container = document) {
+    container.querySelectorAll('.katex-math, .katex-block').forEach((node) => {
+        if (node.dataset.rendered === 'true') {
+            return;
+        }
+
+        const latex = node.dataset.latex || '';
+        if (!latex) {
+            return;
+        }
+
+        try {
+            node.innerHTML = katex.renderToString(latex, {
+                throwOnError: false,
+                strict: 'warn',
+                displayMode: node.classList.contains('katex-block'),
+            });
+            node.dataset.rendered = 'true';
+        } catch {
+            node.textContent = latex;
+        }
+    });
+}
+
 function formatInlineMarkdown(raw) {
-    return escapeHtml(raw)
-        .replace(/`([^`]+)`/g, '<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-ai-ink">$1</code>')
-        .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-ink">$1</strong>')
-        .replace(/(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, '<em class="italic text-ink-muted">$1</em>');
+    const latexPattern = /(\$\$[^$]+\$\$|\\\[[^\n]*?\\\]|\\\([^\n]*?\\\))/g;
+    const parts = String(raw).split(latexPattern);
+
+    return parts.map((part) => {
+        if (/^\$\$[^$]+\$\$$/.test(part)) {
+            return `<span class="katex-block block overflow-x-auto py-1" data-latex="${escapeHtml(part.slice(2, -2).trim())}"></span>`;
+        }
+        if (/^\\\[/.test(part) && /\\\]$/.test(part)) {
+            return `<span class="katex-block block overflow-x-auto py-1" data-latex="${escapeHtml(part.slice(2, -2).trim())}"></span>`;
+        }
+        if (/^\\\(/.test(part) && /\\\)$/.test(part)) {
+            return `<span class="katex-math" data-latex="${escapeHtml(part.slice(2, -2).trim())}"></span>`;
+        }
+
+        return escapeHtml(part)
+            .replace(/`([^`]+)`/g, '<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-ai-ink">$1</code>')
+            .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-ink">$1</strong>')
+            .replace(/(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, '<em class="italic text-ink-muted">$1</em>');
+    }).join('');
 }
 
 function formatMessageHtml(text) {
@@ -210,6 +252,34 @@ function renderSalesRankingWidget(meta) {
     `;
 }
 
+function renderPriceHistoryWidget(meta) {
+    const labels = Array.isArray(meta.chart_labels) ? meta.chart_labels : [];
+    const values = Array.isArray(meta.chart_values) ? meta.chart_values : [];
+    if (labels.length === 0 || values.length === 0) {
+        return '';
+    }
+
+    const maxValue = Math.max(1, ...values.map((value) => Number(value) || 0));
+    const rows = labels.map((label, index) => {
+        const value = Number(values[index]) || 0;
+        const width = Math.max(8, Math.round((value / maxValue) * 100));
+        return `
+            <div class="grid grid-cols-[92px_1fr_88px] items-center gap-2 text-[11px]">
+                <span class="text-ink-muted">${escapeHtml(label)}</span>
+                <div class="h-2 overflow-hidden rounded-full bg-amber-100">
+                    <div class="h-full rounded-full bg-amber-500" style="width: ${width}%"></div>
+                </div>
+                <span class="text-right font-bold text-ink tabular-nums">${formatRupiah(value)}</span>
+            </div>`;
+    }).join('');
+
+    return `
+        <div class="overflow-hidden rounded-xl border border-amber-200/90 bg-amber-50/30 p-3.5">
+            <p class="mb-3 text-xs font-bold text-ink">Tren Harga ${escapeHtml(meta.ingredient_name || 'Bahan')} (3 bulan)</p>
+            <div class="grid gap-2">${rows}</div>
+        </div>`;
+}
+
 function renderIngredientAlertsWidget(meta) {
     const lowStock = Array.isArray(meta.low_stock) ? meta.low_stock : [];
     const priceSpikes = Array.isArray(meta.price_spikes) ? meta.price_spikes : [];
@@ -309,6 +379,7 @@ function renderBundleActionBar({ promotionsUrl, queueUrl, csrfToken, pendingCoun
 }
 
 export function initAiChatPage() {
+    renderLatex(document);
     const form = document.querySelector('[data-chat-form]');
     const thread = document.querySelector('[data-chat-thread]');
     if (!form || !thread) {
@@ -421,6 +492,8 @@ export function initAiChatPage() {
             widgetHtml = renderSalesRankingWidget(meta);
         } else if (!isError && meta.widget_type === 'ingredient_alerts') {
             widgetHtml = renderIngredientAlertsWidget(meta);
+        } else if (!isError && meta.widget_type === 'price_history') {
+            widgetHtml = renderPriceHistoryWidget(meta);
         }
 
         const tracesHtml = renderToolTraces(meta.tool_traces);

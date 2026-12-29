@@ -128,12 +128,33 @@ class Format
         };
 
         $inline = static function (string $raw): string {
-            $safe = e($raw);
-            $safe = preg_replace('/`([^`]+)`/', '<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-ai-ink">$1</code>', $safe) ?? $safe;
-            $safe = preg_replace('/\*\*(.+?)\*\*/', '<strong class="font-semibold text-ink">$1</strong>', $safe) ?? $safe;
-            $safe = preg_replace('/(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)/', '<em class="italic text-ink-muted">$1</em>', $safe) ?? $safe;
+            $pattern = '~(\$\$[^\n\$]+\$\$|\\\\\[[^\n]*?\\\\\]|\\\\\([^\n]*?\\\\\))~u';
+            $parts = preg_split($pattern, $raw, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$raw];
 
-            return $safe;
+            return collect($parts)->map(function (string $part): string {
+                if (preg_match('/^\$\$[^\n\$]+\$\$$/u', $part)) {
+                    $latex = trim(substr($part, 2, -2));
+
+                    return '<span class="katex-block block overflow-x-auto py-1" data-latex="'.e($latex).'"></span>';
+                }
+                if (str_starts_with($part, '\\[') && str_ends_with($part, '\\]')) {
+                    $latex = trim(substr($part, 2, -2));
+
+                    return '<span class="katex-block block overflow-x-auto py-1" data-latex="'.e($latex).'"></span>';
+                }
+                if (str_starts_with($part, '\\(') && str_ends_with($part, '\\)')) {
+                    $latex = trim(substr($part, 2, -2));
+
+                    return '<span class="katex-math" data-latex="'.e($latex).'"></span>';
+                }
+
+                $safe = e($part);
+                $safe = preg_replace('/`([^`]+)`/', '<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-ai-ink">$1</code>', $safe) ?? $safe;
+                $safe = preg_replace('/\*\*(.+?)\*\*/', '<strong class="font-semibold text-ink">$1</strong>', $safe) ?? $safe;
+                $safe = preg_replace('/(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)/', '<em class="italic text-ink-muted">$1</em>', $safe) ?? $safe;
+
+                return $safe;
+            })->implode('');
         };
 
         $nextNonEmptyLine = static function (int $fromIndex) use ($lines, $totalLines): ?string {
@@ -166,6 +187,21 @@ class Format
                     }
                 }
                 $closeList();
+
+                continue;
+            }
+
+            if (preg_match('/^\$\$([^\n]*?)\$\$$/u', $trimmed, $math)) {
+                $closeList();
+                $html[] = '<span class="katex-block block overflow-x-auto py-1" data-latex="'.e(trim($math[1])).'"></span>';
+
+                continue;
+            }
+
+            if (str_starts_with($trimmed, '\\[') && str_ends_with($trimmed, '\\]')) {
+                $closeList();
+                $latex = trim(substr($trimmed, 2, -2));
+                $html[] = '<span class="katex-block block overflow-x-auto py-1" data-latex="'.e($latex).'"></span>';
 
                 continue;
             }

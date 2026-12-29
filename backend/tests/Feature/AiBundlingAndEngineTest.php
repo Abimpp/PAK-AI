@@ -2,16 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CashCategory;
+use App\Enums\CashTransactionStatus;
+use App\Enums\CashTransactionType;
 use App\Enums\PromotionSource;
 use App\Enums\RecommendationStatus;
 use App\Models\AgentExecutionLog;
 use App\Models\AiRecommendation;
+use App\Models\CashTransaction;
 use App\Models\Promotion;
 use App\Models\Restaurant;
 use App\Models\User;
 use App\Services\Ai\AgentToolRegistry;
+use App\Services\Ai\GeminiClientService;
 use Database\Seeders\PakAiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -158,6 +164,13 @@ class AiBundlingAndEngineTest extends TestCase
         $this->assertArrayHasKey('cash_summary', $cash);
         $this->assertNotNull($cash['profit_target']);
 
+        $this->assertSame(1063000.0, $cash['food_cost']);
+        $this->assertSame(2400000.0, $cash['labor_cost']);
+        $this->assertSame(3463000.0, $cash['prime_cost']);
+        $this->assertSame($cash['cash_summary']['sales'] > 0
+            ? round($cash['prime_cost'] / $cash['cash_summary']['sales'], 4)
+            : 0.0, $cash['prime_cost_ratio']);
+
         // Uji aturan komisi ojol pihak ketiga (Q15-Q16 Audit AI): target Rp 20.000, komisi 20%, diskon 15%
         $delivery = $registry->execute($restaurant, $owner, 'simulate_delivery_price', [
             'target_net_revenue' => 20000,
@@ -167,5 +180,139 @@ class AiBundlingAndEngineTest extends TestCase
         ]);
         // 21500 / (0.8 * 0.85) = 31617.64 -> ceil to 100 = 31700
         $this->assertSame(31700, $delivery['recommended_display_price']);
+
+        $needsInput = $registry->execute($restaurant, $owner, 'simulate_delivery_price', [
+            'target_net_revenue' => 20000,
+        ]);
+        $this->assertSame('needs_input', $needsInput['status']);
+        $this->assertSame(['target_net_revenue', 'commission_percent'], $needsInput['required_fields']);
+
+        $anomalies = $registry->execute($restaurant, $owner, 'detect_ingredient_anomalies');
+        $cabaiTrend = collect($anomalies['three_month_trends'])->firstWhere('name', 'Cabai Rawit Merah');
+        $this->assertNotNull($cabaiTrend);
+        $this->assertSame(48.0, $cabaiTrend['first_price']);
+        $this->assertSame(62.0, $cabaiTrend['latest_price']);
+        $this->assertEqualsWithDelta(0.2917, $cabaiTrend['change_ratio'], 0.0001);
+        $this->assertCount(3, $cabaiTrend['chart_labels']);
+        $this->assertSame([48.0, 54.0, 62.0], $cabaiTrend['chart_values']);
+
+        $priceWidget = $registry->execute($restaurant, $owner, 'render_analytics_widget', [
+            'widget_type' => 'price_history',
+            'ingredient_name' => 'Cabai Rawit Merah',
+        ]);
+        $this->assertSame('price_history', $priceWidget['widget_type']);
+        $this->assertSame('Cabai Rawit Merah', $priceWidget['ingredient_name']);
+        $this->assertCount(3, $priceWidget['chart_labels']);
+        $this->assertSame([48.0, 54.0, 62.0], $priceWidget['chart_values']);
+    }
+
+    public function test_propose_bundling_promo_rejects_empty_products_zero_price_and_low_margin(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+        $registry = app(AgentToolRegistry::class);
+
+        $emptyProducts = $registry->execute($restaurant, $owner, 'propose_bundling_promo', [
+            'title' => 'Paket Kosong',
+            'explanation' => 'Tanpa produk.',
+            'promo_price' => 20000,
+            'product_names' => [],
+        ]);
+        $this->assertArrayHasKey('error', $emptyProducts);
+
+        $zeroPrice = $registry->execute($restaurant, $owner, 'propose_bundling_promo', [
+            'title' => 'Paket Gratis',
+            'explanation' => 'Harga nol.',
+            'promo_price' => 0,
+            'product_names' => ['Ayam Geprek Original'],
+        ]);
+        $this->assertArrayHasKey('error', $zeroPrice);
+
+        $lossBundle = $registry->execute($restaurant, $owner, 'propose_bundling_promo', [
+            'title' => 'Paket Rugi',
+            'explanation' => 'Margin di bawah 30%.',
+            'promo_price' => 5000,
+            'product_names' => ['Ayam Geprek Original'],
+        ]);
+        $this->assertSame('margin_too_low', $lossBundle['status']);
+        $this->assertGreaterThan(0, $lossBundle['min_safe_price']);
+    }
+
+    public function test_query_cashflow_and_target_adjusts_opening_balance_for_prior_transactions(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+        $registry = app(AgentToolRegistry::class);
+
+        CashTransaction::create([
+            'restaurant_id' => $restaurant->id,
+            'user_id' => $owner->id,
+            'sale_id' => null,
+            'type' => CashTransactionType::In,
+            'category' => CashCategory::Penjualan,
+            'description' => 'Penjualan periode sebelumnya',
+            'amount' => 500000,
+            'status' => CashTransactionStatus::Posted,
+            'transaction_date' => now('Asia/Jakarta')->subMonths(2)->startOfMonth(),
+        ]);
+
+        $cash = $registry->execute($restaurant, $owner, 'query_cashflow_and_target', ['period' => 'today']);
+        $expectedPriorNet = CashTransaction::forRestaurant($restaurant)
+            ->where('status', CashTransactionStatus::Posted)
+            ->where('transaction_date', '<', now('Asia/Jakarta')->startOfDay())
+            ->get()
+            ->reduce(fn (float $carry, $tx): float => $carry + ($tx->type === CashTransactionType::In ? (float) $tx->amount : -(float) $tx->amount), 0.0);
+
+        $this->assertEqualsWithDelta(
+            round((float) $restaurant->opening_cash_balance + $expectedPriorNet, 2),
+            $cash['cash_summary']['opening_balance'],
+            0.01
+        );
+    }
+
+    public function test_gemini_client_sets_temperature_and_thinking_config_per_model_generation(): void
+    {
+        config([
+            'pakai.gemini.api_key' => 'test-key',
+            'pakai.gemini.model' => 'gemini-3.5-flash-lite',
+            'pakai.gemini.fallback_models' => ['gemini-2.5-flash'],
+        ]);
+
+        Http::fake([
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response(
+                ['error' => ['message' => 'Temporary overload']],
+                503
+            ),
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent' => Http::response([
+                'candidates' => [[
+                    'content' => ['parts' => [['text' => 'OK']]],
+                ]],
+            ], 200),
+        ]);
+
+        $resp = app(GeminiClientService::class)->generateContent(
+            [['role' => 'user', 'parts' => [['text' => 'Halo']]]],
+            'Sistem.',
+            [],
+            1024,
+            'minimal'
+        );
+
+        $this->assertTrue($resp['ok']);
+        Http::assertSent(function (Request $req): bool {
+            if (str_contains($req->url(), 'gemini-3.5-flash-lite')) {
+                return ($req['generationConfig']['temperature'] ?? null) === 1.0
+                    && ($req['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'MINIMAL';
+            }
+
+            if (str_contains($req->url(), 'gemini-2.5-flash')) {
+                return ($req['generationConfig']['temperature'] ?? null) === 0.4
+                    && ! isset($req['generationConfig']['thinkingConfig']);
+            }
+
+            return true;
+        });
     }
 }

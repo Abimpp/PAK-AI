@@ -17,6 +17,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
-        "chart.js": "^4.6.4"
+        "chart.js": "^4.6.4",
+        "katex": "^0.19.4"
     }
 }

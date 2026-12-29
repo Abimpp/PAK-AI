@@ -1,6 +1,18 @@
 @php
     use App\Enums\RecommendationStatus;
     use App\Support\Format;
+
+    $statusTabs = [
+        'pending' => 'Menunggu ('.$pendingCount.')',
+        'approved' => 'Disetujui ('.$approvedCount.')',
+        'rejected' => 'Ditolak ('.$rejectedCount.')',
+    ];
+    $generateBtnClass = $remainingSlots > 0
+        ? 'bg-ai hover:bg-ai-hover active:scale-[0.98]'
+        : 'cursor-not-allowed bg-slate-400';
+    $emptyDescription = $statusFilter === 'pending'
+        ? 'Klik Generate 1 Rekomendasi Baru agar Asisten AI menganalisis histori transaksi kasir dan menyusun paket bundling bermargin aman.'
+        : 'Belum ada riwayat rekomendasi pada tab ini.';
 @endphp
 
 <x-layouts.app title="Asisten AI — Rekomendasi Bundling" page-title="Asisten Cerdas PAK-AI" :show-search="false">
@@ -69,11 +81,7 @@
                 <div class="flex flex-col items-stretch gap-3 sm:items-end">
                     {{-- Status Filter Pills --}}
                     <div class="inline-flex rounded-xl border border-border-subtle bg-canvas p-1" role="group" aria-label="Filter status usulan bundling">
-                        @foreach ([
-                            'pending' => "Menunggu ({$pendingCount})",
-                            'approved' => "Disetujui ({$approvedCount})",
-                            'rejected' => "Ditolak ({$rejectedCount})",
-                        ] as $key => $label)
+                        @foreach ($statusTabs as $key => $label)
                             <a
                                 href="{{ route('ai.bundling', ['status' => $key]) }}"
                                 aria-current="{{ $statusFilter === $key ? 'true' : 'false' }}"
@@ -93,13 +101,15 @@
                             type="submit"
                             data-ai-generate-btn
                             @disabled($remainingSlots === 0)
-                            class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white transition-all duration-150 sm:w-auto {{ $remainingSlots > 0
-                                ? 'bg-ai hover:bg-ai-hover active:scale-[0.98]'
-                                : 'cursor-not-allowed bg-slate-400' }}"
+                            class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white transition-all duration-150 sm:w-auto {{ $generateBtnClass }}"
                         >
                             <x-icon name="sparkles" class="h-4 w-4" />
                             <span data-ai-generate-label>
-                                {{ $remainingSlots > 0 ? 'Generate 1 Rekomendasi Baru' : "Kuota Penuh ({$pendingCount}/{$maxSlots}) — Tinjau Dulu" }}
+                                @if ($remainingSlots > 0)
+                                    Generate 1 Rekomendasi Baru
+                                @else
+                                    Kuota Penuh ({{ $pendingCount }}/{{ $maxSlots }}) — Tinjau Dulu
+                                @endif
                             </span>
                         </button>
                     </form>
@@ -113,7 +123,7 @@
                 <x-empty-state
                     icon="sparkles"
                     title="Belum ada rekomendasi pada status ini"
-                    description="{{ $statusFilter === 'pending' ? 'Klik Generate 1 Rekomendasi Baru agar Asisten AI menganalisis histori transaksi kasir dan menyusun paket bundling bermargin aman.' : 'Belum ada riwayat rekomendasi pada tab ini.' }}"
+                    :description="$emptyDescription"
                 />
             </x-card>
         @else

@@ -129,8 +129,8 @@ class AgentToolRegistry
                 'parameters' => [
                     'type' => 'OBJECT',
                     'properties' => [
-                        'target_net_revenue' => ['type' => 'NUMBER', 'description' => 'Target harga bersih yang ingin diterima restoran (Rp).'],
-                        'commission_percent' => ['type' => 'NUMBER', 'description' => 'Persentase komisi ojol (misal 20 untuk 20%).'],
+                        'target_net_revenue' => ['type' => 'NUMBER', 'description' => 'Target penerimaan bersih per porsi yang ingin diterima restoran sebelum komisi dan diskon (Rp).'],
+                        'commission_percent' => ['type' => 'NUMBER', 'description' => 'Persentase komisi aplikasi ojol yang diberikan Owner (misal 20 untuk 20%). Jangan memakai tarif contoh sebagai asumsi.'],
                         'discount_percent' => ['type' => 'NUMBER', 'description' => 'Persentase diskon promo ojol (misal 15 untuk 15%, default 0).'],
                         'packaging_extra' => ['type' => 'NUMBER', 'description' => 'Tambahan biaya bungkus takeaway (Rp, default 0).'],
                     ],
@@ -145,7 +145,11 @@ class AgentToolRegistry
                     'properties' => [
                         'widget_type' => [
                             'type' => 'STRING',
-                            'description' => 'Jenis widget: sales_ranking atau ingredient_alerts.',
+                            'description' => 'Jenis widget: sales_ranking, ingredient_alerts, atau price_history.',
+                        ],
+                        'ingredient_name' => [
+                            'type' => 'STRING',
+                            'description' => 'Nama bahan untuk widget tren harga (wajib jika widget_type=price_history).',
                         ],
                     ],
                     'required' => ['widget_type'],
@@ -190,7 +194,7 @@ class AgentToolRegistry
             'analyze_bundle_pairs' => $this->bundleAnalyzer->analyze($restaurant, (float) ($args['min_margin'] ?? 0.30)),
             'run_ingredient_simulation' => $this->runIngredientSimulation($restaurant, $args),
             'simulate_delivery_price' => $this->simulateDeliveryPrice($args),
-            'render_analytics_widget' => $this->buildWidgetPayload($restaurant, (string) ($args['widget_type'] ?? 'sales_ranking')),
+            'render_analytics_widget' => $this->buildWidgetPayload($restaurant, (string) ($args['widget_type'] ?? 'sales_ranking'), $args),
             'propose_bundling_promo' => $this->proposeBundlingPromo($restaurant, $user, $args),
             default => ['error' => "Tool '{$toolName}' tidak tersedia."],
         };
@@ -275,7 +279,15 @@ class AgentToolRegistry
             ->whereBetween('transaction_date', [$start, $end])
             ->get();
 
-        $summary = CashflowService::summarize($txs, (float) $restaurant->opening_cash_balance);
+        $priorTxs = CashTransaction::forRestaurant($restaurant)
+            ->where('status', CashTransactionStatus::Posted)
+            ->where('transaction_date', '<', $start)
+            ->get(['type', 'amount']);
+        $priorIn = (float) $priorTxs->where('type', CashTransactionType::In)->sum('amount');
+        $priorOut = (float) $priorTxs->where('type', CashTransactionType::Out)->sum('amount');
+        $periodOpeningBalance = round((float) $restaurant->opening_cash_balance + $priorIn - $priorOut, 2);
+
+        $summary = CashflowService::summarize($txs, $periodOpeningBalance);
 
         $expenseByCategory = [];
         foreach ($txs->where('type', CashTransactionType::Out) as $tx) {
@@ -285,7 +297,8 @@ class AgentToolRegistry
         arsort($expenseByCategory);
 
         $laborTotal = round((float) $txs->where('type', CashTransactionType::Out)->where('category', CashCategory::Gaji)->sum('amount'), 2);
-        $primeCost = round($summary['raw_materials'] + $laborTotal, 2);
+        $foodCost = (float) $summary['raw_materials'];
+        $primeCost = round($foodCost + $laborTotal, 2);
 
         $activeTarget = ProfitTarget::forRestaurant($restaurant)->latest('end_date')->first();
         $targetInfo = null;
@@ -310,6 +323,8 @@ class AgentToolRegistry
             'period' => $period,
             'cash_summary' => $summary,
             'expense_by_category' => $expenseByCategory,
+            'food_cost' => $foodCost,
+            'labor_cost' => $laborTotal,
             'prime_cost' => $primeCost,
             'prime_cost_ratio' => $summary['sales'] > 0 ? round($primeCost / $summary['sales'], 4) : 0.0,
             'profit_target' => $targetInfo,
@@ -362,31 +377,60 @@ class AgentToolRegistry
     {
         $alerts = $this->inventoryService->getAlerts($restaurant);
 
+        $cutoff = now('Asia/Jakarta')->subMonths(3)->startOfDay();
         $ingredients = Ingredient::forRestaurant($restaurant)
-            ->with(['priceHistories' => fn ($q) => $q->limit(4)])
+            ->with(['priceHistories' => fn ($q) => $q->where('recorded_at', '>=', $cutoff)->orderBy('recorded_at')])
             ->orderByDesc('waste_rate')
             ->get()
-            ->map(fn (Ingredient $i): array => [
-                'id' => $i->id,
-                'name' => $i->name,
-                'brand' => $i->brand,
-                'unit' => $i->unit,
-                'stock' => (float) $i->stock,
-                'minimum_stock' => (float) $i->minimum_stock,
-                'current_price_per_unit' => (float) $i->current_price,
-                'waste_rate_percent' => round((float) $i->waste_rate * 100, 1),
-                'quality_score' => (float) $i->quality_score,
-                'recent_prices' => $i->priceHistories->map(fn ($h): array => [
-                    'date' => $h->recorded_at->toDateString(),
-                    'price' => (float) $h->price,
-                ])->values()->all(),
-            ])
+            ->map(function (Ingredient $i): array {
+                $recentHistories = $i->priceHistories->sortBy('recorded_at')->values();
+                if ($recentHistories->count() > 12) {
+                    $recentHistories = $recentHistories->slice(-12)->values();
+                }
+
+                return [
+                    'id' => $i->id,
+                    'name' => $i->name,
+                    'brand' => $i->brand,
+                    'unit' => $i->unit,
+                    'stock' => (float) $i->stock,
+                    'minimum_stock' => (float) $i->minimum_stock,
+                    'current_price_per_unit' => (float) $i->current_price,
+                    'waste_rate_percent' => round((float) $i->waste_rate * 100, 1),
+                    'quality_score' => (float) $i->quality_score,
+                    'recent_prices' => $recentHistories->map(fn ($h): array => [
+                        'date' => $h->recorded_at->toDateString(),
+                        'price' => (float) $h->price,
+                    ])->values()->all(),
+                ];
+            })
             ->values()
             ->all();
 
+        $threeMonthTrends = collect($ingredients)->map(function (array $ingredient): array {
+            $prices = collect($ingredient['recent_prices']);
+            $first = $prices->first();
+            $latest = $prices->last();
+            $firstPrice = (float) ($first['price'] ?? 0);
+            $latestPrice = (float) ($latest['price'] ?? $ingredient['current_price_per_unit']);
+
+            return [
+                'ingredient_id' => $ingredient['id'],
+                'name' => $ingredient['name'],
+                'unit' => $ingredient['unit'],
+                'first_price' => $firstPrice,
+                'latest_price' => $latestPrice,
+                'change_ratio' => $firstPrice > 0 ? round(($latestPrice - $firstPrice) / $firstPrice, 4) : 0.0,
+                'chart_labels' => $prices->pluck('date')->all(),
+                'chart_values' => $prices->pluck('price')->all(),
+            ];
+        })->filter(fn (array $trend): bool => count($trend['chart_labels']) >= 2)->values()->all();
+
         return [
             'alerts' => $alerts,
+            'period' => '3_months',
             'ingredients' => $ingredients,
+            'three_month_trends' => $threeMonthTrends,
         ];
     }
 
@@ -418,16 +462,33 @@ class AgentToolRegistry
      */
     private function simulateDeliveryPrice(array $args): array
     {
-        $targetNet = max(0.0, (float) ($args['target_net_revenue'] ?? 0)) + max(0.0, (float) ($args['packaging_extra'] ?? 0));
-        $commissionRate = max(0.0, min(0.60, ((float) ($args['commission_percent'] ?? 20)) / 100));
-        $discountRate = max(0.0, min(0.70, ((float) ($args['discount_percent'] ?? 0)) / 100));
+        $targetNet = max(0.0, (float) ($args['target_net_revenue'] ?? 0));
+        $packagingExtra = max(0.0, (float) ($args['packaging_extra'] ?? 0));
+        $commissionRaw = $args['commission_percent'] ?? null;
+        $discountRaw = $args['discount_percent'] ?? null;
 
-        $displayPrice = HppCalculatorService::onlineDeliveryPrice($targetNet, $commissionRate, $discountRate, 100);
+        if ($targetNet <= 0 || $commissionRaw === null) {
+            return [
+                'status' => 'needs_input',
+                'message' => 'Lengkapi target penerimaan bersih per porsi dan persentase komisi aplikasi untuk menghitung harga tayang ojol.',
+                'required_fields' => ['target_net_revenue', 'commission_percent'],
+                'optional_fields' => ['discount_percent', 'packaging_extra'],
+            ];
+        }
+
+        $targetNetWithPackaging = $targetNet + $packagingExtra;
+        $commissionRate = max(0.0, min(0.60, ((float) $commissionRaw) / 100));
+        $discountRate = max(0.0, min(0.70, ((float) ($discountRaw ?? 0)) / 100));
+
+        $displayPrice = HppCalculatorService::onlineDeliveryPrice($targetNetWithPackaging, $commissionRate, $discountRate, 100);
         $afterDiscount = $displayPrice !== null ? round($displayPrice * (1 - $discountRate)) : null;
 
         return [
-            'note' => 'PAK-AI gratis Rp 0 (tidak memotong penjualan POS). Simulasi ini khusus membantu Owner menetapkan harga tayang di aplikasi ojol pihak ketiga.',
-            'target_net_with_packaging' => round($targetNet, 2),
+            'status' => 'calculated',
+            'note' => 'PAK-AI gratis Rp 0 dan tidak memotong penjualan POS. Simulasi ini khusus untuk aplikasi ojol pihak ketiga.',
+            'target_net_per_portion' => round($targetNet, 2),
+            'packaging_extra' => round($packagingExtra, 2),
+            'target_net_with_packaging' => round($targetNetWithPackaging, 2),
             'commission_percent' => round($commissionRate * 100, 1),
             'discount_percent' => round($discountRate * 100, 1),
             'recommended_display_price' => $displayPrice,
@@ -438,8 +499,37 @@ class AgentToolRegistry
     /**
      * @return array<string, mixed>
      */
-    public function buildWidgetPayload(Restaurant $restaurant, string $widgetType): array
+    public function buildWidgetPayload(Restaurant $restaurant, string $widgetType, array $args = []): array
     {
+        if ($widgetType === 'price_history') {
+            $ingredientName = trim((string) ($args['ingredient_name'] ?? ''));
+            $anomalies = $this->detectIngredientAnomalies($restaurant);
+            $ingredients = collect($anomalies['ingredients'] ?? []);
+
+            $ingredient = $ingredientName !== ''
+                ? $ingredients->first(fn (array $item): bool => str_contains(mb_strtolower($item['name']), mb_strtolower($ingredientName)))
+                : $ingredients->first();
+
+            if (! $ingredient) {
+                return [
+                    'widget_type' => 'price_history',
+                    'error' => 'Riwayat harga bahan tidak ditemukan.',
+                    'chart_labels' => [],
+                    'chart_values' => [],
+                ];
+            }
+
+            $series = collect($ingredient['recent_prices'])->sortBy('date')->values();
+
+            return [
+                'widget_type' => 'price_history',
+                'ingredient_name' => $ingredient['name'],
+                'unit' => $ingredient['unit'],
+                'chart_labels' => $series->pluck('date')->all(),
+                'chart_values' => $series->pluck('price')->all(),
+            ];
+        }
+
         if ($widgetType === 'ingredient_alerts') {
             $alerts = $this->inventoryService->getAlerts($restaurant);
 
@@ -491,12 +581,20 @@ class AgentToolRegistry
             ];
         }
 
-        $productNames = array_filter(array_map('strval', (array) ($args['product_names'] ?? [])));
+        $productNames = array_values(array_filter(
+            array_map(fn (mixed $name): string => trim((string) $name), (array) ($args['product_names'] ?? [])),
+            fn (string $name): bool => $name !== ''
+        ));
+
+        if ($productNames === []) {
+            return ['error' => 'Daftar product_names wajib diisi minimal 1 produk aktif.'];
+        }
+
         $matched = Product::forRestaurant($restaurant)
             ->where('is_active', true)
             ->where(function ($query) use ($productNames): void {
                 foreach ($productNames as $name) {
-                    $query->orWhere('name', 'like', '%'.trim($name).'%');
+                    $query->orWhere('name', 'like', '%'.$name.'%');
                 }
             })
             ->with('recipes.ingredient')
@@ -520,8 +618,26 @@ class AgentToolRegistry
             ];
         }
 
-        $promoPrice = round((float) ($args['promo_price'] ?? ($normalPrice * 0.88)), 2);
-        $estimatedMargin = $promoPrice > 0 ? round(($promoPrice - $totalHpp) / $promoPrice, 4) : 0.0;
+        $rawPromoPrice = $args['promo_price'] ?? ($normalPrice * 0.88);
+        $promoPrice = round((float) $rawPromoPrice, 2);
+        if ($promoPrice <= 0) {
+            return ['error' => 'promo_price wajib lebih dari Rp 0.'];
+        }
+
+        $estimatedMargin = round(($promoPrice - $totalHpp) / $promoPrice, 4);
+        $minMargin = max(0.0, min(0.90, (float) ($args['min_margin'] ?? 0.30)));
+        if ($estimatedMargin < $minMargin) {
+            $minSafePrice = HppCalculatorService::suggestedPrice($totalHpp, $minMargin, 500);
+
+            return [
+                'status' => 'margin_too_low',
+                'estimated_margin' => $estimatedMargin,
+                'min_margin' => $minMargin,
+                'total_hpp' => round($totalHpp, 2),
+                'min_safe_price' => $minSafePrice,
+                'message' => 'Harga bundling ditolak karena margin terlalu tipis. Gunakan minimal Rp '.number_format((int) $minSafePrice, 0, ',', '.').'.',
+            ];
+        }
 
         $rec = AiRecommendation::create([
             'restaurant_id' => $restaurant->id,
