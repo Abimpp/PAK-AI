@@ -35,6 +35,19 @@ class TransactionScreenTest extends TestCase
             ->get('/transactions?status=void')
             ->assertOk()
             ->assertSee('Dibatalkan');
+
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+        Sale::factory()->pendingQris('midtrans', 'sandbox')->create([
+            'restaurant_id' => $restaurant->id,
+            'cashier_id' => $owner->id,
+            'invoice_number' => 'INV-20261230-PEND1',
+        ]);
+
+        $this->actingAs($owner)
+            ->get('/transactions?status=pending')
+            ->assertOk()
+            ->assertSee('INV-20261230-PEND1')
+            ->assertSee('Menunggu Bayar');
     }
 
     public function test_owner_can_void_paid_sale_and_restore_stock_while_other_tenant_is_forbidden(): void
@@ -88,6 +101,8 @@ class TransactionScreenTest extends TestCase
 
         $csv = $response->streamedContent();
         $this->assertStringContainsString('No. Invoice', $csv);
+        $this->assertStringContainsString('Provider Pembayaran', $csv);
+        $this->assertStringContainsString('Estimasi MDR (Rp)', $csv);
         $this->assertStringContainsString('INV-', $csv);
     }
 }

@@ -22,6 +22,9 @@ class SettingsScreenTest extends TestCase
         $this->actingAs($owner)->get('/settings')
             ->assertOk()
             ->assertSee('Pengaturan Restoran &amp; Akun', false)
+            ->assertSee('Pengaturan Pembayaran QRIS')
+            ->assertSee('QRIS Warung (Lokal)')
+            ->assertSee('Midtrans')
             ->assertSee('Ayam Geprek Mas Beni');
 
         $this->actingAs($owner)

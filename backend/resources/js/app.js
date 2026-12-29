@@ -16,6 +16,7 @@ import { initIngredientsPage } from './ingredients';
 import { initPosWorkspace } from './pos';
 import { initProductsPage } from './products';
 import { initPromotionsPage } from './promotions';
+import { initSettingsPage } from './settings';
 import { initTransactionsPage } from './transactions';
 
 Chart.register(
@@ -465,6 +466,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initIngredientsPage();
     initProductsPage();
     initPromotionsPage();
+    initSettingsPage();
     initAiBundlingPage();
     initAiChatPage();
     initAiIngredientsPage();

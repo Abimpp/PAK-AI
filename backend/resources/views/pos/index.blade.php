@@ -18,6 +18,8 @@
     <div
         data-pos-root
         data-checkout-url="{{ route('pos.checkout') }}"
+        data-sale-url-template="{{ url('/pos/sales/__SALE__') }}"
+        data-qris-mode="{{ $qrisConfig['qris_mode'] }}"
         class="grid min-h-screen grid-cols-1 lg:h-full lg:min-h-0 lg:grid-cols-12"
     >
         {{-- Live status announcer for cart updates --}}
@@ -379,7 +381,7 @@
                 {{-- Payment Method Selector --}}
                 <fieldset>
                     <legend class="mb-1.5 text-xs font-semibold text-ink-muted">Metode Pembayaran</legend>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 gap-2">
                         @foreach ($paymentMethods as $method)
                             <label class="cursor-pointer">
                                 <input
@@ -389,8 +391,13 @@
                                     @checked($method->value === 'cash')
                                     class="peer sr-only"
                                 >
-                                <span class="flex min-h-9 items-center justify-center rounded-xl border border-border-subtle bg-surface px-2 text-xs font-semibold text-ink-muted transition-colors peer-checked:border-brand peer-checked:bg-brand-soft peer-checked:font-bold peer-checked:text-brand-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">
-                                    {{ $method->label() }}
+                                <span class="flex min-h-11 flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface px-2 py-1.5 text-xs font-semibold text-ink-muted transition-colors peer-checked:border-brand peer-checked:bg-brand-soft peer-checked:font-bold peer-checked:text-brand-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">
+                                    <span>{{ $method->label() }}</span>
+                                    @if ($method->value === 'qris')
+                                        <span class="mt-0.5 text-[10px] font-semibold text-ink-muted">
+                                            {{ str_replace('QRIS • ', '', $qrisConfig['badge_label']) }}
+                                        </span>
+                                    @endif
                                 </span>
                             </label>
                         @endforeach
@@ -460,13 +467,24 @@
                     </div>
                 </div>
 
-                {{-- Non-Cash Payment Info --}}
+                {{-- QRIS Payment Info --}}
                 <div
                     data-pos-noncash-info
-                    class="hidden rounded-xl bg-brand-soft px-3.5 py-2.5 text-xs font-semibold text-brand-ink"
+                    class="hidden space-y-1 rounded-xl border border-border-subtle bg-brand-soft px-3.5 py-2.5 text-xs font-semibold text-brand-ink"
                 >
-                    Nominal non-tunai otomatis pas sebesar
-                    <span data-pos-noncash-total class="font-extrabold tabular-nums">Rp 0</span>.
+                    <div class="flex items-center justify-between gap-2">
+                        <span>{{ $qrisConfig['badge_label'] }}</span>
+                        <a href="{{ route('settings.index') }}" class="text-[11px] font-bold underline">Atur QRIS</a>
+                    </div>
+                    <p class="text-[11px] font-medium text-brand-ink/90">
+                        Nominal tagihan pas sebesar
+                        <span data-pos-noncash-total class="font-extrabold tabular-nums">Rp 0</span>.
+                        @if ($qrisConfig['qris_mode'] === 'gateway')
+                            Estimasi MDR 0,7% hanya info metadata.
+                        @else
+                            Stok &amp; Buku Kas tercatat setelah konfirmasi lunas.
+                        @endif
+                    </p>
                 </div>
 
                 {{-- Validation / Network Error Alert --}}
@@ -572,4 +590,6 @@
             </button>
         </div>
     </dialog>
+
+    @include('partials.qris-payment-dialog')
 </x-layouts.pos>

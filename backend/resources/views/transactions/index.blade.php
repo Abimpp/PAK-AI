@@ -126,6 +126,7 @@
                             class="h-10 rounded-xl border border-border-input/80 bg-surface px-3.5 text-xs font-semibold text-ink focus:border-brand"
                         >
                             <option value="all" @selected($filters['status'] === 'all')>Status: Semua</option>
+                            <option value="pending" @selected($filters['status'] === 'pending')>Status: Menunggu Bayar</option>
                             <option value="paid" @selected($filters['status'] === 'paid')>Status: Selesai</option>
                             <option value="void" @selected($filters['status'] === 'void')>Status: Dibatalkan</option>
                         </select>
@@ -193,6 +194,9 @@
                             @foreach ($sales as $sale)
                                 @php
                                     $isPaid = $sale->status === SaleStatus::Paid;
+                                    $isPending = $sale->status === SaleStatus::Pending;
+                                    $badgeVariant = $isPaid ? 'success' : ($isPending ? 'warning' : 'danger');
+                                    $badgeIcon = $isPaid ? 'check-circle' : ($isPending ? 'clock' : 'ban');
                                     $parts = $sale->details->map(fn ($d): string => ($d->product?->name ?? 'Menu')." ({$d->quantity})")->values();
                                     $productSummary = $parts->count() > 2
                                         ? $parts->take(2)->implode(', ').', +'.($parts->count() - 2).' lainnya'
@@ -211,7 +215,7 @@
                                             {{ $sale->invoice_number }}
                                         </button>
                                         <p class="mt-0.5 text-[11px] font-medium text-ink-muted">
-                                            {{ $sale->payment_method->label() }}
+                                            {{ $sale->paymentProviderLabel() }}
                                         </p>
                                     </td>
                                     <td class="px-4 py-4 align-middle text-xs font-medium text-ink-muted tabular-nums whitespace-nowrap">
@@ -226,12 +230,12 @@
                                     <td class="px-4 py-4 text-right align-middle text-xs font-semibold tabular-nums whitespace-nowrap {{ (float) $sale->discount > 0 ? 'text-success-ink' : 'text-ink-muted' }}">
                                         {{ (float) $sale->discount > 0 ? '- '.Format::rupiah($sale->discount) : 'Rp 0' }}
                                     </td>
-                                    <td class="px-4 py-4 text-right align-middle text-sm font-bold tabular-nums whitespace-nowrap {{ $isPaid ? 'text-ink' : 'text-ink-muted line-through' }}">
+                                    <td class="px-4 py-4 text-right align-middle text-sm font-bold tabular-nums whitespace-nowrap {{ $sale->status === SaleStatus::Void ? 'text-ink-muted line-through' : 'text-ink' }}">
                                         {{ Format::rupiah($sale->grand_total) }}
                                     </td>
                                     <td class="px-4 py-4 align-middle whitespace-nowrap">
-                                        <x-status-badge :variant="$isPaid ? 'success' : 'danger'">
-                                            <x-icon :name="$isPaid ? 'check-circle' : 'ban'" class="h-3 w-3" />
+                                        <x-status-badge :variant="$badgeVariant">
+                                            <x-icon :name="$badgeIcon" class="h-3 w-3" />
                                             <span>{{ $sale->status->label() }}</span>
                                         </x-status-badge>
                                     </td>
@@ -315,10 +319,42 @@
                     <dd data-tx-method class="text-right font-bold text-ink">—</dd>
                 </div>
                 <div class="flex items-center justify-between gap-3">
+                    <dt class="font-medium text-ink-muted">Provider</dt>
+                    <dd data-tx-provider class="text-right font-semibold text-ink">—</dd>
+                </div>
+                <div data-tx-payment-extra class="hidden space-y-2 border-t border-border-subtle pt-2">
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="font-medium text-ink-muted">Referensi QRIS</dt>
+                        <dd data-tx-ref class="text-right font-mono text-[11px] font-semibold text-ink tabular-nums">—</dd>
+                    </div>
+                    <div data-tx-mdr-row class="hidden flex items-center justify-between gap-3">
+                        <dt class="font-medium text-ink-muted">Est. MDR (Info)</dt>
+                        <dd data-tx-mdr class="text-right font-semibold text-ink-muted tabular-nums">Rp 0</dd>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-3">
                     <dt class="font-medium text-ink-muted">Sinkron Buku Kas</dt>
                     <dd data-tx-sync class="text-right font-semibold text-brand-ink">—</dd>
                 </div>
             </dl>
+
+            <div data-tx-payment-alert class="hidden rounded-xl border border-amber-300 bg-warning-soft px-4 py-3 text-xs font-semibold leading-relaxed text-warning-ink"></div>
+
+            {{-- Pending QRIS Actions --}}
+            <div data-tx-pending-actions class="hidden rounded-2xl border border-amber-300 bg-warning-soft/70 p-4 space-y-2.5">
+                <p class="text-xs font-bold text-warning-ink">Tagihan QRIS Belum Dibayar</p>
+                <p class="text-[11px] leading-relaxed text-warning-ink/90">
+                    Stok bahan dan Buku Arus Kas belum dicatat sampai pembayaran lunas atau dialihkan ke Tunai.
+                </p>
+                <button
+                    type="button"
+                    data-tx-resume-qris
+                    class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-xs font-bold text-white transition-colors hover:bg-brand-hover"
+                >
+                    <x-icon name="qr-code" class="h-4 w-4" />
+                    <span>Tampilkan QRIS &amp; Lanjutkan</span>
+                </button>
+            </div>
 
             {{-- Itemized Product List --}}
             <div>
@@ -378,7 +414,7 @@
                     <input type="hidden" name="start_date" value="{{ $filters['start_date'] }}">
                     <input type="hidden" name="end_date" value="{{ $filters['end_date'] }}">
 
-                    <p class="text-xs font-semibold leading-relaxed text-danger-ink">
+                    <p data-tx-void-warning class="text-xs font-semibold leading-relaxed text-danger-ink">
                         Membatalkan transaksi ini akan menandai Buku Kas terkait sebagai <strong>Void</strong> dan memulihkan stok bahan baku secara otomatis.
                     </p>
 
@@ -416,7 +452,7 @@
         </div>
 
         {{-- Drawer Footer --}}
-        <div class="grid shrink-0 grid-cols-2 gap-3 border-t border-border-subtle bg-surface px-6 py-4">
+        <div data-tx-drawer-footer class="grid shrink-0 grid-cols-2 gap-3 border-t border-border-subtle bg-surface px-6 py-4">
             <button
                 type="button"
                 data-tx-reprint
@@ -435,4 +471,6 @@
             </a>
         </div>
     </aside>
+
+    @include('partials.qris-payment-dialog')
 </x-layouts.app>

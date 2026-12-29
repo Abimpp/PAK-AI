@@ -1,3 +1,5 @@
+import { createQrisPaymentModal } from './qris-modal';
+
 const rupiahFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 0,
 });
@@ -24,6 +26,7 @@ export function initPosWorkspace() {
     }
 
     const checkoutUrl = root.getAttribute('data-checkout-url');
+    const saleUrlTemplate = root.getAttribute('data-sale-url-template') || '';
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
     const searchInput = root.querySelector('[data-pos-search]');
@@ -326,6 +329,12 @@ export function initPosWorkspace() {
             submitBtn.classList.toggle('cursor-not-allowed', !canSubmit);
         }
 
+        if (submitTextEl && !state.submitting) {
+            submitTextEl.textContent = isCash
+                ? 'Proses Pembayaran & Simpan Transaksi'
+                : 'Buat QRIS & Proses Pembayaran';
+        }
+
         syncCatalogBadges();
     };
 
@@ -491,6 +500,16 @@ export function initPosWorkspace() {
         }
     };
 
+    const qrisModal = createQrisPaymentModal({
+        onSettled: (settledJson) => {
+            announce(`Transaksi ${settledJson.sale.invoice_number} lunas dan tersimpan.`);
+            openReceiptDialog(settledJson);
+        },
+        onCancelled: (cancelledJson) => {
+            showError(cancelledJson.message || 'Tagihan QRIS dibatalkan. Stok dan Buku Arus Kas tidak berubah.');
+        },
+    });
+
     // Event bindings
     catalogCards.forEach((card) => {
         card.addEventListener('click', () => addItemFromCard(card));
@@ -616,7 +635,9 @@ export function initPosWorkspace() {
 
         state.submitting = true;
         if (submitTextEl) {
-            submitTextEl.textContent = 'Menyimpan Transaksi...';
+            submitTextEl.textContent = state.paymentMethod === 'qris'
+                ? 'Membuat Tagihan QRIS...'
+                : 'Menyimpan Transaksi...';
         }
         renderCart();
 
@@ -650,15 +671,32 @@ export function initPosWorkspace() {
             }
 
             resetCart();
+
+            if (json.sale?.is_pending && qrisModal && saleUrlTemplate) {
+                const base = saleUrlTemplate.replace('__SALE__', encodeURIComponent(json.sale.id));
+                announce(`Tagihan QRIS ${json.sale.invoice_number} menunggu pembayaran.`);
+                qrisModal.open({
+                    sale: json.sale,
+                    payment: json.payment,
+                    restaurant: json.restaurant,
+                    actions: {
+                        status_url: `${base}/payment-status`,
+                        confirm_url: `${base}/confirm`,
+                        simulate_url: `${base}/simulate-paid`,
+                        switch_cash_url: `${base}/switch-cash`,
+                        cancel_url: `${base}/cancel`,
+                        regenerate_url: `${base}/regenerate-qris`,
+                    },
+                });
+                return;
+            }
+
             announce(`Transaksi ${json.sale.invoice_number} berhasil disimpan.`);
             openReceiptDialog(json);
         } catch {
             showError('Koneksi terputus saat menyimpan transaksi. Silakan coba lagi.');
         } finally {
             state.submitting = false;
-            if (submitTextEl) {
-                submitTextEl.textContent = 'Proses Pembayaran & Simpan Transaksi';
-            }
             renderCart();
         }
     });

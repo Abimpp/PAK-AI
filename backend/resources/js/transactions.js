@@ -1,3 +1,5 @@
+import { createQrisPaymentModal } from './qris-modal';
+
 const rupiahFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 0,
 });
@@ -45,6 +47,14 @@ export function initTransactionsPage() {
     const statusBadgeEl = drawer?.querySelector('[data-tx-status-badge]');
     const timeEl = drawer?.querySelector('[data-tx-time]');
     const methodEl = drawer?.querySelector('[data-tx-method]');
+    const providerEl = drawer?.querySelector('[data-tx-provider]');
+    const paymentExtraEl = drawer?.querySelector('[data-tx-payment-extra]');
+    const refEl = drawer?.querySelector('[data-tx-ref]');
+    const mdrRowEl = drawer?.querySelector('[data-tx-mdr-row]');
+    const mdrEl = drawer?.querySelector('[data-tx-mdr]');
+    const paymentAlertEl = drawer?.querySelector('[data-tx-payment-alert]');
+    const pendingActionsEl = drawer?.querySelector('[data-tx-pending-actions]');
+    const resumeQrisBtn = drawer?.querySelector('[data-tx-resume-qris]');
     const syncEl = drawer?.querySelector('[data-tx-sync]');
     const itemsListEl = drawer?.querySelector('[data-tx-items]');
     const subtotalEl = drawer?.querySelector('[data-tx-subtotal]');
@@ -57,7 +67,9 @@ export function initTransactionsPage() {
     const voidSectionEl = drawer?.querySelector('[data-tx-void-section]');
     const voidToggleBtn = drawer?.querySelector('[data-tx-void-toggle]');
     const voidFormEl = drawer?.querySelector('[data-tx-void-form]');
+    const voidWarningEl = drawer?.querySelector('[data-tx-void-warning]');
     const voidCancelBtn = drawer?.querySelector('[data-tx-void-cancel]');
+    const drawerFooterEl = drawer?.querySelector('[data-tx-drawer-footer]');
     const reprintBtn = drawer?.querySelector('[data-tx-reprint]');
     const cashflowLinkEl = drawer?.querySelector('[data-tx-cashflow-link]');
     const printableEl = document.getElementById('pos-receipt-printable');
@@ -120,21 +132,58 @@ export function initTransactionsPage() {
     const renderDrawer = (sale) => {
         currentSale = sale;
         const isPaid = sale.status === 'paid';
+        const isPending = sale.status === 'pending';
+        const payment = sale.payment || {};
 
         if (invoiceEl) invoiceEl.textContent = sale.invoice_number;
         if (statusBadgeEl) {
             statusBadgeEl.textContent = sale.status_label;
-            statusBadgeEl.className = isPaid
-                ? 'pakai-pill inline-flex items-center rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success-ink'
-                : 'pakai-pill inline-flex items-center rounded-full bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger-ink';
+            if (isPaid) {
+                statusBadgeEl.className = 'pakai-pill inline-flex items-center rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success-ink';
+            } else if (isPending) {
+                statusBadgeEl.className = 'pakai-pill inline-flex items-center rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-ink';
+            } else {
+                statusBadgeEl.className = 'pakai-pill inline-flex items-center rounded-full bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger-ink';
+            }
         }
         if (timeEl) timeEl.textContent = sale.transaction_date;
         if (methodEl) methodEl.textContent = sale.payment_method_label;
+        if (providerEl) providerEl.textContent = sale.payment_provider_label || sale.payment_method_label;
+
+        if (paymentExtraEl) {
+            const hasRef = Boolean(payment.reference);
+            const mdr = Number(payment.estimated_mdr_fee || sale.estimated_mdr_fee || 0);
+            paymentExtraEl.classList.toggle('hidden', !hasRef && mdr <= 0);
+            if (refEl) refEl.textContent = payment.reference || '—';
+            if (mdrRowEl && mdrEl) {
+                mdrRowEl.classList.toggle('hidden', mdr <= 0);
+                mdrEl.textContent = formatRupiah(mdr);
+            }
+        }
+
+        if (paymentAlertEl) {
+            const alerts = [];
+            if (payment.late_gateway_settlement) {
+                alerts.push('Pembayaran Midtrans masuk terlambat setelah transaksi ditutup/dialihkan. Periksa mutasi Midtrans untuk proses pengembalian dana manual.');
+            }
+            if (payment.internal_void_refund_note) {
+                alerts.push(payment.internal_void_refund_note);
+            }
+            if (alerts.length > 0) {
+                paymentAlertEl.textContent = alerts.join(' ');
+                paymentAlertEl.classList.remove('hidden');
+            } else {
+                paymentAlertEl.classList.add('hidden');
+            }
+        }
+
+        pendingActionsEl?.classList.toggle('hidden', !isPending);
+
         if (syncEl) {
             syncEl.textContent = sale.cash_sync_label;
             syncEl.className = isPaid
                 ? 'text-right font-semibold text-brand-ink'
-                : 'text-right font-semibold text-danger-ink';
+                : (isPending ? 'text-right font-semibold text-warning-ink' : 'text-right font-semibold text-danger-ink');
         }
 
         if (itemsListEl) {
@@ -180,9 +229,18 @@ export function initTransactionsPage() {
             voidToggleBtn?.classList.remove('hidden');
             const reasonField = voidFormEl.querySelector('input[name="reason"]');
             if (reasonField) reasonField.value = '';
+            if (voidWarningEl) {
+                voidWarningEl.textContent = sale.payment_method === 'qris'
+                    ? 'Void transaksi QRIS hanya membatalkan pembukuan internal (kas Void & stok pulih). Pengembalian dana QRIS ke pembeli dilakukan manual/tunai.'
+                    : 'Membatalkan transaksi ini akan menandai Buku Kas terkait sebagai Void dan memulihkan stok bahan baku secara otomatis.';
+            }
         }
 
-        if (cashflowLinkEl) {
+        if (drawerFooterEl) {
+            drawerFooterEl.classList.toggle('hidden', isPending);
+        }
+
+        if (cashflowLinkEl && sale.cashflow_url) {
             cashflowLinkEl.setAttribute('href', sale.cashflow_url);
         }
 
@@ -255,6 +313,35 @@ export function initTransactionsPage() {
         voidFormEl?.classList.add('hidden');
         voidToggleBtn?.classList.remove('hidden');
         voidToggleBtn?.focus();
+    });
+
+    const reloadToSale = (saleId) => {
+        const url = new URL(window.location.href);
+        if (saleId) {
+            url.searchParams.set('sale', saleId);
+        }
+        window.location.href = url.toString();
+    };
+
+    const qrisModal = createQrisPaymentModal({
+        onSettled: (json) => reloadToSale(json.sale?.id || currentSale?.id),
+        onCancelled: (json) => reloadToSale(json.sale?.id || currentSale?.id),
+        onUpdated: (json) => {
+            if (currentSale && json.sale?.id === currentSale.id) {
+                currentSale.payment = json.payment;
+                salesMap[currentSale.id] = currentSale;
+            }
+        },
+    });
+
+    resumeQrisBtn?.addEventListener('click', () => {
+        if (!currentSale || !qrisModal) return;
+        qrisModal.open({
+            sale: currentSale,
+            payment: currentSale.payment || {},
+            restaurant: currentSale.restaurant || {},
+            actions: currentSale.qris_actions || {},
+        });
     });
 
     reprintBtn?.addEventListener('click', () => {

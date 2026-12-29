@@ -132,3 +132,15 @@
 
 - [ ] **Public Landing Page** pemasaran PAK-AI.
 - [ ] Manajemen multi-staf / pemisahan akun **Kasir** bila kelak dibutuhkan pasca-kompetisi.
+
+---
+
+## Pembaruan Pasca-Fase 7 — Dual-Mode QRIS & Midtrans Payment Gateway (30 Desember 2026)
+
+- [x] Penghapusan penuh metode `Transfer` (hanya `Tunai` & `QRIS` di enum, seeder, POS, REST API v1, dan docs).
+- [x] Tetap **18 tabel domain** via penambahan kolom pengaturan QRIS terenkripsi di `restaurants` & lifecycle pembayaran asinkron di `sales`.
+- [x] `QrisPayloadService` (EMVCo TLV + ekstraksi NMID + konversi statis → dinamis Tag `54` + CRC-16/CCITT-FALSE `0x1021`).
+- [x] `PaymentGatewayInterface`, `MidtransQrisGateway` (Core API v2 + SHA-512 webhook + Simulator Sandbox Lokal fallback), `PaymentGatewayManager`, `PaymentSettingsService`.
+- [x] `PosPaymentService` & `PosCheckoutService`: charge-before-insert, *idempotent settlement* (`Pending → Paid`), switch ke Tunai, regenerate `-R{n}`, void internal QRIS, serta audit *late webhook*.
+- [x] UI Web (`uqr` SVG QR modal bersama di POS & Riwayat Transaksi, Pengaturan QRIS Warung/Midtrans, badge pending Dashboard & lonceng header).
+- [x] Sinkronisasi `docs/erd.md`, `docs/api-v1.md`, dan test suite unit/feature pembayaran.

@@ -76,6 +76,12 @@ erDiagram
         text address
         varchar phone
         decimal opening_cash_balance "saldo awal kas"
+        varchar qris_mode "local, gateway"
+        text qris_static_payload "nullable: EMVCo statis warung"
+        varchar qris_image_path "nullable: storage/qris/*"
+        varchar payment_gateway_provider "default: midtrans"
+        varchar payment_gateway_environment "sandbox, production"
+        text payment_gateway_credentials "nullable: encrypted json"
         datetime created_at
         datetime updated_at
     }
@@ -222,10 +228,19 @@ erDiagram
         decimal total
         decimal discount
         decimal grand_total
-        enum payment_method "cash, qris, transfer"
+        enum payment_method "cash, qris"
+        varchar payment_provider "nullable: cash, qris_local, midtrans"
+        varchar payment_reference UK "nullable: max 50 char Midtrans"
+        varchar gateway_transaction_id "nullable, indexed"
         decimal paid_amount
         decimal change_amount
-        enum status "paid, void"
+        enum status "pending, paid, void"
+        varchar payment_status "pending, settled, expired, cancelled, failed"
+        datetime payment_expires_at "nullable"
+        datetime paid_at "nullable"
+        datetime stock_deducted_at "nullable: guard idempoten"
+        decimal estimated_mdr_fee "info metadata 0.7%"
+        json payment_metadata "nullable: qr_string, attempt_history, late_webhook"
         text note "nullable"
         datetime transaction_date
     }
@@ -285,6 +300,8 @@ erDiagram
    - **Promo Bundling / Decoy (`type = bundling | sales_strategy`):** Batas keras maksimal **5 slot `pending`** per restoran; saat `approved`, otomatis membuat `promotions` + `promotion_details`.
    - **Alternatif Bahan Baku (`type = ingredient`):** Menyimpan hasil **Simulasi Skor 0–100** pada `recommendation_data`; saat `approved`, memperbarui `recipes` pada produk terdampak.
    - **Penyesuaian Harga Saran (`type = price_adjustment`):** Menyimpan `cost_snapshot`; jika HPP berubah sebelum disetujui, status otomatis menjadi `stale`.
-4. **Integritas Keuangan & Inventori:**
+4. **Integritas Keuangan, Inventori & Pembayaran QRIS:**
    - `sale_details.unit_cost` wajib menyimpan *snapshot* HPP efektif saat transaksi terjadi.
-   - `cash_transactions.sale_id` bersifat `nullable` dan `unique` (`null` untuk kas manual); saat `sales` di-*void*, `cash_transactions.status` ikut menjadi `void` dan stok dipulihkan.
+   - `cash_transactions.sale_id` bersifat `nullable` dan `unique` (`null` untuk kas manual); saat `sales` yang sudah `paid` di-*void*, `cash_transactions.status` ikut menjadi `void` dan stok dipulihkan (hanya bila `stock_deducted_at != null`).
+   - **Metode Pembayaran & *Idempotent Settlement*:** Sistem hanya mendukung `cash` dan `qris` (metode `transfer` dihapus penuh). Transaksi `qris` dimulai dengan status `pending` **tanpa** memotong stok atau mencatat kas. Stok & `cash_transactions` baru dicatat tepat 1× saat berpindah `pending → paid` (`DB::transaction` + `lockForUpdate()` + `stock_deducted_at`).
+   - **Void Internal QRIS & MDR:** Void pada transaksi QRIS yang sudah `paid` hanya membatalkan pembukuan internal (pengembalian dana ke pembeli manual/tunai; `payment_status` tetap `settled`). Estimasi MDR `0,7%` (Midtrans) disimpan di `estimated_mdr_fee` sebagai metadata informasional tanpa mengubah `grand_total`, HPP, atau Buku Arus Kas.
