@@ -43,15 +43,12 @@ function renderLatex(container = document) {
 }
 
 function formatInlineMarkdown(raw) {
-    const latexPattern = /(\$\$[^$]+\$\$|\$[^$\n]+\$|\\\[[^\n]*?\\\]|\\\([^\n]*?\\\))/g;
+    const latexPattern = /(\$\$[^$]+\$\$|\\\[[^\n]*?\\\]|\\\([^\n]*?\\\))/g;
     const parts = String(raw).split(latexPattern);
 
     return parts.map((part) => {
         if (/^\$\$[^$]+\$\$$/.test(part)) {
             return `<span class="katex-block block overflow-x-auto py-1" data-latex="${escapeHtml(part.slice(2, -2).trim())}"></span>`;
-        }
-        if (/^\$[^$\n]+\$$/.test(part)) {
-            return `<span class="katex-math" data-latex="${escapeHtml(part.slice(1, -1).trim())}"></span>`;
         }
         if (/^\\\[/.test(part) && /\\\]$/.test(part)) {
             return `<span class="katex-block block overflow-x-auto py-1" data-latex="${escapeHtml(part.slice(2, -2).trim())}"></span>`;

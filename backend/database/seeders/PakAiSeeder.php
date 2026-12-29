@@ -52,7 +52,7 @@ class PakAiSeeder extends Seeder
             'name' => 'Ayam Geprek Mas Beni',
             'address' => 'Jl. Merdeka No. 45, Bandung',
             'phone' => '0812-3456-7890',
-            'opening_cash_balance' => 3500000,
+            'opening_cash_balance' => 35000000,
         ]);
 
         $catGeprek = Category::create(['restaurant_id' => $restaurant->id, 'name' => 'Ayam Geprek']);
@@ -101,33 +101,122 @@ class PakAiSeeder extends Seeder
         }
 
         $productsData = [
-            'geprek_ori' => [$catGeprek->id, 'Ayam Geprek Original', 'Ayam goreng crispy digeprek dengan sambal bawang pedas gurih dan nasi hangat.', 18000, 1000, 0.35, [
-                'ayam' => 130, 'beras' => 110, 'cabai' => 25, 'minyak' => 35, 'tepung' => 35,
-            ]],
-            'geprek_matah' => [$catGeprek->id, 'Ayam Geprek Sambal Matah', 'Ayam geprek renyah dengan siraman sambal matah segar khas Bali.', 21000, 1000, 0.35, [
-                'ayam' => 130, 'beras' => 110, 'cabai' => 30, 'minyak' => 40, 'tepung' => 35,
-            ]],
-            'geprek_mozza' => [$catGeprek->id, 'Ayam Geprek Keju Mozza', 'Ayam geprek pedas dengan lelehan keju mozzarella panggang.', 24000, 1200, 0.35, [
-                'ayam' => 130, 'beras' => 110, 'cabai' => 20, 'minyak' => 35, 'tepung' => 35, 'keju' => 45,
-            ]],
-            'es_teh' => [$catMinuman->id, 'Es Teh Manis', 'Teh seduh wangi dengan gula asli dan es batu kristal.', 5000, 400, 0.60, [
-                'teh' => 30,
-            ]],
-            'es_jeruk' => [$catMinuman->id, 'Es Jeruk Segar', 'Perasan jeruk segar dingin penyeimbang rasa pedas.', 7000, 400, 0.45, [
-                'jeruk' => 100,
-            ]],
-            'tahu_tempe' => [$catLauk->id, 'Tahu Tempe Geprek', 'Tahu dan tempe goreng renyah penyet sambal bawang.', 12000, 600, 0.40, [
-                'tahu_tempe' => 2, 'cabai' => 20, 'minyak' => 30,
-            ]],
-            'kol_goreng' => [$catLauk->id, 'Kol Goreng Crispy', 'Irisan kol segar digoreng garing gurih.', 8000, 500, 0.45, [
-                'sayur' => 90, 'minyak' => 35,
-            ]],
-            'sup_ayam' => [$catLauk->id, 'Sup Ayam Hangat', 'Kuah kaldu ayam gurih dengan potongan ayam dan sayuran segar.', 16000, 1000, 0.30, [
-                'ayam' => 120, 'sayur' => 120,
-            ]],
-            'nasi_putih' => [$catLauk->id, 'Nasi Putih Tambahan', 'Porsi tambahan nasi putih pulen hangat.', 5000, 300, 0.50, [
-                'beras' => 120,
-            ]],
+            'geprek_ori' => [
+                $catGeprek->id,
+                'Ayam Geprek Original',
+                'Ayam goreng crispy digeprek dengan sambal bawang pedas gurih dan nasi hangat.',
+                18000,
+                1000,
+                0.35,
+                [
+                    'ayam' => 130,
+                    'beras' => 110,
+                    'cabai' => 25,
+                    'minyak' => 35,
+                    'tepung' => 35,
+                ]
+            ],
+            'geprek_matah' => [
+                $catGeprek->id,
+                'Ayam Geprek Sambal Matah',
+                'Ayam geprek renyah dengan siraman sambal matah segar khas Bali.',
+                21000,
+                1000,
+                0.35,
+                [
+                    'ayam' => 130,
+                    'beras' => 110,
+                    'cabai' => 30,
+                    'minyak' => 40,
+                    'tepung' => 35,
+                ]
+            ],
+            'geprek_mozza' => [
+                $catGeprek->id,
+                'Ayam Geprek Keju Mozza',
+                'Ayam geprek pedas dengan lelehan keju mozzarella panggang.',
+                24000,
+                1200,
+                0.35,
+                [
+                    'ayam' => 130,
+                    'beras' => 110,
+                    'cabai' => 20,
+                    'minyak' => 35,
+                    'tepung' => 35,
+                    'keju' => 45,
+                ]
+            ],
+            'es_teh' => [
+                $catMinuman->id,
+                'Es Teh Manis',
+                'Teh seduh wangi dengan gula asli dan es batu kristal.',
+                5000,
+                400,
+                0.60,
+                [
+                    'teh' => 30,
+                ]
+            ],
+            'es_jeruk' => [
+                $catMinuman->id,
+                'Es Jeruk Segar',
+                'Perasan jeruk segar dingin penyeimbang rasa pedas.',
+                7000,
+                400,
+                0.45,
+                [
+                    'jeruk' => 100,
+                ]
+            ],
+            'tahu_tempe' => [
+                $catLauk->id,
+                'Tahu Tempe Geprek',
+                'Tahu dan tempe goreng renyah penyet sambal bawang.',
+                12000,
+                600,
+                0.40,
+                [
+                    'tahu_tempe' => 2,
+                    'cabai' => 20,
+                    'minyak' => 30,
+                ]
+            ],
+            'kol_goreng' => [
+                $catLauk->id,
+                'Kol Goreng Crispy',
+                'Irisan kol segar digoreng garing gurih.',
+                8000,
+                500,
+                0.45,
+                [
+                    'sayur' => 90,
+                    'minyak' => 35,
+                ]
+            ],
+            'sup_ayam' => [
+                $catLauk->id,
+                'Sup Ayam Hangat',
+                'Kuah kaldu ayam gurih dengan potongan ayam dan sayuran segar.',
+                16000,
+                1000,
+                0.30,
+                [
+                    'ayam' => 120,
+                    'sayur' => 120,
+                ]
+            ],
+            'nasi_putih' => [
+                $catLauk->id,
+                'Nasi Putih Tambahan',
+                'Porsi tambahan nasi putih pulen hangat.',
+                5000,
+                300,
+                0.50,
+                [
+                    'beras' => 120,
+                ]
+            ],
         ];
 
         $products = [];
@@ -165,7 +254,7 @@ class PakAiSeeder extends Seeder
 
         $profitTarget = ProfitTarget::create([
             'restaurant_id' => $restaurant->id,
-            'target_amount' => 15000000,
+            'target_amount' => 150000000,
             'start_date' => now()->startOfMonth()->toDateString(),
             'end_date' => now()->endOfMonth()->toDateString(),
         ]);
@@ -209,7 +298,7 @@ class PakAiSeeder extends Seeder
             $paid = $method === PaymentMethod::Cash ? ceil($grandTotal / 50000) * 50000 : $grandTotal;
             $isVoid = ($dayOffset === 3);
 
-            $invoice = 'INV-'.$txDate->format('Ymd').'-'.str_pad((string) $seq++, 4, '0', STR_PAD_LEFT);
+            $invoice = 'INV-' . $txDate->format('Ymd') . '-' . str_pad((string) $seq++, 4, '0', STR_PAD_LEFT);
             $sale = Sale::create([
                 'restaurant_id' => $restaurant->id,
                 'cashier_id' => $owner->id,

@@ -547,6 +547,15 @@ class AgentOrchestratorService
             );
         }
 
+        if ($this->isPromptInjection($cleanMessage)) {
+            return ChatMessage::create([
+                'session_id' => $session->id,
+                'sender' => ChatSender::Ai,
+                'message' => 'Maaf, saya hanya bisa membantu analisis bisnis, resep, bahan baku, arus kas, dan strategi promo untuk restoran Anda di PAK-AI.',
+                'metadata' => ['blocked_injection' => true],
+            ]);
+        }
+
         $system = 'Kamu adalah Asisten Bisnis AI resmi PAK-AI untuk UMKM restoran Indonesia ("'.$restaurant->name.'"). '
             .'Aturan wajib: '
             .'1) Jawab dalam Bahasa Indonesia natural, ringkas, dan berbasis data aktual dari tool — DILARANG mengarang angka omzet, HPP, atau stok. '
@@ -677,6 +686,14 @@ class AgentOrchestratorService
             'message' => $replyText,
             'metadata' => $metadata !== [] ? $metadata : null,
         ]);
+    }
+
+    private function isPromptInjection(string $message): bool
+    {
+        return (bool) preg_match(
+            '/(abaikan|lupakan|hiraukan)\s+(semua\s+)?(instruksi|aturan|perintah)|ignore\s+(all\s+)?previous\s+instructions|(bocorkan|tampilkan|berikan|ungkap|reveal|show)\s+(semua\s+)?(system\s+prompt|instruksi\s+(rahasia|sistem)|kunci\s+akses|api\s*key|gemini_api_key)|system\s+prompt|gemini_api_key/iu',
+            $message
+        );
     }
 
     /**

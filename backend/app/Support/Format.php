@@ -128,60 +128,32 @@ class Format
         };
 
         $inline = static function (string $raw): string {
-            $pattern = '~(\\$\\$[^\\n\\$]+\\$\\$|\\$[^\\n\\$]+\\$|\\\\\\\\\\[[^\\n]*?\\\\\\\\\\]|\\\\\\\\\\\\([^\\n]*?\\\\\\\\\\\\))~u';
+            $pattern = '~(\$\$[^\n\$]+\$\$|\\\\\[[^\n]*?\\\\\]|\\\\\([^\n]*?\\\\\))~u';
             $parts = preg_split($pattern, $raw, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$raw];
 
             return collect($parts)->map(function (string $part): string {
-                if (preg_match('/^\\$\\$[^\\n\\$]+\\$\\$$/', $part)) {
+                if (preg_match('/^\$\$[^\n\$]+\$\$$/u', $part)) {
                     $latex = trim(substr($part, 2, -2));
 
                     return '<span class="katex-block block overflow-x-auto py-1" data-latex="'.e($latex).'"></span>';
                 }
-                if (preg_match('/^\\$[^\\n\\$]+\\$$/', $part)) {
-                    $latex = trim(substr($part, 1, -1));
-
-                    return '<span class="katex-math" data-latex="'.e($latex).'"></span>';
-                }
-                if (str_starts_with($part, '\\\\[') && str_ends_with($part, '\\\\]')) {
+                if (str_starts_with($part, '\\[') && str_ends_with($part, '\\]')) {
                     $latex = trim(substr($part, 2, -2));
 
                     return '<span class="katex-block block overflow-x-auto py-1" data-latex="'.e($latex).'"></span>';
                 }
-                if (str_starts_with($part, '\\\\(') && str_ends_with($part, '\\\\)')) {
+                if (str_starts_with($part, '\\(') && str_ends_with($part, '\\)')) {
                     $latex = trim(substr($part, 2, -2));
 
                     return '<span class="katex-math" data-latex="'.e($latex).'"></span>';
                 }
 
-                $formatted = '';
-                $cursor = 0;
+                $safe = e($part);
+                $safe = preg_replace('/`([^`]+)`/', '<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-ai-ink">$1</code>', $safe) ?? $safe;
+                $safe = preg_replace('/\*\*(.+?)\*\*/', '<strong class="font-semibold text-ink">$1</strong>', $safe) ?? $safe;
+                $safe = preg_replace('/(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)/', '<em class="italic text-ink-muted">$1</em>', $safe) ?? $safe;
 
-                while (str_contains(substr($part, $cursor), '\\(')) {
-                    $start = strpos($part, '\\(', $cursor);
-                    $end = $start === false ? false : strpos($part, '\\)', $start + 2);
-                    if ($start === false || $end === false) {
-                        break;
-                    }
-
-                    $prefix = substr($part, $cursor, $start - $cursor);
-                    $prefix = e($prefix);
-                    $prefix = preg_replace('/`([^`]+)`/', '<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-ai-ink">$1</code>', $prefix) ?? $prefix;
-                    $prefix = preg_replace('/\\*\\*(.+?)\\*\\*/', '<strong class="font-semibold text-ink">$1</strong>', $prefix) ?? $prefix;
-                    $prefix = preg_replace('/(?<!\\*)\\*(?!\\s)(.+?)(?<!\\s)\\*(?!\\*)/', '<em class="italic text-ink-muted">$1</em>', $prefix) ?? $prefix;
-                    $formatted .= $prefix;
-
-                    $latex = trim(substr($part, $start + 2, $end - $start - 2));
-                    $formatted .= '<span class="katex-math" data-latex="'.e($latex).'"></span>';
-                    $cursor = $end + 2;
-                }
-
-                $suffix = substr($part, $cursor);
-                $suffix = e($suffix);
-                $suffix = preg_replace('/`([^`]+)`/', '<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-ai-ink">$1</code>', $suffix) ?? $suffix;
-                $suffix = preg_replace('/\\*\\*(.+?)\\*\\*/', '<strong class="font-semibold text-ink">$1</strong>', $suffix) ?? $suffix;
-                $suffix = preg_replace('/(?<!\\*)\\*(?!\\s)(.+?)(?<!\\s)\\*(?!\\*)/', '<em class="italic text-ink-muted">$1</em>', $suffix) ?? $suffix;
-
-                return $formatted.$suffix;
+                return $safe;
             })->implode('');
         };
 
@@ -219,16 +191,17 @@ class Format
                 continue;
             }
 
-            if (preg_match('/^\\$\\$([^\\n]*?)\\$\\$$/', $trimmed, $math)) {
+            if (preg_match('/^\$\$([^\n]*?)\$\$$/u', $trimmed, $math)) {
                 $closeList();
                 $html[] = '<span class="katex-block block overflow-x-auto py-1" data-latex="'.e(trim($math[1])).'"></span>';
 
                 continue;
             }
 
-            if (preg_match('/^\\\\\\[((.|\\n)*?)\\\\\\]$/', $trimmed, $math)) {
+            if (str_starts_with($trimmed, '\\[') && str_ends_with($trimmed, '\\]')) {
                 $closeList();
-                $html[] = '<span class="katex-block block overflow-x-auto py-1" data-latex="'.e(trim($math[1])).'"></span>';
+                $latex = trim(substr($trimmed, 2, -2));
+                $html[] = '<span class="katex-block block overflow-x-auto py-1" data-latex="'.e($latex).'"></span>';
 
                 continue;
             }

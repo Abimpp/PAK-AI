@@ -279,7 +279,15 @@ class AgentToolRegistry
             ->whereBetween('transaction_date', [$start, $end])
             ->get();
 
-        $summary = CashflowService::summarize($txs, (float) $restaurant->opening_cash_balance);
+        $priorTxs = CashTransaction::forRestaurant($restaurant)
+            ->where('status', CashTransactionStatus::Posted)
+            ->where('transaction_date', '<', $start)
+            ->get(['type', 'amount']);
+        $priorIn = (float) $priorTxs->where('type', CashTransactionType::In)->sum('amount');
+        $priorOut = (float) $priorTxs->where('type', CashTransactionType::Out)->sum('amount');
+        $periodOpeningBalance = round((float) $restaurant->opening_cash_balance + $priorIn - $priorOut, 2);
+
+        $summary = CashflowService::summarize($txs, $periodOpeningBalance);
 
         $expenseByCategory = [];
         foreach ($txs->where('type', CashTransactionType::Out) as $tx) {
@@ -371,24 +379,31 @@ class AgentToolRegistry
 
         $cutoff = now('Asia/Jakarta')->subMonths(3)->startOfDay();
         $ingredients = Ingredient::forRestaurant($restaurant)
-            ->with(['priceHistories' => fn ($q) => $q->where('recorded_at', '>=', $cutoff)->limit(12)])
+            ->with(['priceHistories' => fn ($q) => $q->where('recorded_at', '>=', $cutoff)->orderBy('recorded_at')])
             ->orderByDesc('waste_rate')
             ->get()
-            ->map(fn (Ingredient $i): array => [
-                'id' => $i->id,
-                'name' => $i->name,
-                'brand' => $i->brand,
-                'unit' => $i->unit,
-                'stock' => (float) $i->stock,
-                'minimum_stock' => (float) $i->minimum_stock,
-                'current_price_per_unit' => (float) $i->current_price,
-                'waste_rate_percent' => round((float) $i->waste_rate * 100, 1),
-                'quality_score' => (float) $i->quality_score,
-                'recent_prices' => $i->priceHistories->sortBy('recorded_at')->map(fn ($h): array => [
-                    'date' => $h->recorded_at->toDateString(),
-                    'price' => (float) $h->price,
-                ])->values()->all(),
-            ])
+            ->map(function (Ingredient $i): array {
+                $recentHistories = $i->priceHistories->sortBy('recorded_at')->values();
+                if ($recentHistories->count() > 12) {
+                    $recentHistories = $recentHistories->slice(-12)->values();
+                }
+
+                return [
+                    'id' => $i->id,
+                    'name' => $i->name,
+                    'brand' => $i->brand,
+                    'unit' => $i->unit,
+                    'stock' => (float) $i->stock,
+                    'minimum_stock' => (float) $i->minimum_stock,
+                    'current_price_per_unit' => (float) $i->current_price,
+                    'waste_rate_percent' => round((float) $i->waste_rate * 100, 1),
+                    'quality_score' => (float) $i->quality_score,
+                    'recent_prices' => $recentHistories->map(fn ($h): array => [
+                        'date' => $h->recorded_at->toDateString(),
+                        'price' => (float) $h->price,
+                    ])->values()->all(),
+                ];
+            })
             ->values()
             ->all();
 
@@ -566,12 +581,20 @@ class AgentToolRegistry
             ];
         }
 
-        $productNames = array_filter(array_map('strval', (array) ($args['product_names'] ?? [])));
+        $productNames = array_values(array_filter(
+            array_map(fn (mixed $name): string => trim((string) $name), (array) ($args['product_names'] ?? [])),
+            fn (string $name): bool => $name !== ''
+        ));
+
+        if ($productNames === []) {
+            return ['error' => 'Daftar product_names wajib diisi minimal 1 produk aktif.'];
+        }
+
         $matched = Product::forRestaurant($restaurant)
             ->where('is_active', true)
             ->where(function ($query) use ($productNames): void {
                 foreach ($productNames as $name) {
-                    $query->orWhere('name', 'like', '%'.trim($name).'%');
+                    $query->orWhere('name', 'like', '%'.$name.'%');
                 }
             })
             ->with('recipes.ingredient')
@@ -595,8 +618,26 @@ class AgentToolRegistry
             ];
         }
 
-        $promoPrice = round((float) ($args['promo_price'] ?? ($normalPrice * 0.88)), 2);
-        $estimatedMargin = $promoPrice > 0 ? round(($promoPrice - $totalHpp) / $promoPrice, 4) : 0.0;
+        $rawPromoPrice = $args['promo_price'] ?? ($normalPrice * 0.88);
+        $promoPrice = round((float) $rawPromoPrice, 2);
+        if ($promoPrice <= 0) {
+            return ['error' => 'promo_price wajib lebih dari Rp 0.'];
+        }
+
+        $estimatedMargin = round(($promoPrice - $totalHpp) / $promoPrice, 4);
+        $minMargin = max(0.0, min(0.90, (float) ($args['min_margin'] ?? 0.30)));
+        if ($estimatedMargin < $minMargin) {
+            $minSafePrice = HppCalculatorService::suggestedPrice($totalHpp, $minMargin, 500);
+
+            return [
+                'status' => 'margin_too_low',
+                'estimated_margin' => $estimatedMargin,
+                'min_margin' => $minMargin,
+                'total_hpp' => round($totalHpp, 2),
+                'min_safe_price' => $minSafePrice,
+                'message' => 'Harga bundling ditolak karena margin terlalu tipis. Gunakan minimal Rp '.number_format((int) $minSafePrice, 0, ',', '.').'.',
+            ];
+        }
 
         $rec = AiRecommendation::create([
             'restaurant_id' => $restaurant->id,

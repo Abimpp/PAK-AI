@@ -46,7 +46,7 @@ class GeminiClientService
 
         foreach ($models as $model) {
             $startedAt = microtime(true);
-            $payload = $this->buildPayload($contents, $systemInstruction, $toolDeclarations, $maxOutputTokens, $thinkingLevel);
+            $payload = $this->buildPayload($model, $contents, $systemInstruction, $toolDeclarations, $maxOutputTokens, $thinkingLevel);
 
             try {
                 $response = $this->postModel($model, $apiKey, $payload, $timeout);
@@ -111,18 +111,20 @@ class GeminiClientService
      * @return array<string, mixed>
      */
     private function buildPayload(
+        string $model,
         array $contents,
         string $systemInstruction,
         array $toolDeclarations,
         int $maxOutputTokens,
         ?string $thinkingLevel
     ): array {
+        $isLegacyModel = (bool) preg_match('/gemini-(1\.|2\.)/i', $model);
         $generationConfig = [
-            'temperature' => 0.4,
+            'temperature' => $isLegacyModel ? 0.4 : 1.0,
             'maxOutputTokens' => $maxOutputTokens,
         ];
 
-        if ($thinkingLevel !== null) {
+        if ($thinkingLevel !== null && preg_match('/gemini-3\./i', $model)) {
             $generationConfig['thinkingConfig'] = ['thinkingLevel' => strtoupper($thinkingLevel)];
         }
 
