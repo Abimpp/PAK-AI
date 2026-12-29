@@ -189,23 +189,16 @@ Keterangan Jalur: Tool Loop = lolos regex streamChat() masuk ke executeLoop() de
 
 |**No**|**Pertanyaan**|**Jalur Saat Ini**|**Status**|**Catatan Audit**|
 |---|---|---|---|---|
-|71|Bahan baku mana yang stoknya sudah menipis atau di bawah<br>batas minimum hari ini?|Tool Loop|**BELUM**|Skema cj_ingredients belum punya kolom stock dan min_stock! (Baru ada di<br>target docs/erd.md.)|
-|72|Saya punya sisa 2 kg ayam fillet dan bayam yang besok layu, olah<br>jadi menu spesial apa?|Tool Loop|SEBAGIAN|Bagus secara ide resep, tapi AI tidak membaca expiry / sisa stok fisik.|
-|73|Buat perkiraan belanja bahan akhir pekan jika penjualan naik 30%<br>dibanding hari biasa.|Tool Loop|**BELUM**|AI tidak tahu volume penjualan harian normal dari cj_sales maupun stok tersisa<br>saat ini.|
-|74|Bagaimana cara melakukan stock opname mingguan dan<br>menangani selisih stok di dapur?|SSE (No Tool)|SEBAGIAN|Dijawab panduan umum; belum ada fitur/tabel stock_movements (audit stok) di<br>DB.|
-|75|Berapa estimasi kerugian food waste saya bulan ini dari bahan<br>terbuang?|Tool Loop|**BELUM**|Belum ada pencatatan waste log / incoming waste.|
-|76|Bagaimana cara menerapkan sistem FIFO di kulkas dan chiller<br>warung kecil?|SSE (No Tool)|SEBAGIAN|Dijawab panduan umum saja.|
-|77|Bagaimana cara memilih dan menilai supplier bahan baku (harga,<br>tempo, konsistensi)?|Tool Loop|SEBAGIAN|Dijawab panduan umum; belum ada tabel suppliers.|
-|78|Supplier mana yang paling murah untuk beli ayam potong dan<br>minyak goreng saat ini?|Tool Loop|**BELUM**|Tidak ada data supplier di DB, dan pencarian internet HybridAnalyzer tidak selalu<br>akurat untuk harga pasar lokal/kota tertentu.|
-
-
-
-6 
-
-|**No**|**Pertanyaan**|**Jalur Saat Ini**|**Status**|**Catatan Audit**|
-|---|---|---|---|---|
-|79|Produk apa yang potensial dijual saat Ramadan dan bagaimana<br>mencegah stok takjil mubazir?|SSE (No Tool)|SEBAGIAN|Dijawab panduan umum; tidak ada data musiman historis toko.|
-|80|Bagaimana mengatur arus kas dan stok saat musim sepi pasca-<br>Lebaran?|SSE (No Tool)|**BELUM**|Tidak ada akses ke data kas toko maupun cadangan kas darurat aktual.|
+|71|Bahan baku mana yang stoknya sudah menipis atau di bawah<br>batas minimum hari ini?|Tool Loop|**SIAP**|Tabel `ingredients` sudah memiliki `stock` & `minimum_stock`; tool `query_inventory_and_waste_summary` & `detect_ingredient_anomalies` menampilkan bahan kritis beserta `deficit_qty`.|
+|72|Saya punya sisa 2 kg ayam fillet dan bayam yang besok layu, olah<br>jadi menu spesial apa?|Tool Loop|**SIAP**|Memadukan `query_inventory_and_waste_summary` / `list_products_with_hpp` dengan ide olahan menu spesial cepat laku agar bahan terselamatkan.|
+|73|Buat perkiraan belanja bahan akhir pekan jika penjualan naik 30%<br>dibanding hari biasa.|Tool Loop|**SIAP**|Tool `forecast_ingredient_purchase` menghitung rata-rata pemakaian bahan harian dari POS aktual, proyeksi +30% selama N hari, selisih stok saat ini, dan estimasi biaya belanja.|
+|74|Bagaimana cara melakukan stock opname mingguan dan<br>menangani selisih stok di dapur?|Tool Loop|**SIAP**|SOP opname mingguan & penanganan selisih dipadukan dengan data stok aktual dari `query_inventory_and_waste_summary` (fitur penyesuaian stok fisik tersedia di `InventoryService::adjustPhysicalStock`).|
+|75|Berapa estimasi kerugian food waste saya bulan ini dari bahan<br>terbuang?|Tool Loop|**SIAP**|Tool `query_inventory_and_waste_summary` menghitung estimasi teoritis kerugian susut/waste dari `waste_rate` × pemakaian resep POS aktual, disertai catatan jujur bahwa modul *waste log* fisik harian belum tersedia.|
+|76|Bagaimana cara menerapkan sistem FIFO di kulkas dan chiller<br>warung kecil?|Tool Loop|**SIAP**|Panduan SOP FIFO kulkas/chiller yang disesuaikan dengan daftar bahan ber-`waste_rate` dan stok aktual toko.|
+|77|Bagaimana cara memilih dan menilai supplier bahan baku (harga,<br>tempo, konsistensi)?|Tool Loop|**SIAP**|Kriteria pemilihan supplier dipadukan dengan patokan harga beli terakhir toko dari `ingredient_price_benchmarks` (`query_inventory_and_waste_summary`).|
+|78|Supplier mana yang paling murah untuk beli ayam potong dan<br>minyak goreng saat ini?|Tool Loop|**SIAP**|Menampilkan patokan harga beli terakhir dari `purchase_details` / `ingredients.current_price` dan secara transparan menjelaskan bahwa direktori/harga supplier eksternal belum ada di DB (tanpa mengarang nama supplier).|
+|79|Produk apa yang potensial dijual saat Ramadan dan bagaimana<br>mencegah stok takjil mubazir?|Tool Loop|**SIAP**|Memadukan menu terlaris & bermargin kuat (`query_sales_performance`) dengan kontrol stok & `waste_rate` (`query_inventory_and_waste_summary`).|
+|80|Bagaimana mengatur arus kas dan stok saat musim sepi pasca-<br>Lebaran?|Tool Loop|**SIAP**|Memadukan saldo kas & simulasi omzet turun 20% (`query_cashflow_and_target`) dengan daftar stok bahan (`query_inventory_and_waste_summary`) untuk strategi efisiensi kas & stok ramping.|
 
 
 

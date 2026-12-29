@@ -15,6 +15,7 @@ use App\Models\Ingredient;
 use App\Models\Product;
 use App\Models\ProfitTarget;
 use App\Models\Promotion;
+use App\Models\PurchaseDetail;
 use App\Models\Restaurant;
 use App\Models\Sale;
 use App\Models\SaleDetail;
@@ -37,7 +38,7 @@ class AgentToolRegistry
     ) {}
 
     /**
-     * 13 Function Declarations resmi untuk Gemini Function Calling (Read-Only + Safe Propose).
+     * 15 Function Declarations resmi untuk Gemini Function Calling (Read-Only + Safe Propose).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -236,6 +237,44 @@ class AgentToolRegistry
                     ],
                 ],
             ],
+            [
+                'name' => 'forecast_ingredient_purchase',
+                'description' => 'Hitung perkiraan kebutuhan belanja bahan baku dan estimasi biayanya untuk beberapa hari ke depan berdasarkan rata-rata penjualan POS aktual, persentase kenaikan penjualan (misal +30% akhir pekan), resep BOM, dan stok bahan saat ini.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'growth_percent' => [
+                            'type' => 'NUMBER',
+                            'description' => 'Persentase kenaikan penjualan dibanding rata-rata harian biasa (default 30).',
+                        ],
+                        'days' => [
+                            'type' => 'INTEGER',
+                            'description' => 'Jumlah hari proyeksi belanja (default 2 untuk akhir pekan).',
+                        ],
+                        'lookback_days' => [
+                            'type' => 'INTEGER',
+                            'description' => 'Jumlah hari histori POS untuk menghitung rata-rata harian (default 30).',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'name' => 'query_inventory_and_waste_summary',
+                'description' => 'Ambil ringkasan stok menipis, estimasi teoritis kerugian food waste dari waste_rate dan pemakaian POS, patokan harga beli bahan terakhir dari purchase_details, serta status ketersediaan data supplier.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'period' => [
+                            'type' => 'STRING',
+                            'description' => 'Periode estimasi waste: today, 7d, week, month, last_month, atau 30d (default month).',
+                        ],
+                        'ingredient_filter' => [
+                            'type' => 'STRING',
+                            'description' => 'Filter opsional nama bahan tertentu (misal ayam atau minyak).',
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -265,6 +304,12 @@ class AgentToolRegistry
             'query_promotions_and_effectiveness' => $this->queryPromotionsAndEffectiveness($restaurant, (string) ($args['period'] ?? 'month')),
             'simulate_bundle_margin' => $this->simulateBundleMargin($restaurant, $args),
             'generate_decoy_pricing' => $this->generateDecoyPricing($restaurant, $args),
+            'forecast_ingredient_purchase' => $this->forecastIngredientPurchase($restaurant, $args),
+            'query_inventory_and_waste_summary' => $this->queryInventoryAndWasteSummary(
+                $restaurant,
+                (string) ($args['period'] ?? 'month'),
+                isset($args['ingredient_filter']) ? (string) $args['ingredient_filter'] : null,
+            ),
             default => ['error' => "Tool '{$toolName}' tidak tersedia."],
         };
     }
@@ -1285,6 +1330,239 @@ class AgentToolRegistry
             'decoy_strategy' => $decoy,
             'can_propose_to_queue' => true,
             'note' => 'Owner dapat menyetujui paket Target Utama AI untuk dimasukkan ke antrean persetujuan promo (maksimal 5 slot pending) melalui propose_bundling_promo.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function forecastIngredientPurchase(Restaurant $restaurant, array $args): array
+    {
+        $growthPercent = max(-90.0, min(500.0, (float) ($args['growth_percent'] ?? 30.0)));
+        $days = max(1, min(30, (int) ($args['days'] ?? 2)));
+        $lookbackDays = max(1, min(90, (int) ($args['lookback_days'] ?? 30)));
+
+        $now = Carbon::now('Asia/Jakarta');
+        $lookbackStart = $now->copy()->subDays($lookbackDays - 1)->startOfDay();
+
+        $sales = Sale::forRestaurant($restaurant)
+            ->where('status', SaleStatus::Paid)
+            ->where('transaction_date', '>=', $lookbackStart)
+            ->with('details.product.recipes.ingredient')
+            ->get();
+
+        if ($sales->isEmpty()) {
+            return [
+                'has_sales_history' => false,
+                'growth_percent' => $growthPercent,
+                'days' => $days,
+                'lookback_days' => $lookbackDays,
+                'items' => [],
+                'total_estimated_purchase_cost_rp' => 0.0,
+                'note' => 'Belum ada transaksi penjualan paid pada periode histori sehingga kebutuhan belanja bahan berbasis penjualan belum dapat diproyeksikan.',
+            ];
+        }
+
+        $observedSalesDays = max(1, $sales->map(
+            fn (Sale $sale): string => $sale->transaction_date->copy()->timezone('Asia/Jakarta')->toDateString()
+        )->unique()->count());
+
+        $totalUsageByIngredient = [];
+        $ingredientModels = [];
+
+        foreach ($sales as $sale) {
+            foreach ($sale->details as $detail) {
+                $product = $detail->product;
+                if (! $product) {
+                    continue;
+                }
+
+                $portionsPerBatch = max(1, (int) $product->batch_portions);
+                $factor = $detail->quantity / $portionsPerBatch;
+
+                foreach ($product->recipes as $recipe) {
+                    $ingredient = $recipe->ingredient;
+                    if (! $ingredient) {
+                        continue;
+                    }
+
+                    $qty = (float) $recipe->quantity * $factor;
+                    if ($qty <= 0) {
+                        continue;
+                    }
+
+                    $ingredientModels[$ingredient->id] = $ingredient;
+                    $totalUsageByIngredient[$ingredient->id] = ($totalUsageByIngredient[$ingredient->id] ?? 0.0) + $qty;
+                }
+            }
+        }
+
+        $multiplier = ($days / $observedSalesDays) * (1 + ($growthPercent / 100));
+        $items = [];
+        $totalCost = 0.0;
+
+        foreach ($totalUsageByIngredient as $ingredientId => $observedQty) {
+            $ingredient = $ingredientModels[$ingredientId];
+            $dailyAvg = $observedQty / $observedSalesDays;
+            $estimatedNeeded = round($observedQty * $multiplier, 2);
+            $currentStock = round((float) $ingredient->stock, 2);
+            $shortfallQty = round(max(0.0, $estimatedNeeded - $currentStock), 2);
+            $unitPrice = (float) $ingredient->current_price;
+            $estimatedCost = round($shortfallQty * $unitPrice, 2);
+            $totalCost += $estimatedCost;
+
+            $items[] = [
+                'ingredient_id' => $ingredient->id,
+                'name' => $ingredient->name,
+                'unit' => $ingredient->unit,
+                'daily_avg_usage' => round($dailyAvg, 2),
+                'estimated_needed_qty' => $estimatedNeeded,
+                'current_stock' => $currentStock,
+                'shortfall_to_buy_qty' => $shortfallQty,
+                'current_price_per_unit' => round($unitPrice, 4),
+                'estimated_purchase_cost_rp' => $estimatedCost,
+                'is_below_minimum' => $ingredient->isLowStock(),
+            ];
+        }
+
+        usort($items, fn (array $a, array $b): int => [$b['estimated_purchase_cost_rp'], $b['estimated_needed_qty']] <=> [$a['estimated_purchase_cost_rp'], $a['estimated_needed_qty']]);
+
+        return [
+            'has_sales_history' => true,
+            'growth_percent' => $growthPercent,
+            'days' => $days,
+            'lookback_days' => $lookbackDays,
+            'observed_sales_days' => $observedSalesDays,
+            'paid_transactions' => $sales->count(),
+            'total_estimated_purchase_cost_rp' => round($totalCost, 2),
+            'items' => array_slice($items, 0, 20),
+            'assumptions' => [
+                'basis' => 'Rata-rata pemakaian bahan per hari aktif transaksi paid di POS dikalikan jumlah hari proyeksi dan persentase kenaikan penjualan, lalu dikurangi stok fisik tercatat saat ini.',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function queryInventoryAndWasteSummary(Restaurant $restaurant, string $period, ?string $ingredientFilter = null): array
+    {
+        [$start, $end] = $this->resolvePeriodRange($period);
+        $alerts = $this->inventoryService->getAlerts($restaurant);
+        $filterNeedle = $ingredientFilter !== null ? mb_strtolower(trim($ingredientFilter)) : '';
+
+        $lowStock = array_map(function (array $item): array {
+            $item['deficit_qty'] = round(max(0.0, (float) $item['minimum_stock'] - (float) $item['stock']), 2);
+
+            return $item;
+        }, $alerts['low_stock']);
+
+        $sales = Sale::forRestaurant($restaurant)
+            ->where('status', SaleStatus::Paid)
+            ->whereBetween('transaction_date', [$start, $end])
+            ->with('details.product.recipes.ingredient')
+            ->get();
+
+        $wasteByIngredient = [];
+        $totalWasteCost = 0.0;
+
+        foreach ($sales as $sale) {
+            foreach ($sale->details as $detail) {
+                $product = $detail->product;
+                if (! $product) {
+                    continue;
+                }
+
+                $portionsPerBatch = max(1, (int) $product->batch_portions);
+                $factor = $detail->quantity / $portionsPerBatch;
+
+                foreach ($product->recipes as $recipe) {
+                    $ingredient = $recipe->ingredient;
+                    if (! $ingredient) {
+                        continue;
+                    }
+
+                    $usedQty = (float) $recipe->quantity * $factor;
+                    $wasteRate = max(0.0, min(0.95, (float) $ingredient->waste_rate));
+                    if ($usedQty <= 0 || $wasteRate <= 0) {
+                        continue;
+                    }
+
+                    $wasteQty = $usedQty * $wasteRate;
+                    $wasteCost = $wasteQty * (float) $ingredient->current_price;
+
+                    if (! isset($wasteByIngredient[$ingredient->id])) {
+                        $wasteByIngredient[$ingredient->id] = [
+                            'ingredient_id' => $ingredient->id,
+                            'name' => $ingredient->name,
+                            'unit' => $ingredient->unit,
+                            'waste_rate_percent' => round($wasteRate * 100, 2),
+                            'estimated_used_qty' => 0.0,
+                            'estimated_waste_qty' => 0.0,
+                            'estimated_waste_cost_rp' => 0.0,
+                        ];
+                    }
+
+                    $wasteByIngredient[$ingredient->id]['estimated_used_qty'] = round($wasteByIngredient[$ingredient->id]['estimated_used_qty'] + $usedQty, 2);
+                    $wasteByIngredient[$ingredient->id]['estimated_waste_qty'] = round($wasteByIngredient[$ingredient->id]['estimated_waste_qty'] + $wasteQty, 2);
+                    $wasteByIngredient[$ingredient->id]['estimated_waste_cost_rp'] = round($wasteByIngredient[$ingredient->id]['estimated_waste_cost_rp'] + $wasteCost, 2);
+                    $totalWasteCost += $wasteCost;
+                }
+            }
+        }
+
+        $wasteRows = array_values($wasteByIngredient);
+        usort($wasteRows, fn (array $a, array $b): int => $b['estimated_waste_cost_rp'] <=> $a['estimated_waste_cost_rp']);
+
+        $ingredientsQuery = Ingredient::forRestaurant($restaurant)->orderBy('name');
+        if ($filterNeedle !== '') {
+            $ingredientsQuery->whereRaw('LOWER(name) like ?', ['%'.$filterNeedle.'%']);
+        }
+        $ingredients = $ingredientsQuery->get();
+
+        $latestPurchases = PurchaseDetail::query()
+            ->select('purchase_details.*', 'cash_transactions.transaction_date', 'cash_transactions.description')
+            ->join('cash_transactions', 'cash_transactions.id', '=', 'purchase_details.cash_transaction_id')
+            ->where('cash_transactions.restaurant_id', $restaurant->id)
+            ->whereIn('purchase_details.ingredient_id', $ingredients->pluck('id'))
+            ->orderByDesc('cash_transactions.transaction_date')
+            ->get()
+            ->groupBy('ingredient_id');
+
+        $benchmarks = $ingredients->map(function (Ingredient $ing) use ($latestPurchases): array {
+            $latest = $latestPurchases->get($ing->id)?->first();
+
+            return [
+                'ingredient_id' => $ing->id,
+                'name' => $ing->name,
+                'unit' => $ing->unit,
+                'current_stock' => round((float) $ing->stock, 2),
+                'minimum_stock' => round((float) $ing->minimum_stock, 2),
+                'current_price_per_unit' => round((float) $ing->current_price, 4),
+                'waste_rate_percent' => round((float) $ing->waste_rate * 100, 2),
+                'last_purchase_unit_price' => $latest ? round((float) $latest->unit_price, 4) : null,
+                'last_purchase_date' => $latest?->transaction_date ? Carbon::parse($latest->transaction_date, 'Asia/Jakarta')->toDateString() : null,
+            ];
+        })->values()->all();
+
+        return [
+            'period' => $period,
+            'start_date' => $start->toDateString(),
+            'end_date' => $end->toDateString(),
+            'low_stock_count' => count($lowStock),
+            'low_stock' => $lowStock,
+            'theoretical_waste_estimate' => [
+                'is_theoretical_only' => true,
+                'total_estimated_waste_cost_rp' => round($totalWasteCost, 2),
+                'by_ingredient' => array_slice($wasteRows, 0, 10),
+                'limitation_note' => 'Nilai ini adalah estimasi teoritis berdasarkan waste_rate bahan baku dikalikan pemakaian resep dari transaksi POS periode ini, bukan catatan waste log fisik harian (bahan busuk/terbuang) karena modul waste log belum tersedia.',
+            ],
+            'ingredient_price_benchmarks' => array_slice($benchmarks, 0, 15),
+            'supplier_directory_status' => [
+                'has_supplier_directory' => false,
+                'note' => 'Database toko belum menyimpan tabel daftar/kontak supplier maupun harga pasar supplier eksternal secara real-time; gunakan patokan harga beli terakhir di atas sebagai pembanding saat survei supplier lokal.',
+            ],
         ];
     }
 }

@@ -563,7 +563,12 @@ class AgentOrchestratorService
             .'panggil simulate_bundle_margin untuk menguji margin aman (>=30%) atas paket diskon tertentu, dampak program loyalitas (misal beli 5 gratis 1 = discount_percent 16.67), atau strategi bundling saat bahan baku naik (gabungkan dengan detect_ingredient_anomalies); '
             .'panggil query_promotions_and_effectiveness (dengan period month atau last_month) untuk melihat promo aktif, sisa kuota 5 antrean pending, dan efektivitas diskon/promo aktual dari histori POS (jika has_discount_or_promo_data bernilai false, jelaskan keterbatasan data secara jujur); '
             .'panggil propose_bundling_promo hanya bila Owner meminta menyimpan usulan bundling ke antrean persetujuan (status pending, tidak pernah langsung aktif); '
-            .'dan untuk ide promo jam sepi atau strategi repeat order tanpa perang diskon, padukan data jam sepi/best seller dari query_sales_performance dengan langkah praktis berpoin yang ringkas.';
+            .'dan untuk ide promo jam sepi atau strategi repeat order tanpa perang diskon, padukan data jam sepi/best seller dari query_sales_performance dengan langkah praktis berpoin yang ringkas. '
+            .'10) Untuk pertanyaan stok opname, bahan menipis, sisa bahan, perkiraan belanja, food waste, FIFO, supplier, atau strategi musim ramai/sepi (Ramadan/pasca-Lebaran): '
+            .'panggil query_inventory_and_waste_summary (atau detect_ingredient_anomalies) untuk mengecek stok di bawah minimum, estimasi teoritis kerugian waste dari waste_rate, dan patokan harga beli bahan terakhir; '
+            .'panggil forecast_ingredient_purchase bila Owner meminta perkiraan belanja bahan dengan target kenaikan penjualan tertentu (misal +30% akhir pekan); '
+            .'jelaskan secara jujur bahwa estimasi kerugian waste bersifat teoritis karena belum ada waste log fisik harian dan database belum menyimpan direktori nama/harga supplier eksternal (dilarang mengarang nama/harga supplier); '
+            .'dan untuk strategi musim sepi pasca-Lebaran atau Ramadan, padukan data arus kas & simulasi omzet turun 20% dari query_cashflow_and_target dengan stok/performa menu dari query_sales_performance.';
 
         // Ambil 12 pesan terbaru lalu balik ke urutan kronologis (terlama -> terbaru), lewati pesan error sistem
         $history = $session->messages()

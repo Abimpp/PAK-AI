@@ -355,4 +355,41 @@ class AiBundlingAndEngineTest extends TestCase
         $this->assertSame('pending_owner_approval', $proposed['status']);
         $this->assertSame(5, $proposed['pending_count']);
     }
+
+    public function test_agent_tools_cover_category_8_inventory_forecast_and_waste_summary(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+        $registry = app(AgentToolRegistry::class);
+
+        // 1. Perkiraan belanja akhir pekan (+30%, 2 hari) dari transaksi POS aktual
+        $forecast = $registry->execute($restaurant, $owner, 'forecast_ingredient_purchase', [
+            'growth_percent' => 30,
+            'days' => 2,
+            'lookback_days' => 30,
+        ]);
+        $this->assertTrue($forecast['has_sales_history']);
+        $this->assertSame(30.0, $forecast['growth_percent']);
+        $this->assertSame(2, $forecast['days']);
+        $this->assertNotEmpty($forecast['items']);
+        $this->assertGreaterThanOrEqual(0.0, $forecast['total_estimated_purchase_cost_rp']);
+
+        // 2. Ringkasan stok menipis, estimasi teoritis waste, patokan harga, dan status supplier
+        $inventorySummary = $registry->execute($restaurant, $owner, 'query_inventory_and_waste_summary', [
+            'period' => 'month',
+            'ingredient_filter' => 'ayam',
+        ]);
+        $this->assertArrayHasKey('low_stock_count', $inventorySummary);
+        $this->assertTrue($inventorySummary['theoretical_waste_estimate']['is_theoretical_only']);
+        $this->assertGreaterThan(0.0, $inventorySummary['theoretical_waste_estimate']['total_estimated_waste_cost_rp']);
+        $this->assertNotEmpty($inventorySummary['ingredient_price_benchmarks']);
+        $this->assertFalse($inventorySummary['supplier_directory_status']['has_supplier_directory']);
+
+        // 3. Tenant baru tanpa histori penjualan mengembalikan has_sales_history = false
+        $otherOwner = User::factory()->create(['name' => 'Sari']);
+        $otherRestaurant = Restaurant::factory()->create(['owner_id' => $otherOwner->id, 'name' => 'Warung Soto Sari']);
+        $emptyForecast = $registry->execute($otherRestaurant, $otherOwner, 'forecast_ingredient_purchase');
+        $this->assertFalse($emptyForecast['has_sales_history']);
+    }
 }
