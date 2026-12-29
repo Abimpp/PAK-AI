@@ -30,4 +30,19 @@ class UpdateProductRequest extends FormRequest
             'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.required' => 'Nama produk menu wajib diisi.',
+            'category_id.required' => 'Pilih kategori menu terlebih dahulu.',
+            'selling_price.required' => 'Harga jual wajib diisi.',
+            'selling_price.min' => 'Harga jual minimal Rp 100.',
+            'photo.mimes' => 'Foto menu harus berformat JPG, PNG, atau WEBP.',
+            'photo.max' => 'Ukuran foto maksimal 2 MB.',
+        ];
+    }
 }

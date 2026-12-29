@@ -114,7 +114,7 @@ class PakAiSeeder extends Seeder
                     'cabai' => 25,
                     'minyak' => 35,
                     'tepung' => 35,
-                ]
+                ],
             ],
             'geprek_matah' => [
                 $catGeprek->id,
@@ -129,7 +129,7 @@ class PakAiSeeder extends Seeder
                     'cabai' => 30,
                     'minyak' => 40,
                     'tepung' => 35,
-                ]
+                ],
             ],
             'geprek_mozza' => [
                 $catGeprek->id,
@@ -145,7 +145,7 @@ class PakAiSeeder extends Seeder
                     'minyak' => 35,
                     'tepung' => 35,
                     'keju' => 45,
-                ]
+                ],
             ],
             'es_teh' => [
                 $catMinuman->id,
@@ -156,7 +156,7 @@ class PakAiSeeder extends Seeder
                 0.60,
                 [
                     'teh' => 30,
-                ]
+                ],
             ],
             'es_jeruk' => [
                 $catMinuman->id,
@@ -167,7 +167,7 @@ class PakAiSeeder extends Seeder
                 0.45,
                 [
                     'jeruk' => 100,
-                ]
+                ],
             ],
             'tahu_tempe' => [
                 $catLauk->id,
@@ -180,7 +180,7 @@ class PakAiSeeder extends Seeder
                     'tahu_tempe' => 2,
                     'cabai' => 20,
                     'minyak' => 30,
-                ]
+                ],
             ],
             'kol_goreng' => [
                 $catLauk->id,
@@ -192,7 +192,7 @@ class PakAiSeeder extends Seeder
                 [
                     'sayur' => 90,
                     'minyak' => 35,
-                ]
+                ],
             ],
             'sup_ayam' => [
                 $catLauk->id,
@@ -204,7 +204,7 @@ class PakAiSeeder extends Seeder
                 [
                     'ayam' => 120,
                     'sayur' => 120,
-                ]
+                ],
             ],
             'nasi_putih' => [
                 $catLauk->id,
@@ -215,7 +215,7 @@ class PakAiSeeder extends Seeder
                 0.50,
                 [
                     'beras' => 120,
-                ]
+                ],
             ],
         ];
 
@@ -298,7 +298,7 @@ class PakAiSeeder extends Seeder
             $paid = $method === PaymentMethod::Cash ? ceil($grandTotal / 50000) * 50000 : $grandTotal;
             $isVoid = ($dayOffset === 3);
 
-            $invoice = 'INV-' . $txDate->format('Ymd') . '-' . str_pad((string) $seq++, 4, '0', STR_PAD_LEFT);
+            $invoice = 'INV-'.$txDate->format('Ymd').'-'.str_pad((string) $seq++, 4, '0', STR_PAD_LEFT);
             $sale = Sale::create([
                 'restaurant_id' => $restaurant->id,
                 'cashier_id' => $owner->id,

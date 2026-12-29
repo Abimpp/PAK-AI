@@ -1,6 +1,6 @@
 # PAK-AI — Plan Checklist Pengembangan Laravel 13 (Web & REST API)
 
-> **Terakhir Disinkronkan:** 28 Desember 2026 (Commit `631f000`)  
+> **Terakhir Disinkronkan:** 29 Desember 2026 (Fase 6 REST API v1 + Fase 7 Cleanup & Verifikasi selesai)  
 > **Acuan Utama:** [docs/erd.md](erd.md) (18 tabel *Single Source of Truth*), [docs/figma-prompt-website.md](figma-prompt-website.md) (10 layar Website), [docs/report-progress-laravel-website.md](report-progress-laravel-website.md), [GEMINI.md](../GEMINI.md), dan [backend/AGENTS.md](../backend/AGENTS.md).
 >
 > **Target Stack:** Laravel 13 (PHP 8.5), Blade + Tailwind CSS v4 + Vite 8 + Chart.js, REST API v1 + Sanctum (konsumsi Flutter Mobile), Gemini API (3-model fallback + Agentic Tool Calling), PHPUnit, Laravel Pint.
@@ -15,7 +15,7 @@
 - **Bahasa & Persona Contoh:** 100% UI Bahasa Indonesia + format Rupiah (`Rp 22.000`) + `tabular-nums`. Data contoh/seeder hanya menggunakan persona **Beni** — **Ayam Geprek Mas Beni**.
 - **Modifikasi Arsitektur vs Rencana Awal (`20 Des 2026`):**
   1. Skema dikunci menjadi **18 tabel UUID** (menghapus `restaurant_users` & `ingredient_alternatives`, menambah `agent_execution_logs`).
-  2. Modul AI ditingkatkan dari sekadar *prompt guard* menjadi **Agentic AI Engine** (7 service, 10 *tools*, 3-model Gemini fallback, dan `DeterministicFallbackEngine`).
+  2. Modul AI ditingkatkan dari sekadar *prompt guard* menjadi **Agentic AI Engine** (6 service, 10 *tools*, 3-model Gemini fallback, tanpa fallback palsu).
   3. **Login & Register + Onboarding Restoran** sudah diimplementasikan penuh (bukan lagi ditunda) dengan UI split-screen WCAG 2.1 AA.
   4. Sidebar menggunakan **1 komponen adaptif terpadu (`<x-sidebar />`)** di seluruh layar (`drawer` mobile, `72px icon-rail` tablet, `256px full` desktop).
 
@@ -28,7 +28,7 @@
 - [x] Konfigurasi `config/app.php` untuk locale Bahasa Indonesia (`id`) dan timezone `Asia/Jakarta`.
 - [x] Buat helper `App\Support\Format` (`rupiah`, tanggal Indonesia, dan `quantity` untuk `kg`/`L`/`gr`/`ml`/`pcs`).
 - [x] Bangun `App\Support\ActiveRestaurantContext` yang terhubung langsung ke user Owner terautentikasi (`Auth::user()`).
-- [ ] *(Masuk Tahap 7 Cleanup)* Hapus arsip referensi lama `app/Services/CuanJujur/`, `config/cuanjujur.php`, unit test warisannya, serta view placeholder `resources/views/coming-soon.blade.php`.
+- [x] *(Selesai di Tahap 7 Cleanup)* Hapus arsip referensi lama `app/Services/CuanJujur/`, `config/cuanjujur.php`, unit test warisannya, serta view placeholder `resources/views/coming-soon.blade.php`.
 
 ---
 
@@ -90,7 +90,7 @@
 ## Fase 5 — Modul Agentic AI Engine, Chatbot & Promo (Pilar 2) — ✅ SELESAI
 
 - [x] **5.1 Infrastruktur Agentic AI (`app/Services/Ai/`):**
-  - `GeminiClientService` (3-model fallback chain + HTTP 400 retry), `AgentToolRegistry` (10 tools scoped `restaurant_id`), `BundleAnalyzerService`, `IngredientSimulationService`, `SalesStrategyService`, `DeterministicFallbackEngine`, `AgentOrchestratorService` (guard keras maks. 5 pending + logging `agent_execution_logs`).
+  - `GeminiClientService` (3-model fallback chain + HTTP 400 retry), `AgentToolRegistry` (10 tools scoped `restaurant_id`), `BundleAnalyzerService`, `IngredientSimulationService`, `SalesStrategyService`, `AgentOrchestratorService` (guard keras maks. 5 pending + logging `agent_execution_logs`).
 - [x] **5.2 Screen 5A — Rekomendasi Bundling Otomatis (`/ai/bundling`):** Meter kuota 5 segmen (`X/5`), tombol Generate terkunci di `5/5`, panel **Jejak Eksekusi Agen**, aksi `Setujui & Aktifkan`, modal `Edit`, dan `Tolak` (`AiBundlingAndEngineTest`).
 - [x] **5.3 Screen 5B — Rekomendasi Alternatif Bahan Baku (`/ai/ingredients`):** Deteksi bahan naik/kritis, **Simulasi Skor 0–100** (bobot hemat vs kualitas), perbandingan *Before vs After*, **Jejak Eksekusi Agen**, modal `Terapkan ke Resep` (`AiIngredientScreenTest`).
 - [x] **5.4 Screen 5C — Strategi Penjualan, Target Profit & Decoy (`/ai/strategy`):** Tracker `profit_targets`, 3-tier **Decoy Product**, *Happy Hour* jam sepi aktual, evaluasi **Harga Saran Menu** dengan *stale-check* HPP (`AiStrategyScreenTest`).
@@ -99,30 +99,32 @@
 
 ---
 
-## Fase 6 — REST API v1 & Laravel Sanctum untuk Flutter Mobile (`routes/api.php`) — ⬜ BELUM
+## Fase 6 — REST API v1 & Laravel Sanctum untuk Flutter Mobile (`routes/api.php`) — ✅ SELESAI
 
-- [ ] Pasang `laravel/sanctum`, publikasikan migrasi `personal_access_tokens`, tambahkan trait `HasApiTokens` di `User`, dan daftarkan `routes/api.php` (`/api/v1`) di `backend/bootstrap/app.php`.
-- [ ] Buat Form Request classes (`app/Http/Requests/Api/V1/...`) dengan pesan validasi Bahasa Indonesia & Eloquent API Resources (`app/Http/Resources/...`).
-- [ ] Implementasi endpoint API v1 yang langsung memanggil ulang 13 Service dari Fase 2 & 5:
-  - [ ] `POST /api/v1/auth/login`, `/register`, `/logout`, `GET /api/v1/auth/me`
-  - [ ] `GET /api/v1/dashboard` & `GET|PUT /api/v1/restaurant`
-  - [ ] `GET|POST|PUT|DELETE /api/v1/categories`, `/products`, `PUT /products/{product}/recipes`
-  - [ ] `GET|POST|PUT|DELETE /api/v1/ingredients`, `POST /ingredients/{ingredient}/stock-price`, `POST /ingredients/{ingredient}/adjust-stock`
-  - [ ] `GET|POST /api/v1/sales`, `GET /sales/{sale}`, `POST /sales/{sale}/void`
-  - [ ] `GET|POST /api/v1/cash-transactions`, `POST /cash-transactions/{cashTransaction}/void`
-  - [ ] `GET|POST|PUT|PATCH /api/v1/promotions` & `GET|POST /api/v1/profit-targets`
-  - [ ] `GET /api/v1/ai/recommendations`, `POST /ai/bundling/generate`, `POST /ai/ingredients/analyze`, `GET /ai/strategy`, `POST /ai/recommendations/{recommendation}/approve`, `POST /ai/recommendations/{recommendation}/reject`, `GET /api/v1/ai/execution-logs`
-  - [ ] `GET|POST /api/v1/chat-sessions`, `GET|POST /chat-sessions/{session}/messages`
-- [ ] Feature Tests API v1 (Sanctum auth, isolasi multi-tenant, checkout/void, cap-5 AI, dan fallback `Http::fake()`).
+- [x] Pasang `laravel/sanctum` (`v4.5.0`), publikasikan migrasi `personal_access_tokens` dengan `uuidMorphs('tokenable')`, tambahkan trait `HasApiTokens` di `User`, konfigurasi `config/cors.php` & 3 rate limiters (`api-auth` 10/mnt, `api-ai` 20/mnt, `api-general` 120/mnt), dan daftarkan `routes/api.php` (`/api/v1`) di `backend/bootstrap/app.php`.
+- [x] Buat Form Request classes (`app/Http/Requests/Api/V1/...` + reuse & lengkapi pesan Bahasa Indonesia shared requests) dan 14 Eloquent API Resources (`app/Http/Resources/Api/V1/...`) dengan envelope `{ message, data, meta, links }`, angka mentah, ISO-8601 `Asia/Jakarta`, dan `image_url` absolut.
+- [x] Implementasi **59 route `/api/v1`** (16 controller: `ApiController` + 15 controller fitur) yang memanggil ulang 12 Domain & AI Services dari Fase 2 & 5 (paritas penuh Web tanpa CSV):
+  - [x] `POST /api/v1/auth/login`, `/register`, `/logout`, `GET /api/v1/auth/me`, `PUT /auth/profile`, `PUT /auth/password`
+  - [x] `GET /api/v1/dashboard` & `GET|PUT /api/v1/restaurant`
+  - [x] `GET /api/v1/pos/catalog` (agregat katalog POS 1 request)
+  - [x] `GET|POST|PUT|DELETE /api/v1/categories`, `/products` (`PUT|PATCH` + multipart `POST _method=PUT`, `PATCH /toggle`, `PUT /products/{product}/recipes`)
+  - [x] `GET|POST|PUT|DELETE /api/v1/ingredients`, `POST /ingredients/{ingredient}/stock-price`, `POST /ingredients/{ingredient}/adjust-stock`
+  - [x] `GET|POST /api/v1/sales` (paginasi), `GET /sales/{sale}`, `POST /sales/{sale}/void`
+  - [x] `GET|POST /api/v1/cash-transactions` (paginasi), `POST /cash-transactions/{cashTransaction}/void`
+  - [x] `GET|POST|GET|PUT|PATCH|DELETE /api/v1/promotions` & `GET|POST /api/v1/profit-targets`
+  - [x] `GET /api/v1/ai/recommendations` (simulasi live `w_cost`), `POST /ai/bundling/generate`, `POST /ai/ingredients/analyze`, `POST /ai/ingredients/{recommendation}/apply`, `GET /ai/strategy`, `POST /ai/strategy/apply-bundle`, `POST /ai/strategy/apply-price/{product}` (stale-check HPP >5%), `POST /ai/recommendations/{recommendation}/approve`, `POST /ai/recommendations/{recommendation}/reject`, `GET /api/v1/ai/execution-logs` (paginasi)
+  - [x] `GET|POST /api/v1/chat-sessions`, `DELETE /chat-sessions/{session}`, `GET|POST /chat-sessions/{session}/messages`, `POST /chat/queue-bundle`
+- [x] Feature Tests API v1 (`AuthAndRestaurantApiTest`, `CatalogAndInventoryApiTest`, `PosAndCashflowApiTest`, `PromotionAndProfitTargetApiTest`, `AgenticAiAndChatApiTest`): Sanctum auth multi-device, isolasi multi-tenant `403`, multipart upload foto, checkout/void, cap-5 AI, stale-check HPP, dan `Http::fake()` Gemini tool calling.
+- [x] Dokumentasi kontrak API lengkap untuk Flutter di [docs/api-v1.md](api-v1.md).
 
 ---
 
-## Fase 7 — Gate Verifikasi Akhir Laravel & Cleanup — 🟨 SEBAGIAN SELESAI
+## Fase 7 — Gate Verifikasi Akhir Laravel & Cleanup — ✅ SELESAI
 
-- [x] **Unit & Feature Tests Website:** **62/62 test lulus (466 assertions)** mencakup HPP/margin, checkout multi-item + void, arus kas manual + restock, isolasi multi-tenant, cap-5 AI, dan `Http::fake()` Gemini Function Calling.
-- [x] **Build, Formatting & Privasi Website:** `npm run build` (`352ms`, 0 warning), `.\vendor\bin\pint --test` (`passed`), dan 0 kebocoran identitas pribadi.
-- [ ] Hapus arsip kode warisan `backend/app/Services/CuanJujur/`, `backend/config/cuanjujur.php`, `tests/Unit/BusinessCalculatorTest.php`, `tests/Unit/MarginCalculatorTest.php`, dan `resources/views/coming-soon.blade.php`.
-- [ ] Jalankan `deslop` dan ulangi seluruh rangkaian `pak-ai-verify` setelah Fase 6 (REST API v1) selesai.
+- [x] **Unit & Feature Tests Website + API v1:** **84/84 test lulus (858 assertions)** via `php -d extension=pdo_sqlite vendor/bin/phpunit` mencakup HPP/margin, checkout multi-item + void, arus kas manual + restock, isolasi multi-tenant, cap-5 AI, `Http::fake()` Gemini Function Calling, dan seluruh endpoint `/api/v1`.
+- [x] **Build, Formatting & Privasi:** `npm run build` (`450ms`, exit `0`, termasuk bundle `katex`), `.\vendor\bin\pint --test` (`passed`), dan 0 kebocoran identitas pribadi.
+- [x] Hapus arsip kode warisan `backend/app/Services/CuanJujur/`, `backend/config/cuanjujur.php`, `tests/Unit/BusinessCalculatorTest.php`, `tests/Unit/MarginCalculatorTest.php`, dan `resources/views/coming-soon.blade.php` (0 referensi tersisa).
+- [x] Audit `deslop` dan seluruh rangkaian `pak-ai-verify` selesai setelah Fase 6 (REST API v1).
 
 ---
 
