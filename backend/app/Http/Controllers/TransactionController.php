@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PaymentMethod;
 use App\Enums\SaleStatus;
+use App\Models\Restaurant;
 use App\Models\Sale;
 use App\Services\Pos\PosCheckoutService;
+use App\Services\Pos\PosPaymentService;
 use App\Support\ActiveRestaurantContext;
 use App\Support\Format;
 use Carbon\Carbon;
@@ -20,6 +23,7 @@ class TransactionController extends Controller
     public function __construct(
         public ActiveRestaurantContext $restaurantContext,
         public PosCheckoutService $posCheckout,
+        public PosPaymentService $posPayment,
     ) {}
 
     public function index(Request $request): View
@@ -72,7 +76,16 @@ class TransactionController extends Controller
             'reason' => ['nullable', 'string', 'max:200'],
         ]);
 
+        $wasPending = $sale->isPending();
+        $wasPaidQris = $sale->isPaid() && $sale->payment_method === PaymentMethod::Qris;
+
         $this->posCheckout->voidSale($sale, $validated['reason'] ?? null);
+
+        $flashMessage = match (true) {
+            $wasPending => "Tagihan {$sale->invoice_number} dibatalkan. Stok bahan dan Buku Arus Kas tidak berubah.",
+            $wasPaidQris => "Transaksi {$sale->invoice_number} di-void secara internal. Buku kas & stok dipulihkan; pengembalian dana QRIS ke pembeli dilakukan manual/tunai.",
+            default => "Transaksi {$sale->invoice_number} berhasil dibatalkan (void). Buku kas dan stok bahan telah diperbarui.",
+        };
 
         return redirect()
             ->route('transactions.index', array_filter([
@@ -82,7 +95,7 @@ class TransactionController extends Controller
                 'end_date' => $request->input('end_date'),
                 'sale' => $sale->id,
             ]))
-            ->with('status', "Transaksi {$sale->invoice_number} berhasil dibatalkan (void). Buku kas dan stok bahan telah diperbarui.");
+            ->with('status', $flashMessage);
     }
 
     public function export(Request $request): StreamedResponse
@@ -111,9 +124,11 @@ class TransactionController extends Controller
                 'Tanggal & Jam (WIB)',
                 'Produk Dibeli',
                 'Metode Bayar',
+                'Provider Pembayaran',
                 'Subtotal (Rp)',
                 'Diskon (Rp)',
                 'Grand Total (Rp)',
+                'Estimasi MDR (Rp)',
                 'Jumlah Bayar (Rp)',
                 'Kembalian (Rp)',
                 'Status',
@@ -126,9 +141,11 @@ class TransactionController extends Controller
                     Format::dateTimeShort($sale->transaction_date),
                     $this->summarizeProducts($sale->details, full: true),
                     $sale->payment_method->label(),
+                    $sale->paymentProviderLabel(),
                     (int) round((float) $sale->total),
                     (int) round((float) $sale->discount),
                     (int) round((float) $sale->grand_total),
+                    (int) round((float) $sale->estimated_mdr_fee),
                     (int) round((float) $sale->paid_amount),
                     (int) round((float) $sale->change_amount),
                     $sale->status->label(),
@@ -150,7 +167,7 @@ class TransactionController extends Controller
         $now = Carbon::now('Asia/Jakarta');
         $q = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', 'all');
-        if (! in_array($status, ['all', SaleStatus::Paid->value, SaleStatus::Void->value], true)) {
+        if (! in_array($status, ['all', SaleStatus::Pending->value, SaleStatus::Paid->value, SaleStatus::Void->value], true)) {
             $status = 'all';
         }
 
@@ -227,9 +244,15 @@ class TransactionController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function serializeSale(Sale $sale, object $restaurant): array
+    private function serializeSale(Sale $sale, Restaurant $restaurant): array
     {
-        $isPaid = $sale->status === SaleStatus::Paid;
+        $cashSyncLabel = match ($sale->status) {
+            SaleStatus::Paid => 'Otomatis (Kas Masuk)',
+            SaleStatus::Pending => 'Belum Dicatat (Menunggu Bayar)',
+            SaleStatus::Void => $sale->cashTransaction !== null
+                ? 'Dibatalkan (Void)'
+                : 'Tidak Dicatat (Batal Sebelum Lunas)',
+        };
 
         return [
             'id' => $sale->id,
@@ -237,16 +260,31 @@ class TransactionController extends Controller
             'status' => $sale->status->value,
             'status_label' => $sale->status->label(),
             'transaction_date' => Format::dateTimeShort($sale->transaction_date).' WIB',
+            'payment_method' => $sale->payment_method->value,
             'payment_method_label' => $sale->payment_method->label(),
-            'cash_sync_label' => $isPaid ? 'Otomatis (Kas Masuk)' : 'Dibatalkan (Void)',
+            'payment_provider' => $sale->payment_provider,
+            'payment_provider_label' => $sale->paymentProviderLabel(),
+            'cash_sync_label' => $cashSyncLabel,
             'total' => (float) $sale->total,
             'discount' => (float) $sale->discount,
             'grand_total' => (float) $sale->grand_total,
             'paid_amount' => (float) $sale->paid_amount,
             'change_amount' => (float) $sale->change_amount,
+            'estimated_mdr_fee' => (float) $sale->estimated_mdr_fee,
             'note' => $sale->note,
             'void_url' => route('transactions.void', $sale),
-            'cashflow_url' => route('cashflow.index', ['q' => $sale->invoice_number]),
+            'cashflow_url' => $sale->status !== SaleStatus::Pending
+                ? route('cashflow.index', ['q' => $sale->invoice_number])
+                : null,
+            'payment' => $this->posPayment->serializePaymentPayload($sale, $restaurant),
+            'qris_actions' => [
+                'status_url' => route('pos.sales.payment-status', $sale),
+                'confirm_url' => route('pos.sales.confirm', $sale),
+                'simulate_url' => route('pos.sales.simulate-paid', $sale),
+                'switch_cash_url' => route('pos.sales.switch-cash', $sale),
+                'cancel_url' => route('pos.sales.cancel', $sale),
+                'regenerate_url' => route('pos.sales.regenerate-qris', $sale),
+            ],
             'restaurant' => [
                 'name' => $restaurant->name,
                 'address' => $restaurant->address,

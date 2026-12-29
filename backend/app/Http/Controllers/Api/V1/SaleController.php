@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\PaymentMethod;
 use App\Enums\SaleStatus;
 use App\Http\Requests\Api\V1\VoidSaleRequest;
 use App\Http\Requests\PosCheckoutRequest;
+use App\Http\Requests\SwitchSaleToCashRequest;
 use App\Http\Resources\Api\V1\RestaurantResource;
 use App\Http\Resources\Api\V1\SaleResource;
 use App\Models\Sale;
 use App\Services\Pos\PosCheckoutService;
+use App\Services\Pos\PosPaymentService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +21,7 @@ class SaleController extends ApiController
 {
     public function __construct(
         public PosCheckoutService $posCheckout,
+        public PosPaymentService $posPayment,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -40,7 +44,7 @@ class SaleController extends ApiController
                         ->orWhereHas('details.product', fn (Builder $p) => $p->where('name', 'like', $term));
                 });
             })
-            ->with(['details.product:id,name', 'details.promotion:id,name', 'cashTransaction:id,sale_id,status'])
+            ->with(['restaurant', 'details.product:id,name', 'details.promotion:id,name', 'cashTransaction:id,sale_id,status'])
             ->latest('transaction_date')
             ->paginate($perPage)
             ->withQueryString();
@@ -56,14 +60,19 @@ class SaleController extends ApiController
         $result = $this->posCheckout->checkout($restaurant, $request->user(), $request->validated());
 
         $sale = $result['sale']->load([
+            'restaurant',
             'details.product:id,name',
             'details.promotion:id,name',
             'cashTransaction:id,sale_id,status',
         ]);
 
+        $message = $sale->isPending()
+            ? 'Tagihan QRIS berhasil dibuat. Stok bahan dan Buku Arus Kas akan tercatat otomatis setelah pembayaran lunas.'
+            : 'Transaksi berhasil disimpan dan tercatat otomatis di Buku Arus Kas.';
+
         return $this->created(
             new SaleResource($sale),
-            'Transaksi berhasil disimpan dan tercatat otomatis di Buku Arus Kas.',
+            $message,
             [
                 'stock_warnings' => $result['stock_warnings'],
                 'restaurant' => (new RestaurantResource($restaurant))->resolve($request),
@@ -77,6 +86,7 @@ class SaleController extends ApiController
         $this->ensureRestaurantOwns($sale, $restaurant);
 
         $sale->load([
+            'restaurant',
             'details.product:id,name',
             'details.promotion:id,name',
             'cashTransaction:id,sale_id,status',
@@ -92,17 +102,112 @@ class SaleController extends ApiController
         $restaurant = $this->resolveRestaurant($request);
         $this->ensureRestaurantOwns($sale, $restaurant);
 
+        $wasPending = $sale->isPending();
+        $wasPaidQris = $sale->isPaid() && $sale->payment_method === PaymentMethod::Qris;
+
         $voided = $this->posCheckout->voidSale($sale, $request->validated('reason'));
         $voided->load([
+            'restaurant',
             'details.product:id,name',
             'details.promotion:id,name',
             'cashTransaction:id,sale_id,status',
         ]);
 
+        $message = match (true) {
+            $wasPending => "Tagihan {$sale->invoice_number} dibatalkan. Stok bahan dan Buku Arus Kas tidak berubah.",
+            $wasPaidQris => "Transaksi {$sale->invoice_number} di-void secara internal. Pengembalian dana QRIS ke pembeli dilakukan manual/tunai.",
+            default => "Transaksi {$sale->invoice_number} berhasil dibatalkan (void).",
+        };
+
+        return $this->ok(new SaleResource($voided), $message);
+    }
+
+    public function paymentStatus(Request $request, Sale $sale): JsonResponse
+    {
+        $restaurant = $this->resolveRestaurant($request);
+        $this->ensureRestaurantOwns($sale, $restaurant);
+
+        $result = $this->posPayment->syncGatewayStatus($sale);
+        $fresh = $result['sale']->load(['restaurant', 'details.product:id,name', 'details.promotion:id,name', 'cashTransaction:id,sale_id,status']);
+
+        return $this->ok(new SaleResource($fresh), 'Status pembayaran berhasil diperiksa.', [
+            'stock_warnings' => $result['stock_warnings'],
+        ]);
+    }
+
+    public function confirmPayment(Request $request, Sale $sale): JsonResponse
+    {
+        $restaurant = $this->resolveRestaurant($request);
+        $this->ensureRestaurantOwns($sale, $restaurant);
+
+        $result = $this->posPayment->confirmLocalQris($sale);
+        $fresh = $result['sale']->load(['restaurant', 'details.product:id,name', 'details.promotion:id,name', 'cashTransaction:id,sale_id,status']);
+
         return $this->ok(
-            new SaleResource($voided),
-            "Transaksi {$sale->invoice_number} berhasil dibatalkan (void).",
+            new SaleResource($fresh),
+            $result['already_settled']
+                ? 'Transaksi ini sudah lunas sebelumnya.'
+                : 'Pembayaran QRIS dikonfirmasi lunas.',
+            ['stock_warnings' => $result['stock_warnings']],
         );
+    }
+
+    public function simulatePayment(Request $request, Sale $sale): JsonResponse
+    {
+        $restaurant = $this->resolveRestaurant($request);
+        $this->ensureRestaurantOwns($sale, $restaurant);
+
+        $result = $this->posPayment->simulateSandboxPayment($sale);
+        $fresh = $result['sale']->load(['restaurant', 'details.product:id,name', 'details.promotion:id,name', 'cashTransaction:id,sale_id,status']);
+
+        return $this->ok(
+            new SaleResource($fresh),
+            'Simulasi pembayaran Midtrans Sandbox berhasil.',
+            ['stock_warnings' => $result['stock_warnings']],
+        );
+    }
+
+    public function switchToCash(SwitchSaleToCashRequest $request, Sale $sale): JsonResponse
+    {
+        $restaurant = $this->resolveRestaurant($request);
+        $this->ensureRestaurantOwns($sale, $restaurant);
+
+        $result = $this->posPayment->switchPendingToCash($sale, (float) $request->validated('paid_amount'));
+        $fresh = $result['sale']->load(['restaurant', 'details.product:id,name', 'details.promotion:id,name', 'cashTransaction:id,sale_id,status']);
+
+        return $this->ok(
+            new SaleResource($fresh),
+            $result['switched_to_cash']
+                ? 'Pembayaran dialihkan ke Tunai dan transaksi berhasil diselesaikan.'
+                : 'QRIS sudah terbayar di Midtrans sehingga transaksi langsung ditandai lunas.',
+            ['stock_warnings' => $result['stock_warnings']],
+        );
+    }
+
+    public function cancel(Request $request, Sale $sale): JsonResponse
+    {
+        $restaurant = $this->resolveRestaurant($request);
+        $this->ensureRestaurantOwns($sale, $restaurant);
+
+        $reason = trim((string) $request->input('reason', '')) ?: 'Dibatalkan oleh kasir sebelum dibayar';
+        $cancelled = $this->posPayment->cancelPending($sale, $reason)
+            ->load(['restaurant', 'details.product:id,name', 'details.promotion:id,name', 'cashTransaction:id,sale_id,status']);
+
+        return $this->ok(
+            new SaleResource($cancelled),
+            "Tagihan {$cancelled->invoice_number} dibatalkan.",
+        );
+    }
+
+    public function regenerateQris(Request $request, Sale $sale): JsonResponse
+    {
+        $restaurant = $this->resolveRestaurant($request);
+        $this->ensureRestaurantOwns($sale, $restaurant);
+
+        $updated = $this->posPayment->regenerateQris($sale)
+            ->load(['restaurant', 'details.product:id,name', 'details.promotion:id,name', 'cashTransaction:id,sale_id,status']);
+
+        return $this->ok(new SaleResource($updated), 'Kode QRIS baru berhasil dibuat.');
     }
 
     /**
@@ -113,7 +218,7 @@ class SaleController extends ApiController
         $now = Carbon::now('Asia/Jakarta');
         $q = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', 'all');
-        if (! in_array($status, ['all', SaleStatus::Paid->value, SaleStatus::Void->value], true)) {
+        if (! in_array($status, ['all', SaleStatus::Pending->value, SaleStatus::Paid->value, SaleStatus::Void->value], true)) {
             $status = 'all';
         }
 

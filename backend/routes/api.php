@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\ChatSessionController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\IngredientController;
+use App\Http\Controllers\Api\V1\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\PosCatalogController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfitTargetController;
@@ -18,6 +19,8 @@ use App\Http\Controllers\Api\V1\SaleController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
+    Route::middleware('throttle:api-webhook')->post('/webhooks/midtrans', [PaymentWebhookController::class, 'midtrans'])->name('webhooks.midtrans');
+
     Route::middleware('throttle:api-auth')->prefix('auth')->name('auth.')->group(function (): void {
         Route::post('/login', [AuthController::class, 'login'])->name('login');
         Route::post('/register', [AuthController::class, 'register'])->name('register');
@@ -33,6 +36,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         Route::get('/restaurant', [RestaurantController::class, 'show'])->name('restaurant.show');
         Route::put('/restaurant', [RestaurantController::class, 'update'])->name('restaurant.update');
+        Route::get('/restaurant/payment-settings', [RestaurantController::class, 'paymentSettings'])->name('restaurant.payment-settings.show');
+        Route::match(['put', 'patch', 'post'], '/restaurant/payment-settings', [RestaurantController::class, 'updatePaymentSettings'])->name('restaurant.payment-settings.update');
+        Route::post('/restaurant/payment-settings/test-connection', [RestaurantController::class, 'testPaymentGateway'])->name('restaurant.payment-settings.test');
 
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -42,6 +48,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
         Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
         Route::post('/sales/{sale}/void', [SaleController::class, 'void'])->name('sales.void');
+        Route::get('/sales/{sale}/payment-status', [SaleController::class, 'paymentStatus'])->name('sales.payment-status');
+        Route::post('/sales/{sale}/confirm-payment', [SaleController::class, 'confirmPayment'])->name('sales.confirm-payment');
+        Route::post('/sales/{sale}/simulate-payment', [SaleController::class, 'simulatePayment'])->name('sales.simulate-payment');
+        Route::post('/sales/{sale}/switch-cash', [SaleController::class, 'switchToCash'])->name('sales.switch-cash');
+        Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])->name('sales.cancel');
+        Route::post('/sales/{sale}/regenerate-qris', [SaleController::class, 'regenerateQris'])->name('sales.regenerate-qris');
 
         Route::get('/cash-transactions', [CashTransactionController::class, 'index'])->name('cash-transactions.index');
         Route::post('/cash-transactions', [CashTransactionController::class, 'store'])->name('cash-transactions.store');

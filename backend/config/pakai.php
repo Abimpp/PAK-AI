@@ -21,4 +21,23 @@ return [
         'default_target_margin' => (float) env('PAKAI_DEFAULT_TARGET_MARGIN', 0.30),
         'price_rounding_step' => 500,
     ],
+
+    'payment' => [
+        'mdr_rate' => (float) env('PAKAI_QRIS_MDR_RATE', 0.007),
+        'qris_expiry_minutes' => (int) env('PAKAI_QRIS_EXPIRY_MINUTES', 15),
+        'poll_interval_ms' => (int) env('PAKAI_QRIS_POLL_INTERVAL_MS', 3000),
+        'midtrans' => [
+            'default_acquirer' => env('MIDTRANS_QRIS_ACQUIRER', 'gopay'),
+            'sandbox_base_url' => env('MIDTRANS_SANDBOX_BASE_URL', 'https://api.sandbox.midtrans.com'),
+            'production_base_url' => env('MIDTRANS_PRODUCTION_BASE_URL', 'https://api.midtrans.com'),
+            'sandbox_simulator_url' => env('MIDTRANS_SANDBOX_SIMULATOR_URL', 'https://simulator.sandbox.midtrans.com/qris/index'),
+            'sandbox_server_key' => env('MIDTRANS_SANDBOX_SERVER_KEY'),
+            'sandbox_client_key' => env('MIDTRANS_SANDBOX_CLIENT_KEY'),
+            'production_server_key' => env('MIDTRANS_PRODUCTION_SERVER_KEY'),
+            'production_client_key' => env('MIDTRANS_PRODUCTION_CLIENT_KEY'),
+            'webhook_override_url' => env('MIDTRANS_WEBHOOK_OVERRIDE_URL'),
+            'auto_webhook_override' => filter_var(env('MIDTRANS_AUTO_WEBHOOK_OVERRIDE', true), FILTER_VALIDATE_BOOLEAN),
+            'timeout_seconds' => (int) env('MIDTRANS_TIMEOUT_SECONDS', 15),
+        ],
+    ],
 ];

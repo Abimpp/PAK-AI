@@ -99,6 +99,8 @@ class DashboardAnalyticsService
                 'items_count' => $sale->details_count,
                 'grand_total' => (float) $sale->grand_total,
                 'payment_method' => $sale->payment_method->value,
+                'payment_provider' => $sale->payment_provider,
+                'payment_status' => $sale->payment_status?->value,
                 'status' => $sale->status->value,
             ])
             ->all();

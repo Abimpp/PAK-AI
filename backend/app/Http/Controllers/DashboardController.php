@@ -230,7 +230,7 @@ class DashboardController extends Controller
 
     /**
      * @param  array<int, array<string, mixed>>  $sales
-     * @return array<int, array{invoice_number: string, time: string, items_count: int, grand_total: float, status: string}>
+     * @return array<int, array{id: string, invoice_number: string, time: string, items_count: int, grand_total: float, payment_method: string, payment_provider: ?string, payment_status: ?string, status: string}>
      */
     private function formatRecentSales(array $sales): array
     {
@@ -238,10 +238,14 @@ class DashboardController extends Controller
             $time = Carbon::parse($sale['transaction_date'])->timezone('Asia/Jakarta')->format('H:i');
 
             return [
+                'id' => (string) $sale['id'],
                 'invoice_number' => (string) $sale['invoice_number'],
                 'time' => $time,
                 'items_count' => (int) $sale['items_count'],
                 'grand_total' => (float) $sale['grand_total'],
+                'payment_method' => (string) ($sale['payment_method'] ?? 'cash'),
+                'payment_provider' => isset($sale['payment_provider']) ? (string) $sale['payment_provider'] : null,
+                'payment_status' => isset($sale['payment_status']) ? (string) $sale['payment_status'] : null,
                 'status' => (string) $sale['status'],
             ];
         }, array_slice($sales, 0, 4));
