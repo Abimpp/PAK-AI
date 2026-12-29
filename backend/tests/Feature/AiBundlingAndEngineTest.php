@@ -439,4 +439,32 @@ class AiBundlingAndEngineTest extends TestCase
         $this->assertSame(1, $research['sources_count']);
         $this->assertSame('https://example.com/riset-kuliner', $research['sources'][0]['url']);
     }
+
+    public function test_agent_tools_cover_category_10_umkm_tax_and_branch_expansion(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+        $registry = app(AgentToolRegistry::class);
+
+        // 1. Simulasi PPh Final UMKM 0,5%
+        $tax = $registry->execute($restaurant, $owner, 'calculate_umkm_tax_estimate', [
+            'period' => 'month',
+        ]);
+        $this->assertGreaterThan(0.0, $tax['period_revenue_net']);
+        $this->assertEqualsWithDelta($tax['period_revenue_net'] * 0.005, $tax['pph_final_05_percent_period_raw'], 0.05);
+        $this->assertSame(500000000.0, $tax['wp_op_exempt_threshold_annual']);
+        $this->assertFalse($tax['is_tax_advice']);
+
+        // 2. Evaluasi kesiapan ekspansi cabang kedua & BEP cabang baru
+        $expansion = $registry->execute($restaurant, $owner, 'evaluate_branch_expansion', [
+            'estimated_capex' => 50000000,
+            'estimated_monthly_fixed_cost' => 6000000,
+        ]);
+        $this->assertCount(3, $expansion['monthly_history_3m']);
+        $this->assertArrayHasKey('ending_cash_balance', $expansion);
+        $this->assertArrayHasKey('recommended_emergency_buffer_3m', $expansion);
+        $this->assertFalse($expansion['new_branch_simulation']['needs_capex_and_fixed_cost_input']);
+        $this->assertGreaterThan(0.0, $expansion['new_branch_simulation']['estimated_monthly_bep_revenue']);
+    }
 }

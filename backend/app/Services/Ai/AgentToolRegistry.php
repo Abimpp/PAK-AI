@@ -39,7 +39,7 @@ class AgentToolRegistry
     ) {}
 
     /**
-     * 16 Function Declarations resmi untuk Gemini Function Calling (Read-Only + Safe Propose).
+     * 18 Function Declarations resmi untuk Gemini Function Calling (Read-Only + Safe Propose).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -294,6 +294,36 @@ class AgentToolRegistry
                     'required' => ['query'],
                 ],
             ],
+            [
+                'name' => 'calculate_umkm_tax_estimate',
+                'description' => 'Hitung simulasi PPh Final UMKM 0,5% berdasarkan omzet POS aktual periode tertentu dan akumulasi omzet tahun berjalan (YTD) termasuk catatan batas Rp 500 juta/tahun untuk Wajib Pajak Orang Pribadi. Bukan nasihat pajak resmi.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'period' => [
+                            'type' => 'STRING',
+                            'description' => 'Periode omzet yang ingin disimulasikan: today, 7d, week, month, last_month, atau 30d (default month).',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'name' => 'evaluate_branch_expansion',
+                'description' => 'Evaluasi kesiapan membuka cabang kedua berdasarkan saldo kas aktual, tren arus kas operasional 3 bulan terakhir, dan simulasi BEP serta payback period cabang baru.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'estimated_capex' => [
+                            'type' => 'NUMBER',
+                            'description' => 'Perkiraan modal investasi awal cabang baru dalam Rupiah (opsional).',
+                        ],
+                        'estimated_monthly_fixed_cost' => [
+                            'type' => 'NUMBER',
+                            'description' => 'Perkiraan biaya tetap bulanan cabang baru dalam Rupiah (opsional).',
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -330,6 +360,8 @@ class AgentToolRegistry
                 isset($args['ingredient_filter']) ? (string) $args['ingredient_filter'] : null,
             ),
             'research_market_and_trends' => $this->researchMarketAndTrends($restaurant, $args),
+            'calculate_umkm_tax_estimate' => $this->calculateUmkmTaxEstimate($restaurant, (string) ($args['period'] ?? 'month')),
+            'evaluate_branch_expansion' => $this->evaluateBranchExpansion($restaurant, $args),
             default => ['error' => "Tool '{$toolName}' tidak tersedia."],
         };
     }
@@ -1641,6 +1673,126 @@ class AgentToolRegistry
             'sources_count' => count($resp['sources']),
             'model' => $resp['model'],
             'latency_ms' => $resp['latency_ms'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function calculateUmkmTaxEstimate(Restaurant $restaurant, string $period): array
+    {
+        [$start, $end] = $this->resolvePeriodRange($period);
+        $now = Carbon::now('Asia/Jakarta');
+        $yearStart = $now->copy()->startOfYear();
+
+        $periodRevenue = (float) Sale::forRestaurant($restaurant)
+            ->where('status', SaleStatus::Paid)
+            ->whereBetween('transaction_date', [$start, $end])
+            ->sum('grand_total');
+
+        $ytdRevenue = (float) Sale::forRestaurant($restaurant)
+            ->where('status', SaleStatus::Paid)
+            ->whereBetween('transaction_date', [$yearStart, $now->copy()->endOfDay()])
+            ->sum('grand_total');
+
+        $taxableYtdForWpOp = max(0.0, $ytdRevenue - 500000000.0);
+
+        return [
+            'period' => $period,
+            'start_date' => $start->toDateString(),
+            'end_date' => $end->toDateString(),
+            'period_revenue_net' => round($periodRevenue, 2),
+            'pph_final_05_percent_period_raw' => round($periodRevenue * 0.005, 2),
+            'ytd_revenue_net' => round($ytdRevenue, 2),
+            'wp_op_exempt_threshold_annual' => 500000000.0,
+            'wp_op_taxable_ytd_above_500m' => round($taxableYtdForWpOp, 2),
+            'wp_op_estimated_pph_ytd' => round($taxableYtdForWpOp * 0.005, 2),
+            'is_tax_advice' => false,
+            'notes' => [
+                'Simulasi memakai tarif PPh Final UMKM 0,5% dari omzet bersih POS (grand_total).',
+                'Untuk Wajib Pajak Orang Pribadi (WP OP), omzet kumulatif sampai Rp 500 juta/tahun tidak dikenai PPh Final; tarif 0,5% berlaku atas bagian omzet di atas Rp 500 juta (tergantung bentuk usaha dan ketentuan pajak berlaku).',
+                'Ini adalah simulasi edukatif, bukan nasihat pajak resmi; konsultasikan pelaporan SPT dengan konsultan pajak atau KPP setempat.',
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function evaluateBranchExpansion(Restaurant $restaurant, array $args): array
+    {
+        $now = Carbon::now('Asia/Jakarta');
+        $currentCash = $this->queryCashflowAndTarget($restaurant, 'month');
+        $monthlyHistory = [];
+        $totalNetOperating = 0.0;
+        $totalOutflow = 0.0;
+        $positiveMonths = 0;
+
+        for ($i = 2; $i >= 0; $i--) {
+            $mStart = $now->copy()->subMonthsNoOverflow($i)->startOfMonth();
+            $mEnd = $now->copy()->subMonthsNoOverflow($i)->endOfMonth();
+            $txs = CashTransaction::forRestaurant($restaurant)
+                ->where('status', CashTransactionStatus::Posted)
+                ->whereBetween('transaction_date', [$mStart, $mEnd])
+                ->get();
+            $summary = CashflowService::summarize($txs, 0.0);
+            $netOp = (float) ($summary['net_operating_cashflow'] ?? 0.0);
+            $opOutflow = (float) ($summary['operating_outflows'] ?? 0.0);
+            $totalNetOperating += $netOp;
+            $totalOutflow += $opOutflow;
+            if ($netOp > 0) {
+                $positiveMonths++;
+            }
+
+            $monthlyHistory[] = [
+                'month' => $mStart->format('Y-m'),
+                'sales_cash_in' => round((float) ($summary['sales'] ?? 0.0), 2),
+                'operating_outflows' => round($opOutflow, 2),
+                'net_operating_cashflow' => round($netOp, 2),
+            ];
+        }
+
+        $avgMonthlyOutflow = round($totalOutflow / 3, 2);
+        $recommendedEmergencyBuffer = round($avgMonthlyOutflow * 3, 2);
+        $endingCash = round((float) ($currentCash['cash_summary']['ending_cash_balance'] ?? 0.0), 2);
+        $cashAfterBuffer = round(max(0.0, $endingCash - $recommendedEmergencyBuffer), 2);
+
+        $estimatedCapex = isset($args['estimated_capex']) ? max(0.0, (float) $args['estimated_capex']) : null;
+        $estimatedFixedCost = isset($args['estimated_monthly_fixed_cost']) ? max(0.0, (float) $args['estimated_monthly_fixed_cost']) : null;
+
+        $metrics = $this->salesProfitMetrics($restaurant, $now->copy()->subDays(29)->startOfDay(), $now->copy()->endOfDay());
+        $avgMarginRatio = $metrics['revenue'] > 0
+            ? max(0.0, $metrics['gross_profit'] / $metrics['revenue'])
+            : 0.0;
+
+        $bepRevenue = $estimatedFixedCost !== null && $avgMarginRatio > 0
+            ? round($estimatedFixedCost / $avgMarginRatio, 2)
+            : null;
+        $avgMonthlyNetOp = round($totalNetOperating / 3, 2);
+        $paybackMonths = $estimatedCapex !== null && $avgMonthlyNetOp > 0
+            ? round($estimatedCapex / $avgMonthlyNetOp, 1)
+            : null;
+
+        return [
+            'ending_cash_balance' => $endingCash,
+            'avg_monthly_operating_outflow_3m' => $avgMonthlyOutflow,
+            'recommended_emergency_buffer_3m' => $recommendedEmergencyBuffer,
+            'available_cash_above_buffer' => $cashAfterBuffer,
+            'avg_monthly_net_operating_cashflow_3m' => $avgMonthlyNetOp,
+            'positive_cashflow_months_of_3' => $positiveMonths,
+            'monthly_history_3m' => $monthlyHistory,
+            'new_branch_simulation' => [
+                'estimated_capex' => $estimatedCapex,
+                'estimated_monthly_fixed_cost' => $estimatedFixedCost,
+                'assumed_gross_margin_percent' => round($avgMarginRatio * 100, 2),
+                'estimated_monthly_bep_revenue' => $bepRevenue,
+                'estimated_payback_months_at_current_profit_pace' => $paybackMonths,
+                'needs_capex_and_fixed_cost_input' => $estimatedCapex === null || $estimatedFixedCost === null,
+            ],
+            'readiness_summary' => $positiveMonths >= 2 && $endingCash > $recommendedEmergencyBuffer
+                ? 'Arus kas operasional cenderung positif dan saldo kas melebihi cadangan darurat 3 bulan.'
+                : 'Disarankan memperkuat arus kas positif konsisten dan cadangan kas darurat 3 bulan sebelum ekspansi cabang.',
         ];
     }
 }
