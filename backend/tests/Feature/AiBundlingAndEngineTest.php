@@ -6,11 +6,15 @@ use App\Enums\CashTransactionStatus;
 use App\Enums\CashTransactionType;
 use App\Enums\PromotionSource;
 use App\Enums\RecommendationStatus;
+use App\Enums\SaleStatus;
 use App\Models\AgentExecutionLog;
 use App\Models\AiRecommendation;
 use App\Models\CashTransaction;
+use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\Restaurant;
+use App\Models\Sale;
+use App\Models\SaleDetail;
 use App\Models\User;
 use App\Services\Ai\AgentToolRegistry;
 use Carbon\Carbon;
@@ -250,5 +254,105 @@ class AiBundlingAndEngineTest extends TestCase
         $this->assertSame('Cabai Rawit Merah', $priceWidget['ingredient_name']);
         $this->assertCount(3, $priceWidget['chart_labels']);
         $this->assertSame([48.0, 54.0, 62.0], $priceWidget['chart_values']);
+    }
+
+    public function test_agent_tools_cover_category_7_promotions_bundle_margin_decoy_and_effectiveness(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+        $registry = app(AgentToolRegistry::class);
+
+        // 1. Cek daftar promo aktif & antrean pending
+        $promoSummary = $registry->execute($restaurant, $owner, 'query_promotions_and_effectiveness', [
+            'period' => 'month',
+        ]);
+        $this->assertGreaterThanOrEqual(1, $promoSummary['active_promotions_count']);
+        $this->assertSame(4, $promoSummary['pending_ai_queue']['pending_count']);
+        $this->assertSame(5, $promoSummary['pending_ai_queue']['max_slots']);
+
+        // 2. Uji efektivitas diskon & promo bulan lalu dengan transaksi nyata
+        $lastMonthDate = Carbon::now('Asia/Jakarta')->subMonthNoOverflow()->startOfMonth()->addDays(5)->setTime(13, 0);
+        $activePromo = Promotion::forRestaurant($restaurant)->activeNow()->firstOrFail();
+        $product = Product::forRestaurant($restaurant)->where('is_active', true)->firstOrFail();
+
+        $discountedSale = Sale::create([
+            'restaurant_id' => $restaurant->id,
+            'cashier_id' => $owner->id,
+            'invoice_number' => 'INV-LM-PROMO-001',
+            'total' => 50000,
+            'discount' => 5000,
+            'grand_total' => 45000,
+            'payment_method' => 'cash',
+            'paid_amount' => 50000,
+            'change_amount' => 5000,
+            'status' => SaleStatus::Paid,
+            'transaction_date' => $lastMonthDate,
+        ]);
+
+        SaleDetail::create([
+            'sale_id' => $discountedSale->id,
+            'product_id' => $product->id,
+            'promotion_id' => $activePromo->id,
+            'quantity' => 2,
+            'unit_price' => 22500,
+            'unit_cost' => 11000,
+            'subtotal' => 45000,
+        ]);
+
+        $lastMonthSummary = $registry->execute($restaurant, $owner, 'query_promotions_and_effectiveness', [
+            'period' => 'last_month',
+        ]);
+        $effectiveness = $lastMonthSummary['discount_and_promo_effectiveness'];
+        $this->assertTrue($effectiveness['has_discount_or_promo_data']);
+        $this->assertSame(1, $effectiveness['discounted_transactions_count']);
+        $this->assertSame(5000.0, $effectiveness['total_discount_given']);
+        $this->assertSame(45000.0, $effectiveness['discounted_revenue_net']);
+        $this->assertNotEmpty($effectiveness['promo_item_sales']);
+        $this->assertSame($activePromo->name, $effectiveness['promo_item_sales'][0]['promotion_name']);
+
+        // 3. Simulasi margin bundling diskon 10% & loyalitas beli 5 gratis 1 (16.67%)
+        $bundleSim = $registry->execute($restaurant, $owner, 'simulate_bundle_margin', [
+            'product_names' => ['Ayam Geprek Original', 'Es Teh Manis'],
+            'discount_percent' => 10,
+            'min_margin_percent' => 30,
+        ]);
+        $this->assertCount(2, $bundleSim['matched_products']);
+        $this->assertGreaterThan(0, $bundleSim['normal_price']);
+        $this->assertArrayHasKey('is_margin_safe', $bundleSim);
+        $this->assertArrayHasKey('max_safe_discount_percent', $bundleSim);
+
+        $loyaltySim = $registry->execute($restaurant, $owner, 'simulate_bundle_margin', [
+            'product_names' => ['Ayam Geprek Original'],
+            'discount_percent' => 16.67,
+        ]);
+        $this->assertEqualsWithDelta(16.67, $loyaltySim['effective_discount_percent'], 0.05);
+
+        // 4. Strategi Decoy Pricing 3 tier
+        $decoy = $registry->execute($restaurant, $owner, 'generate_decoy_pricing', [
+            'product_names' => ['Ayam Geprek', 'Es Teh'],
+        ]);
+        $this->assertArrayHasKey('decoy_strategy', $decoy);
+        $this->assertArrayHasKey('tier1', $decoy['decoy_strategy']);
+        $this->assertArrayHasKey('tier2', $decoy['decoy_strategy']);
+        $this->assertArrayHasKey('tier3', $decoy['decoy_strategy']);
+        $this->assertGreaterThan(
+            $decoy['decoy_strategy']['tier1']['price'],
+            $decoy['decoy_strategy']['tier2']['price']
+        );
+        $this->assertGreaterThan(
+            $decoy['decoy_strategy']['tier2']['price'],
+            $decoy['decoy_strategy']['tier3']['price']
+        );
+
+        // 5. Propose bundling promo dengan discount_percent fallback masuk ke antrean pending (slot 5/5)
+        $proposed = $registry->execute($restaurant, $owner, 'propose_bundling_promo', [
+            'title' => 'Paket Uji Kategori 7',
+            'explanation' => 'Mengangkat penjualan jam sepi dengan margin aman.',
+            'discount_percent' => 10,
+            'product_names' => ['Ayam Geprek Original', 'Es Teh Manis'],
+        ]);
+        $this->assertSame('pending_owner_approval', $proposed['status']);
+        $this->assertSame(5, $proposed['pending_count']);
     }
 }

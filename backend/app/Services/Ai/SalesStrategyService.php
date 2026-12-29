@@ -90,23 +90,72 @@ class SalesStrategyService
     }
 
     /**
-     * @param  Collection<int, Product>  $products
-     * @param  array<string, array<string, mixed>>  $hppMap
+     * Membangun strategi 3-tier decoy pricing untuk chatbot/agent berdasarkan nama menu opsional.
+     *
+     * @param  array<int, string>  $productNames
      * @return ?array<string, mixed>
      */
-    private function buildDecoyTiers($products, array $hppMap): ?array
+    public function buildDecoyForMenu(Restaurant $restaurant, array $productNames = []): ?array
+    {
+        $products = Product::forRestaurant($restaurant)
+            ->where('is_active', true)
+            ->with(['category:id,name', 'recipes.ingredient'])
+            ->get();
+
+        if ($products->count() < 2) {
+            return null;
+        }
+
+        $hppMap = $this->hppCalculator->calculateForCollection($products);
+        $preferred = collect();
+
+        foreach ($productNames as $rawName) {
+            $needle = mb_strtolower(trim((string) $rawName));
+            if ($needle === '') {
+                continue;
+            }
+            $match = $products->first(
+                fn (Product $p): bool => str_contains(mb_strtolower($p->name), $needle) && ! $preferred->contains('id', $p->id)
+            );
+            if ($match) {
+                $preferred->push($match);
+            }
+        }
+
+        return $this->buildDecoyTiers($products, $hppMap, $preferred);
+    }
+
+    /**
+     * @param  Collection<int, Product>  $products
+     * @param  array<string, array<string, mixed>>  $hppMap
+     * @param  ?Collection<int, Product>  $preferred
+     * @return ?array<string, mixed>
+     */
+    private function buildDecoyTiers($products, array $hppMap, $preferred = null): ?array
     {
         if ($products->count() < 2) {
             return null;
         }
 
-        $mains = $products->filter(fn (Product $p): bool => (float) $p->selling_price >= 14000)->sortBy('selling_price')->values();
-        $drinks = $products->filter(fn (Product $p): bool => str_contains(mb_strtolower($p->category?->name ?? ''), 'minum'))->sortBy('selling_price')->values();
-        $sides = $products->filter(fn (Product $p): bool => ! str_contains(mb_strtolower($p->category?->name ?? ''), 'minum') && (float) $p->selling_price < 15000)->sortBy('selling_price')->values();
+        $preferred = $preferred ?? collect();
+        $isDrink = fn (Product $p): bool => str_contains(mb_strtolower($p->category?->name ?? ''), 'minum')
+            || str_contains(mb_strtolower($p->name), 'es ')
+            || str_contains(mb_strtolower($p->name), 'teh')
+            || str_contains(mb_strtolower($p->name), 'kopi')
+            || str_contains(mb_strtolower($p->name), 'jus');
 
-        $main = $mains->first() ?? $products->sortByDesc('selling_price')->first();
-        $drink = $drinks->first() ?? $products->where('id', '!=', $main->id)->sortBy('selling_price')->first();
-        $side = $sides->where('id', '!=', $main->id)->where('id', '!=', $drink?->id)->first()
+        $mains = $products->filter(fn (Product $p): bool => ! $isDrink($p) && (float) $p->selling_price >= 14000)->sortBy('selling_price')->values();
+        $drinks = $products->filter($isDrink)->sortBy('selling_price')->values();
+        $sides = $products->filter(fn (Product $p): bool => ! $isDrink($p) && (float) $p->selling_price < 15000)->sortBy('selling_price')->values();
+
+        $main = $preferred->first(fn (Product $p): bool => ! $isDrink($p))
+            ?? $mains->first()
+            ?? $products->sortByDesc('selling_price')->first();
+        $drink = $preferred->first(fn (Product $p): bool => $p->id !== $main->id && $isDrink($p))
+            ?? $drinks->first(fn (Product $p): bool => $p->id !== $main->id)
+            ?? $products->where('id', '!=', $main->id)->sortBy('selling_price')->first();
+        $side = $preferred->first(fn (Product $p): bool => $p->id !== $main->id && $p->id !== $drink?->id)
+            ?? $sides->where('id', '!=', $main->id)->where('id', '!=', $drink?->id)->first()
             ?? $products->where('id', '!=', $main->id)->where('id', '!=', $drink?->id)->first();
 
         if (! $main || ! $drink) {

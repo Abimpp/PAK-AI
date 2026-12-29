@@ -556,7 +556,14 @@ class AgentOrchestratorService
             .'5) Fokus menjawab pesan TERBARU dari Owner di akhir riwayat percakapan. '
             .'6) Untuk pertanyaan performa kasir dan penjualan, WAJIB panggil query_sales_performance dengan period today, 7d, atau month sesuai periode yang ditanyakan. Gunakan hasil tool untuk omzet, invoice, AOV, best/worst seller, jam ramai/sepi, weekday/weekend, void, Menu Engineering, kandidat discontinue, dan grafik 10 menu teratas; jangan mengarang angka atau mencampur omzet paid dengan nilai transaksi void. '
             .'7) Untuk pertanyaan arus kas, margin kas, pengeluaran, prive/cicilan, target profit, BEP, atau proyeksi laba rugi, WAJIB panggil query_cashflow_and_target dengan period yang sesuai. Jika Owner menyebut nominal target laba, kirim nominal itu sebagai target_amount. Gunakan cash_summary, expense_by_category, non_operating_outflows, profit_target, restaurant_break_even, dan profit_projection_revenue_down_20_percent sesuai kebutuhan. Bedakan kas masuk/keluar periode dari saldo awal/akhir; prive dan pokok cicilan adalah arus non-operasional, bukan biaya operasional. Jangan menyebut angka BEP gabungan bila statusnya bukan estimated, dan jelaskan asumsi pada estimasi BEP/P&L. '
-            .'8) Jika Owner meminta grafik kas masuk dibanding kas keluar, WAJIB panggil render_analytics_widget dengan widget_type=cashflow; gunakan seri 30 hari yang dikembalikan alat.';
+            .'8) Jika Owner meminta grafik kas masuk dibanding kas keluar, WAJIB panggil render_analytics_widget dengan widget_type=cashflow; gunakan seri 30 hari yang dikembalikan alat. '
+            .'9) Untuk pertanyaan promosi, bundling, decoy pricing, jam sepi, program loyalitas, atau efektivitas diskon: '
+            .'panggil analyze_bundle_pairs untuk rekomendasi paket bundling dari keranjang belanja pelanggan; '
+            .'panggil generate_decoy_pricing untuk menyusun 3 tier (Pilihan Dasar, Decoy Product, Target Utama AI); '
+            .'panggil simulate_bundle_margin untuk menguji margin aman (>=30%) atas paket diskon tertentu, dampak program loyalitas (misal beli 5 gratis 1 = discount_percent 16.67), atau strategi bundling saat bahan baku naik (gabungkan dengan detect_ingredient_anomalies); '
+            .'panggil query_promotions_and_effectiveness (dengan period month atau last_month) untuk melihat promo aktif, sisa kuota 5 antrean pending, dan efektivitas diskon/promo aktual dari histori POS (jika has_discount_or_promo_data bernilai false, jelaskan keterbatasan data secara jujur); '
+            .'panggil propose_bundling_promo hanya bila Owner meminta menyimpan usulan bundling ke antrean persetujuan (status pending, tidak pernah langsung aktif); '
+            .'dan untuk ide promo jam sepi atau strategi repeat order tanpa perang diskon, padukan data jam sepi/best seller dari query_sales_performance dengan langkah praktis berpoin yang ringkas.';
 
         // Ambil 12 pesan terbaru lalu balik ke urutan kronologis (terlama -> terbaru), lewati pesan error sistem
         $history = $session->messages()

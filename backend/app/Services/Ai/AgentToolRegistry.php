@@ -6,6 +6,7 @@ use App\Enums\AiRecommendationType;
 use App\Enums\CashCategory;
 use App\Enums\CashTransactionStatus;
 use App\Enums\CashTransactionType;
+use App\Enums\PromotionStatus;
 use App\Enums\RecommendationStatus;
 use App\Enums\SaleStatus;
 use App\Models\AiRecommendation;
@@ -13,8 +14,10 @@ use App\Models\CashTransaction;
 use App\Models\Ingredient;
 use App\Models\Product;
 use App\Models\ProfitTarget;
+use App\Models\Promotion;
 use App\Models\Restaurant;
 use App\Models\Sale;
+use App\Models\SaleDetail;
 use App\Models\User;
 use App\Services\Catalog\HppCalculatorService;
 use App\Services\Catalog\InventoryService;
@@ -30,10 +33,11 @@ class AgentToolRegistry
         public InventoryService $inventoryService,
         public BundleAnalyzerService $bundleAnalyzer,
         public IngredientSimulationService $simulationService,
+        public SalesStrategyService $salesStrategy,
     ) {}
 
     /**
-     * 10 Function Declarations resmi untuk Gemini Function Calling (Read-Only + Safe Propose).
+     * 13 Function Declarations resmi untuk Gemini Function Calling (Read-Only + Safe Propose).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -178,6 +182,60 @@ class AgentToolRegistry
                     'required' => ['title', 'explanation', 'promo_price', 'product_names'],
                 ],
             ],
+            [
+                'name' => 'query_promotions_and_effectiveness',
+                'description' => 'Ambil daftar promo/bundling yang sedang aktif atau terjadwal, status antrean persetujuan rekomendasi AI (maks 5 pending), serta analisis efektivitas diskon & promo terhadap omzet dan AOV dari data transaksi kasir pada periode tertentu.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'period' => [
+                            'type' => 'STRING',
+                            'description' => 'Periode evaluasi efektivitas diskon/promo: today, 7d, week, month, last_month, atau 30d (default month).',
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'name' => 'simulate_bundle_margin',
+                'description' => 'Hitung simulasi harga promo, total HPP, margin Rupiah, margin %, dan batas aman margin >= 30% untuk kombinasi menu tertentu atau program loyalitas (misal diskon 10% atau beli 5 gratis 1 / diskon efektif 16.67%).',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'product_names' => [
+                            'type' => 'ARRAY',
+                            'items' => ['type' => 'STRING'],
+                            'description' => 'Daftar nama produk menu toko yang akan disimulasikan.',
+                        ],
+                        'discount_percent' => [
+                            'type' => 'NUMBER',
+                            'description' => 'Persentase diskon dari harga normal (misal 10 untuk 10%, atau 16.67 untuk beli 5 gratis 1).',
+                        ],
+                        'promo_price' => [
+                            'type' => 'NUMBER',
+                            'description' => 'Harga promo paket secara eksplisit dalam Rupiah (opsional, menimpa discount_percent jika diisi > 0).',
+                        ],
+                        'min_margin_percent' => [
+                            'type' => 'NUMBER',
+                            'description' => 'Batas minimum margin aman dalam persen (default 30).',
+                        ],
+                    ],
+                    'required' => ['product_names'],
+                ],
+            ],
+            [
+                'name' => 'generate_decoy_pricing',
+                'description' => 'Susun strategi Decoy Pricing 3 tier (Pilihan Dasar, Decoy Product, dan Target Utama AI) beserta HPP, harga saran, dan margin Rp per tier dari menu toko.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'product_names' => [
+                            'type' => 'ARRAY',
+                            'items' => ['type' => 'STRING'],
+                            'description' => 'Nama menu utama/minuman yang ingin dijadikan acuan 3 tier (opsional, misal ["Ayam Geprek", "Es Teh"]).',
+                        ],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -204,6 +262,9 @@ class AgentToolRegistry
             'simulate_delivery_price' => $this->simulateDeliveryPrice($args),
             'render_analytics_widget' => $this->buildWidgetPayload($restaurant, (string) ($args['widget_type'] ?? 'sales_ranking'), $args),
             'propose_bundling_promo' => $this->proposeBundlingPromo($restaurant, $user, $args),
+            'query_promotions_and_effectiveness' => $this->queryPromotionsAndEffectiveness($restaurant, (string) ($args['period'] ?? 'month')),
+            'simulate_bundle_margin' => $this->simulateBundleMargin($restaurant, $args),
+            'generate_decoy_pricing' => $this->generateDecoyPricing($restaurant, $args),
             default => ['error' => "Tool '{$toolName}' tidak tersedia."],
         };
     }
@@ -239,6 +300,7 @@ class AgentToolRegistry
             'today' => [$now->copy()->startOfDay(), $now->copy()->endOfDay()],
             '7d' => [$now->copy()->subDays(6)->startOfDay(), $now->copy()->endOfDay()],
             'week' => [$now->copy()->startOfWeek(Carbon::MONDAY), $now->copy()->endOfWeek(Carbon::SUNDAY)],
+            'last_month' => [$now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()],
             '30d' => [$now->copy()->subDays(29)->startOfDay(), $now->copy()->endOfDay()],
             default => [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()],
         };
@@ -936,7 +998,12 @@ class AgentToolRegistry
             ];
         }
 
-        $promoPrice = round((float) ($args['promo_price'] ?? ($normalPrice * 0.88)), 2);
+        $promoPrice = (float) ($args['promo_price'] ?? 0);
+        if ($promoPrice <= 0) {
+            $discountPct = max(0.0, min(90.0, (float) ($args['discount_percent'] ?? 12)));
+            $promoPrice = $normalPrice * (1 - ($discountPct / 100));
+        }
+        $promoPrice = round($promoPrice, 2);
         $estimatedMargin = $promoPrice > 0 ? round(($promoPrice - $totalHpp) / $promoPrice, 4) : 0.0;
 
         $rec = AiRecommendation::create([
@@ -961,6 +1028,263 @@ class AgentToolRegistry
             'pending_count' => $pendingCount + 1,
             'max_slots' => $maxSlots,
             'title' => $rec->title,
+            'normal_price' => round($normalPrice, 2),
+            'promo_price' => $promoPrice,
+            'estimated_margin_percent' => round($estimatedMargin * 100, 2),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function queryPromotionsAndEffectiveness(Restaurant $restaurant, string $period): array
+    {
+        [$start, $end] = $this->resolvePeriodRange($period);
+        $now = Carbon::now('Asia/Jakarta');
+
+        $promotions = Promotion::forRestaurant($restaurant)
+            ->with('details.product:id,name,selling_price')
+            ->latest('created_at')
+            ->get();
+
+        $activePromotions = [];
+        $otherPromotions = [];
+
+        foreach ($promotions as $promo) {
+            $isActiveNow = $promo->status === PromotionStatus::Approved
+                && ($promo->start_date === null || $promo->start_date->lte($now))
+                && ($promo->end_date === null || $promo->end_date->gte($now));
+
+            $normalPrice = (float) $promo->details->sum(
+                fn ($detail): float => (float) ($detail->product?->selling_price ?? 0) * max(1, (int) $detail->quantity)
+            );
+
+            $row = [
+                'id' => $promo->id,
+                'name' => $promo->name,
+                'type' => $promo->type?->value ?? 'bundling',
+                'source' => $promo->source?->value ?? 'manual',
+                'status' => $promo->displayState(),
+                'is_active_now' => $isActiveNow,
+                'promo_price' => round((float) $promo->promo_price, 2),
+                'normal_price' => round($normalPrice, 2),
+                'start_date' => $promo->start_date?->timezone('Asia/Jakarta')->toDateString(),
+                'end_date' => $promo->end_date?->timezone('Asia/Jakarta')->toDateString(),
+                'items' => $promo->details->map(fn ($detail): array => [
+                    'product_name' => $detail->product?->name ?? '-',
+                    'quantity' => (int) $detail->quantity,
+                    'role' => $detail->item_role?->value ?? 'item',
+                ])->values()->all(),
+            ];
+
+            if ($isActiveNow) {
+                $activePromotions[] = $row;
+            } else {
+                $otherPromotions[] = $row;
+            }
+        }
+
+        $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+        $pendingRecs = AiRecommendation::forRestaurant($restaurant)
+            ->pendingPromoQueue()
+            ->latest('created_at')
+            ->get();
+
+        $paidSales = Sale::forRestaurant($restaurant)
+            ->where('status', SaleStatus::Paid)
+            ->whereBetween('transaction_date', [$start, $end])
+            ->get(['id', 'total', 'discount', 'grand_total']);
+
+        $discountedSales = $paidSales->filter(fn (Sale $s): bool => (float) $s->discount > 0);
+        $nonDiscountedSales = $paidSales->filter(fn (Sale $s): bool => (float) $s->discount <= 0);
+
+        $promoDetailRows = SaleDetail::query()
+            ->selectRaw('sale_details.promotion_id, promotions.name as promotion_name, SUM(sale_details.quantity) as units_sold, SUM(sale_details.subtotal) as revenue, SUM(sale_details.quantity * sale_details.unit_cost) as total_hpp')
+            ->join('sales', 'sales.id', '=', 'sale_details.sale_id')
+            ->leftJoin('promotions', 'promotions.id', '=', 'sale_details.promotion_id')
+            ->where('sales.restaurant_id', $restaurant->id)
+            ->where('sales.status', SaleStatus::Paid->value)
+            ->whereBetween('sales.transaction_date', [$start, $end])
+            ->whereNotNull('sale_details.promotion_id')
+            ->groupBy('sale_details.promotion_id', 'promotions.name')
+            ->get()
+            ->map(function ($row): array {
+                $rev = (float) $row->revenue;
+                $hpp = (float) $row->total_hpp;
+
+                return [
+                    'promotion_id' => $row->promotion_id,
+                    'promotion_name' => $row->promotion_name ?? 'Promo Terhapus',
+                    'units_sold' => (int) $row->units_sold,
+                    'revenue' => round($rev, 2),
+                    'estimated_gross_profit' => round($rev - $hpp, 2),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $hasDiscountOrPromoData = $discountedSales->isNotEmpty() || $promoDetailRows !== [];
+
+        return [
+            'period' => $period,
+            'start_date' => $start->toDateString(),
+            'end_date' => $end->toDateString(),
+            'active_promotions_count' => count($activePromotions),
+            'active_promotions' => $activePromotions,
+            'inactive_or_scheduled_promotions' => array_slice($otherPromotions, 0, 10),
+            'pending_ai_queue' => [
+                'pending_count' => $pendingRecs->count(),
+                'max_slots' => $maxSlots,
+                'remaining_slots' => max(0, $maxSlots - $pendingRecs->count()),
+                'items' => $pendingRecs->map(fn (AiRecommendation $rec): array => [
+                    'id' => $rec->id,
+                    'title' => $rec->title,
+                    'strategy_tag' => $rec->recommendation_data['strategy_tag'] ?? '-',
+                    'promo_price' => $rec->recommendation_data['promo_price'] ?? null,
+                    'estimated_margin' => $rec->recommendation_data['estimated_margin'] ?? null,
+                ])->values()->all(),
+            ],
+            'discount_and_promo_effectiveness' => [
+                'has_discount_or_promo_data' => $hasDiscountOrPromoData,
+                'paid_transactions_total' => $paidSales->count(),
+                'paid_revenue_gross' => round((float) $paidSales->sum('total'), 2),
+                'paid_revenue_net' => round((float) $paidSales->sum('grand_total'), 2),
+                'discounted_transactions_count' => $discountedSales->count(),
+                'discounted_revenue_net' => round((float) $discountedSales->sum('grand_total'), 2),
+                'total_discount_given' => round((float) $discountedSales->sum('discount'), 2),
+                'discounted_aov' => $discountedSales->count() > 0
+                    ? round((float) $discountedSales->sum('grand_total') / $discountedSales->count(), 2)
+                    : 0.0,
+                'non_discounted_transactions_count' => $nonDiscountedSales->count(),
+                'non_discounted_revenue_net' => round((float) $nonDiscountedSales->sum('grand_total'), 2),
+                'non_discounted_aov' => $nonDiscountedSales->count() > 0
+                    ? round((float) $nonDiscountedSales->sum('grand_total') / $nonDiscountedSales->count(), 2)
+                    : 0.0,
+                'promo_item_sales' => $promoDetailRows,
+                'limitation_note' => $hasDiscountOrPromoData
+                    ? null
+                    : 'Belum ada transaksi kasir dengan diskon atau tag promotion_id pada periode ini sehingga dampak diskon terhadap omzet belum bisa dibandingkan dari histori periode tersebut.',
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function simulateBundleMargin(Restaurant $restaurant, array $args): array
+    {
+        $rawNames = array_values(array_filter(array_map(
+            fn ($v): string => trim((string) $v),
+            (array) ($args['product_names'] ?? [])
+        )));
+
+        if ($rawNames === []) {
+            return ['error' => 'Sebutkan minimal satu nama produk menu untuk disimulasikan.'];
+        }
+
+        $activeProducts = Product::forRestaurant($restaurant)
+            ->where('is_active', true)
+            ->with('recipes.ingredient')
+            ->get();
+
+        $matchedProducts = [];
+        $unmatchedNames = [];
+        $normalPrice = 0.0;
+        $totalHpp = 0.0;
+
+        foreach ($rawNames as $needle) {
+            $lowerNeedle = mb_strtolower($needle);
+            $product = $activeProducts->first(
+                fn (Product $p): bool => mb_strtolower($p->name) === $lowerNeedle
+            ) ?? $activeProducts->first(
+                fn (Product $p): bool => str_contains(mb_strtolower($p->name), $lowerNeedle)
+            );
+
+            if (! $product) {
+                $unmatchedNames[] = $needle;
+
+                continue;
+            }
+
+            $hppData = $this->hppCalculator->calculateProduct($product);
+            $sellingPrice = (float) $product->selling_price;
+            $hpp = (float) $hppData['hpp'];
+
+            $normalPrice += $sellingPrice;
+            $totalHpp += $hpp;
+            $matchedProducts[] = [
+                'id' => $product->id,
+                'name' => $product->name,
+                'selling_price' => round($sellingPrice, 2),
+                'hpp' => round($hpp, 2),
+                'margin_percent' => $sellingPrice > 0 ? round((($sellingPrice - $hpp) / $sellingPrice) * 100, 2) : 0.0,
+            ];
+        }
+
+        if ($matchedProducts === []) {
+            return [
+                'error' => 'Tidak ada produk yang cocok dengan menu aktif toko.',
+                'unmatched_names' => $unmatchedNames,
+            ];
+        }
+
+        $explicitPromoPrice = isset($args['promo_price']) ? (float) $args['promo_price'] : 0.0;
+        $discountPercent = max(0.0, min(95.0, (float) ($args['discount_percent'] ?? 0.0)));
+        $minMarginPercent = max(0.0, min(90.0, (float) ($args['min_margin_percent'] ?? 30.0)));
+
+        $promoPrice = $explicitPromoPrice > 0
+            ? round($explicitPromoPrice, 2)
+            : round($normalPrice * (1 - ($discountPercent / 100)), 2);
+
+        $discountAmount = round(max(0.0, $normalPrice - $promoPrice), 2);
+        $effectiveDiscountPercent = $normalPrice > 0 ? round(($discountAmount / $normalPrice) * 100, 2) : 0.0;
+        $estimatedProfit = round($promoPrice - $totalHpp, 2);
+        $estimatedMarginPercent = $promoPrice > 0 ? round(($estimatedProfit / $promoPrice) * 100, 2) : 0.0;
+
+        $minMarginRatio = $minMarginPercent / 100;
+        $minSafePrice = $minMarginRatio < 1 ? round($totalHpp / (1 - $minMarginRatio), 2) : 0.0;
+        $maxSafeDiscountPercent = $normalPrice > 0 && $minSafePrice > 0
+            ? round(max(0.0, (1 - ($minSafePrice / $normalPrice)) * 100), 2)
+            : 0.0;
+
+        return [
+            'matched_products' => $matchedProducts,
+            'unmatched_names' => $unmatchedNames,
+            'normal_price' => round($normalPrice, 2),
+            'total_hpp' => round($totalHpp, 2),
+            'promo_price' => $promoPrice,
+            'discount_amount' => $discountAmount,
+            'effective_discount_percent' => $effectiveDiscountPercent,
+            'estimated_profit_rp' => $estimatedProfit,
+            'estimated_margin_percent' => $estimatedMarginPercent,
+            'min_margin_percent' => $minMarginPercent,
+            'is_margin_safe' => $estimatedMarginPercent >= $minMarginPercent,
+            'min_safe_promo_price' => $minSafePrice,
+            'max_safe_discount_percent' => $maxSafeDiscountPercent,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function generateDecoyPricing(Restaurant $restaurant, array $args): array
+    {
+        $productNames = array_values(array_filter(array_map(
+            fn ($v): string => trim((string) $v),
+            (array) ($args['product_names'] ?? [])
+        )));
+
+        $decoy = $this->salesStrategy->buildDecoyForMenu($restaurant, $productNames);
+        if ($decoy === null) {
+            return ['error' => 'Minimal diperlukan 2 produk menu aktif untuk menyusun strategi Decoy Pricing 3 tier.'];
+        }
+
+        return [
+            'decoy_strategy' => $decoy,
+            'can_propose_to_queue' => true,
+            'note' => 'Owner dapat menyetujui paket Target Utama AI untuk dimasukkan ke antrean persetujuan promo (maksimal 5 slot pending) melalui propose_bundling_promo.',
         ];
     }
 }

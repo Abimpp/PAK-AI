@@ -172,24 +172,16 @@ Keterangan Jalur: Tool Loop = lolos regex streamChat() masuk ke executeLoop() de
 
 |**No**|**Pertanyaan**|**Jalur Saat Ini**|**Status**|**Catatan Audit**|
 |---|---|---|---|---|
-|61|Rekomendasikan paket bundling dari menu yang sering dibeli|Tool Loop|**BELUM**|Rumus Support/Lift sudah ada di|
-||bersamaan pelanggan.|||BusinessCalculator::bundleRecommendationsFromSales(), tapi belum jadi tool<br>AI!|
-
-
-
-5 
-
-|**No**|**Pertanyaan**|**Jalur Saat Ini**|**Status**|**Catatan Audit**|
-|---|---|---|---|---|
-|62|Buat decoy pricing 3 tier (Dasar, Decoy, Target) untuk menu ayam<br>geprek dan minuman.|Tool Loop|SEBAGIAN|Bisa dijawab teks umum, tapi tidak ada tool propose_bundling /<br>propose_sales_strategy untuk menyimpan ke antrean approval.|
-|63|Kalau Ayam Geprek + Es Teh di-bundle diskon 10%, apakah<br>margin masih aman di atas 30%?|Tool Loop|SEBAGIAN|Jika menu ada, AI hitung manual dari <data>;<br>BusinessCalculator::calculateBundle() belum jadi tool.|
-|64|Simpan usulan bundling tersebut ke daftar promo pending agar<br>bisa saya setujui nanti.|Tool Loop|**BELUM**|Belum ada tool propose_bundle dan belum ada tabel/guardrail maks 5 pending di<br>skema cj_*.|
-|65|Promo/bundle mana saja yang saat ini sedang aktif di toko saya?|SSE (No Tool)|**BELUM**|AI tidak punya tool untuk membaca cj_bundles.|
-|66|Berikan 5 ide promo untuk mendongkrak penjualan di jam sepi<br>(Senin–Rabu pukul 14.00–17.00).|Tool Loop|SIAP|Dijawab kreatif dari pengetahuan kuliner UMKM.|
-|67|Bagaimana cara menyamarkan kenaikan harga cabai rawit lewat<br>paket bundling?|Tool Loop|SEBAGIAN|Dijawab baik secara konsep; lebih akurat jika digabung data lonjakan<br>cj_price_history + cj_sale_details.|
-|68|Seberapa efektif diskon yang sudah saya kasih bulan lalu<br>terhadap omzet?|SSE (No Tool)|**BELUM**|cj_sales belum punya tracking promotion_id / efektivitas promo untuk dibaca AI.|
-|69|Apakah program loyalitas (stamp beli 5 gratis 1) cocok untuk kedai<br>kecil saya?|SSE (No Tool)|SEBAGIAN|Bisa dijawab umum; tidak bisa menghitung dampak ke margin dari data transaksi<br>nyata.|
-|70|Bagaimana cara membuat pelanggan melakukan repeat order<br>tanpa perang diskon?|SSE (No Tool)|SEBAGIAN|Dijawab umum; dibatasi aturan “maksimal 3 kalimat” sehingga kurang detail.|
+|61|Rekomendasikan paket bundling dari menu yang sering dibeli<br>bersamaan pelanggan.|Tool Loop|**SIAP**|Tool `analyze_bundle_pairs` (`BundleAnalyzerService`) menghitung Support/Lift transaksi POS & Best+Worst Seller dengan batas margin aman.|
+|62|Buat decoy pricing 3 tier (Dasar, Decoy, Target) untuk menu ayam<br>geprek dan minuman.|Tool Loop|**SIAP**|Tool `generate_decoy_pricing` (`SalesStrategyService::buildDecoyForMenu`) menyusun 3 tier lengkap beserta HPP, harga saran, dan margin Rp; opsional disimpan via `propose_bundling_promo`.|
+|63|Kalau Ayam Geprek + Es Teh di-bundle diskon 10%, apakah<br>margin masih aman di atas 30%?|Tool Loop|**SIAP**|Tool `simulate_bundle_margin` menghitung harga normal, total HPP, harga promo, margin %, `is_margin_safe`, dan `max_safe_discount_percent`.|
+|64|Simpan usulan bundling tersebut ke daftar promo pending agar<br>bisa saya setujui nanti.|Tool Loop|**SIAP**|Tool `propose_bundling_promo` menyimpan usulan ke `ai_recommendations` berstatus `pending` dengan hard-cap maksimal 5 slot pending.|
+|65|Promo/bundle mana saja yang saat ini sedang aktif di toko saya?|Tool Loop|**SIAP**|Tool `query_promotions_and_effectiveness` membaca tabel `promotions` (`active_promotions`) beserta status antrean pending AI.|
+|66|Berikan 5 ide promo untuk mendongkrak penjualan di jam sepi<br>(Senin–Rabu pukul 14.00–17.00).|Tool Loop|**SIAP**|Memadukan data jam sepi & menu aktual dari `query_sales_performance` dengan ide promo kuliner UMKM yang relevan.|
+|67|Bagaimana cara menyamarkan kenaikan harga cabai rawit lewat<br>paket bundling?|Tool Loop|**SIAP**|Menggabungkan `detect_ingredient_anomalies` (lonjakan harga bahan) dengan `analyze_bundle_pairs` / `simulate_bundle_margin` untuk menguji paket bermargin aman.|
+|68|Seberapa efektif diskon yang sudah saya kasih bulan lalu<br>terhadap omzet?|Tool Loop|**SIAP**|Tool `query_promotions_and_effectiveness` (`period=last_month`) membandingkan omzet/AOV transaksi berdiskon vs non-diskon serta `sale_details.promotion_id`, dengan catatan jujur bila periode tersebut belum memiliki data diskon/promo.|
+|69|Apakah program loyalitas (stamp beli 5 gratis 1) cocok untuk kedai<br>kecil saya?|Tool Loop|**SIAP**|Tool `simulate_bundle_margin` mensimulasikan diskon efektif `16.67%` (beli 5 gratis 1) terhadap HPP menu & AOV dari `query_sales_performance`.|
+|70|Bagaimana cara membuat pelanggan melakukan repeat order<br>tanpa perang diskon?|Tool Loop|**SIAP**|Aturan prompt poin 9 memadukan data `query_sales_performance` & `query_promotions_and_effectiveness` untuk menyusun strategi repeat order terstruktur tanpa batasan 3 kalimat.|
 
 
 
