@@ -444,4 +444,55 @@ MD;
 
         $this->assertSame(5, AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count());
     }
+
+    public function test_chat_renders_menu_comparison_widget_and_verified_grounding_sources(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+
+        $session = ChatSession::create([
+            'restaurant_id' => $restaurant->id,
+            'user_id' => $owner->id,
+            'title' => 'Riset Harga & Grafik Menu',
+        ]);
+
+        ChatMessage::create([
+            'session_id' => $session->id,
+            'sender' => ChatSender::User,
+            'message' => 'Bandingkan harga jual dan modal menu serta sumber riset pasar.',
+        ]);
+
+        ChatMessage::create([
+            'session_id' => $session->id,
+            'sender' => ChatSender::Ai,
+            'message' => 'Berikut perbandingan harga jual dan modal menu beserta sumber riset pasar.',
+            'metadata' => [
+                'widget_type' => 'menu_comparison',
+                'products' => [
+                    [
+                        'name' => 'Ayam Geprek Original',
+                        'selling_price' => 22000,
+                        'hpp' => 11500,
+                        'margin_percent' => 47.7,
+                    ],
+                ],
+                'sources' => [
+                    [
+                        'title' => 'Referensi Kuliner UMKM',
+                        'url' => 'https://example.com/kuliner-umkm',
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('ai.chat', ['session' => $session->id]))
+            ->assertOk()
+            ->assertSee('Perbandingan Harga Jual vs Modal (HPP)')
+            ->assertSee('Ayam Geprek Original')
+            ->assertSee('Sumber Riset Internet Terverifikasi (1)')
+            ->assertSee('Referensi Kuliner UMKM')
+            ->assertSee('https://example.com/kuliner-umkm');
+    }
 }

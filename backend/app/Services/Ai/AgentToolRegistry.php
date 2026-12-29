@@ -35,10 +35,11 @@ class AgentToolRegistry
         public BundleAnalyzerService $bundleAnalyzer,
         public IngredientSimulationService $simulationService,
         public SalesStrategyService $salesStrategy,
+        public GeminiClientService $gemini,
     ) {}
 
     /**
-     * 15 Function Declarations resmi untuk Gemini Function Calling (Read-Only + Safe Propose).
+     * 16 Function Declarations resmi untuk Gemini Function Calling (Read-Only + Safe Propose).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -154,7 +155,7 @@ class AgentToolRegistry
                     'properties' => [
                         'widget_type' => [
                             'type' => 'STRING',
-                            'description' => 'Jenis widget: sales_ranking, ingredient_alerts, price_history, atau cashflow.',
+                            'description' => 'Jenis widget: sales_ranking, ingredient_alerts, price_history, cashflow, atau menu_comparison.',
                         ],
                         'ingredient_name' => [
                             'type' => 'STRING',
@@ -275,6 +276,24 @@ class AgentToolRegistry
                     ],
                 ],
             ],
+            [
+                'name' => 'research_market_and_trends',
+                'description' => 'Lakukan riset harga pasaran menu, tren kuliner viral Indonesia, atau kompetitor lokal via Google Search Grounding dan kembalikan ringkasan serta daftar sumber tautan terverifikasi.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'query' => [
+                            'type' => 'STRING',
+                            'description' => 'Topik riset pasar/tren/kompetitor yang ingin dicari (misal "harga pasaran ayam sambal matah Indonesia").',
+                        ],
+                        'include_store_location' => [
+                            'type' => 'BOOLEAN',
+                            'description' => 'Sertakan alamat/kota restoran dari profil bila tersedia (default true).',
+                        ],
+                    ],
+                    'required' => ['query'],
+                ],
+            ],
         ];
     }
 
@@ -310,6 +329,7 @@ class AgentToolRegistry
                 (string) ($args['period'] ?? 'month'),
                 isset($args['ingredient_filter']) ? (string) $args['ingredient_filter'] : null,
             ),
+            'research_market_and_trends' => $this->researchMarketAndTrends($restaurant, $args),
             default => ['error' => "Tool '{$toolName}' tidak tersedia."],
         };
     }
@@ -921,6 +941,23 @@ class AgentToolRegistry
      */
     public function buildWidgetPayload(Restaurant $restaurant, string $widgetType, array $args = []): array
     {
+        if ($widgetType === 'menu_comparison') {
+            $catalog = $this->listProductsWithHpp($restaurant);
+            $products = array_map(fn (array $row): array => [
+                'name' => $row['name'],
+                'selling_price' => round((float) ($row['selling_price'] ?? 0), 2),
+                'hpp' => round((float) ($row['hpp'] ?? 0), 2),
+                'profit_per_portion' => round((float) ($row['profit_per_portion'] ?? 0), 2),
+                'margin_percent' => round((float) ($row['margin_percent'] ?? 0), 2),
+            ], $catalog['products'] ?? []);
+
+            return [
+                'widget_type' => 'menu_comparison',
+                'products' => $products,
+                'count' => count($products),
+            ];
+        }
+
         if ($widgetType === 'cashflow') {
             $series = $this->dashboardAnalytics->cashflowService->dailySeries($restaurant, 30);
 
@@ -1563,6 +1600,47 @@ class AgentToolRegistry
                 'has_supplier_directory' => false,
                 'note' => 'Database toko belum menyimpan tabel daftar/kontak supplier maupun harga pasar supplier eksternal secara real-time; gunakan patokan harga beli terakhir di atas sebagai pembanding saat survei supplier lokal.',
             ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function researchMarketAndTrends(Restaurant $restaurant, array $args): array
+    {
+        $rawQuery = trim((string) ($args['query'] ?? ''));
+        if ($rawQuery === '') {
+            return ['error' => 'Topik riset pasar tidak boleh kosong.'];
+        }
+
+        $includeLocation = (bool) ($args['include_store_location'] ?? true);
+        $storeAddress = trim((string) ($restaurant->address ?? ''));
+        $locationConfigured = $storeAddress !== '';
+
+        $effectiveQuery = $includeLocation && $locationConfigured
+            ? "{$rawQuery} (lokasi referensi: {$storeAddress})"
+            : $rawQuery;
+
+        $resp = $this->gemini->generateGroundedSearch($effectiveQuery);
+
+        if (! $resp['ok']) {
+            return [
+                'error' => $resp['error'] ?? 'Pencarian riset pasar gagal dijalankan.',
+                'location_configured' => $locationConfigured,
+                'store_address' => $locationConfigured ? $storeAddress : null,
+            ];
+        }
+
+        return [
+            'query' => $rawQuery,
+            'location_configured' => $locationConfigured,
+            'store_address' => $locationConfigured ? $storeAddress : null,
+            'summary' => $resp['text'],
+            'sources' => $resp['sources'],
+            'sources_count' => count($resp['sources']),
+            'model' => $resp['model'],
+            'latency_ms' => $resp['latency_ms'],
         ];
     }
 }

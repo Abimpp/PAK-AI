@@ -392,4 +392,51 @@ class AiBundlingAndEngineTest extends TestCase
         $emptyForecast = $registry->execute($otherRestaurant, $otherOwner, 'forecast_ingredient_purchase');
         $this->assertFalse($emptyForecast['has_sales_history']);
     }
+
+    public function test_agent_tools_cover_category_9_menu_comparison_widget_and_grounded_market_research(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+        $restaurant->update(['address' => 'Jl. Kaliurang KM 5, Sleman, Yogyakarta']);
+        $registry = app(AgentToolRegistry::class);
+
+        // 1. Widget grafik perbandingan harga jual vs modal (HPP) semua menu
+        $comparison = $registry->execute($restaurant, $owner, 'render_analytics_widget', [
+            'widget_type' => 'menu_comparison',
+        ]);
+        $this->assertSame('menu_comparison', $comparison['widget_type']);
+        $this->assertGreaterThan(0, $comparison['count']);
+        $this->assertArrayHasKey('selling_price', $comparison['products'][0]);
+        $this->assertArrayHasKey('hpp', $comparison['products'][0]);
+        $this->assertArrayHasKey('margin_percent', $comparison['products'][0]);
+
+        // 2. Riset pasar dengan Google Search Grounding & sumber tautan terverifikasi
+        config(['pakai.gemini.api_key' => 'test-fake-key']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => 'Harga pasaran Ayam Geprek Sambal Matah di Yogyakarta berkisar Rp 18.000 - Rp 25.000 per porsi.',
+                        ]],
+                    ],
+                    'groundingMetadata' => [
+                        'groundingChunks' => [
+                            ['web' => ['uri' => 'https://example.com/riset-kuliner', 'title' => 'Riset Harga Kuliner Jogja']],
+                            ['web' => ['uri' => 'javascript:alert(1)', 'title' => 'Unsafe Link']],
+                        ],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $research = $registry->execute($restaurant, $owner, 'research_market_and_trends', [
+            'query' => 'harga pasaran ayam geprek sambal matah',
+        ]);
+        $this->assertTrue($research['location_configured']);
+        $this->assertSame('Jl. Kaliurang KM 5, Sleman, Yogyakarta', $research['store_address']);
+        $this->assertSame(1, $research['sources_count']);
+        $this->assertSame('https://example.com/riset-kuliner', $research['sources'][0]['url']);
+    }
 }

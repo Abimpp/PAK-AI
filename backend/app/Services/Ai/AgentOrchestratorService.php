@@ -568,7 +568,12 @@ class AgentOrchestratorService
             .'panggil query_inventory_and_waste_summary (atau detect_ingredient_anomalies) untuk mengecek stok di bawah minimum, estimasi teoritis kerugian waste dari waste_rate, dan patokan harga beli bahan terakhir; '
             .'panggil forecast_ingredient_purchase bila Owner meminta perkiraan belanja bahan dengan target kenaikan penjualan tertentu (misal +30% akhir pekan); '
             .'jelaskan secara jujur bahwa estimasi kerugian waste bersifat teoritis karena belum ada waste log fisik harian dan database belum menyimpan direktori nama/harga supplier eksternal (dilarang mengarang nama/harga supplier); '
-            .'dan untuk strategi musim sepi pasca-Lebaran atau Ramadan, padukan data arus kas & simulasi omzet turun 20% dari query_cashflow_and_target dengan stok/performa menu dari query_sales_performance.';
+            .'dan untuk strategi musim sepi pasca-Lebaran atau Ramadan, padukan data arus kas & simulasi omzet turun 20% dari query_cashflow_and_target dengan stok/performa menu dari query_sales_performance. '
+            .'11) Untuk riset pasar, harga pasaran, tren kuliner viral, kompetitor lokal, grafik/tabel perbandingan menu, atau strategi konten & validasi menu baru: '
+            .'panggil research_market_and_trends untuk riset pasar/tren/kompetitor dan sertakan tautan sumber terverifikasi bila tersedia (jika location_configured bernilai false saat Owner menanyakan kompetitor di kotanya, beri tahu bahwa alamat restoran belum diisi di Pengaturan dan minta nama kotanya); '
+            .'panggil render_analytics_widget dengan widget_type=menu_comparison bila Owner meminta grafik perbandingan harga jual dan modal semua menu, atau panggil list_products_with_hpp bila meminta tabel perbandingan modal/harga/margin/BEP; '
+            .'untuk caption media sosial atau kalender konten 30 hari, tulis lengkap dan terstruktur tanpa memotong panjang jawaban; '
+            .'dan untuk validasi menu baru sebelum permanen, padukan list_products_with_hpp, query_sales_performance (Menu Engineering), serta uji promo terbatas lewat simulate_bundle_margin.';
 
         // Ambil 12 pesan terbaru lalu balik ke urutan kronologis (terlama -> terbaru), lewati pesan error sistem
         $history = $session->messages()
@@ -598,12 +603,13 @@ class AgentOrchestratorService
 
         $toolTraces = [];
         $widgetMetadata = null;
+        $groundingSources = [];
         $replyText = '';
         $declarations = $this->toolRegistry->declarations();
         $maxSteps = 5;
 
         for ($step = 1; $step <= $maxSteps; $step++) {
-            $resp = $this->gemini->generateContent($contents, $system, $declarations, 2048);
+            $resp = $this->gemini->generateContent($contents, $system, $declarations, 3072);
 
             if (! $resp['ok']) {
                 $errorDetail = $resp['error'] ?? 'Layanan Gemini tidak merespons.';
@@ -645,6 +651,17 @@ class AgentOrchestratorService
                     $widgetMetadata = $toolOut;
                 }
 
+                if ($call['name'] === 'research_market_and_trends' && ! empty($toolOut['sources']) && is_array($toolOut['sources'])) {
+                    foreach ($toolOut['sources'] as $source) {
+                        if (is_array($source) && ! empty($source['url'])) {
+                            $groundingSources[(string) $source['url']] = [
+                                'title' => (string) ($source['title'] ?? $source['url']),
+                                'url' => (string) $source['url'],
+                            ];
+                        }
+                    }
+                }
+
                 $trace = [
                     'step_order' => count($toolTraces) + 1,
                     'tool_name' => $call['name'],
@@ -682,6 +699,9 @@ class AgentOrchestratorService
         }
 
         $metadata = $widgetMetadata ?? [];
+        if ($groundingSources !== []) {
+            $metadata['sources'] = array_values($groundingSources);
+        }
         if ($toolTraces !== []) {
             $metadata['tool_traces'] = $this->formatToolTraces($toolTraces);
         }

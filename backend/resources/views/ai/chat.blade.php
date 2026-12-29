@@ -225,6 +225,11 @@
                                     : 0));
                                 $cashInTotal = array_sum(array_map('floatval', $cashInValues));
                                 $cashOutTotal = array_sum(array_map('floatval', $cashOutValues));
+                                $menuComparisonProducts = is_array($meta['products'] ?? null) ? $meta['products'] : [];
+                                $groundingSources = array_values(array_filter(
+                                    is_array($meta['sources'] ?? null) ? $meta['sources'] : [],
+                                    fn ($s): bool => is_array($s) && is_string($s['url'] ?? null) && preg_match('#^https?://#i', $s['url']) === 1
+                                ));
                                 $toolTraces = is_array($meta['tool_traces'] ?? null) ? $meta['tool_traces'] : [];
                                 $showBundleActions = ! $isError && ($widgetType === 'sales_ranking' || ! empty($meta['suggested_bundle']));
                             @endphp
@@ -432,6 +437,66 @@
                                                 </div>
                                             @endif
                                         </section>
+                                    @endif
+
+                                    @if ($widgetType === 'menu_comparison' && $menuComparisonProducts !== [])
+                                        @php
+                                            $maxMenuComp = max(1, (float) max(array_map(
+                                                fn ($p): float => max((float) ($p['selling_price'] ?? 0), (float) ($p['hpp'] ?? 0)),
+                                                $menuComparisonProducts
+                                            )));
+                                        @endphp
+                                        <section class="space-y-2.5 rounded-xl border border-emerald-200/90 bg-emerald-50/25 p-3.5" aria-label="Perbandingan harga jual dan modal menu">
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <h3 class="text-xs font-bold text-ink">Perbandingan Harga Jual vs Modal (HPP)</h3>
+                                                <div class="flex gap-3 text-[11px] text-ink-muted">
+                                                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-brand"></span>Harga Jual</span>
+                                                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-amber-500"></span>Modal HPP</span>
+                                                </div>
+                                            </div>
+                                            <ul class="divide-y divide-emerald-100/80">
+                                                @foreach ($menuComparisonProducts as $item)
+                                                    @php
+                                                        $itemPrice = max(0, (float) ($item['selling_price'] ?? 0));
+                                                        $itemHpp = max(0, (float) ($item['hpp'] ?? 0));
+                                                        $itemMarginPct = (float) ($item['margin_percent'] ?? 0);
+                                                        $priceWidth = max(4, (int) round(($itemPrice / $maxMenuComp) * 100));
+                                                        $hppWidth = max(4, (int) round(($itemHpp / $maxMenuComp) * 100));
+                                                    @endphp
+                                                    <li class="space-y-1 py-2">
+                                                        <div class="flex items-center justify-between gap-2 text-xs">
+                                                            <span class="truncate font-semibold text-ink">{{ $item['name'] ?? '-' }}</span>
+                                                            <span class="shrink-0 text-[11px] text-ink-muted tabular-nums">
+                                                                Jual {{ \App\Support\Format::rupiah($itemPrice) }} &middot; HPP {{ \App\Support\Format::rupiah($itemHpp) }} ({{ number_format($itemMarginPct, 1) }}%)
+                                                            </span>
+                                                        </div>
+                                                        <div class="space-y-1">
+                                                            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                                                                <div class="h-full rounded-full bg-brand" style="width: {{ $priceWidth }}%"></div>
+                                                            </div>
+                                                            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                                                                <div class="h-full rounded-full bg-amber-500" style="width: {{ $hppWidth }}%"></div>
+                                                            </div>
+                                                        </div>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </section>
+                                    @endif
+
+                                    @if (! $isError && $groundingSources !== [])
+                                        <div class="rounded-xl border border-indigo-200/80 bg-indigo-50/40 px-3.5 py-2.5 text-xs">
+                                            <p class="font-semibold text-ink">Sumber Riset Internet Terverifikasi ({{ count($groundingSources) }})</p>
+                                            <ul class="mt-1.5 list-disc space-y-1 pl-4">
+                                                @foreach ($groundingSources as $source)
+                                                    <li>
+                                                        <a href="{{ $source['url'] }}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-ai-ink underline decoration-indigo-300 underline-offset-2 hover:text-ai">
+                                                            {{ $source['title'] ?? $source['url'] }}
+                                                        </a>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
                                     @endif
 
                                     {{-- Collapsible Jejak Tool Calling --}}

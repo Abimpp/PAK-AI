@@ -391,6 +391,80 @@ function renderCashflowWidget(meta) {
     `;
 }
 
+function renderMenuComparisonWidget(meta) {
+    const products = Array.isArray(meta.products) ? meta.products : [];
+    if (products.length === 0) {
+        return '';
+    }
+
+    const maxVal = Math.max(1, ...products.map((p) => Math.max(Number(p.selling_price) || 0, Number(p.hpp) || 0)));
+    const rows = products.map((p) => {
+        const price = Math.max(0, Number(p.selling_price) || 0);
+        const hpp = Math.max(0, Number(p.hpp) || 0);
+        const marginPct = Number(p.margin_percent) || 0;
+        const priceWidth = Math.max(4, Math.round((price / maxVal) * 100));
+        const hppWidth = Math.max(4, Math.round((hpp / maxVal) * 100));
+
+        return `
+            <li class="space-y-1 py-2">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="truncate font-semibold text-ink">${escapeHtml(p.name || '-')}</span>
+                    <span class="shrink-0 text-[11px] text-ink-muted tabular-nums">
+                        Jual ${formatRupiah(price)} &middot; HPP ${formatRupiah(hpp)} (${marginPct.toFixed(1)}%)
+                    </span>
+                </div>
+                <div class="space-y-1">
+                    <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div class="h-full rounded-full bg-brand" style="width: ${priceWidth}%"></div>
+                    </div>
+                    <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div class="h-full rounded-full bg-amber-500" style="width: ${hppWidth}%"></div>
+                    </div>
+                </div>
+            </li>
+        `;
+    }).join('');
+
+    return `
+        <section class="space-y-2.5 rounded-xl border border-emerald-200/90 bg-emerald-50/25 p-3.5" aria-label="Perbandingan harga jual dan modal menu">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-bold text-ink">Perbandingan Harga Jual vs Modal (HPP)</h3>
+                <div class="flex gap-3 text-[11px] text-ink-muted">
+                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-brand"></span>Harga Jual</span>
+                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-amber-500"></span>Modal HPP</span>
+                </div>
+            </div>
+            <ul class="divide-y divide-emerald-100/80">${rows}</ul>
+        </section>
+    `;
+}
+
+function renderSourcesList(sources) {
+    if (!Array.isArray(sources) || sources.length === 0) {
+        return '';
+    }
+
+    const valid = sources.filter((s) => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url));
+    if (valid.length === 0) {
+        return '';
+    }
+
+    const items = valid.map((s) => `
+        <li>
+            <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-ai-ink underline decoration-indigo-300 underline-offset-2 hover:text-ai">
+                ${escapeHtml(s.title || s.url)}
+            </a>
+        </li>
+    `).join('');
+
+    return `
+        <div class="rounded-xl border border-indigo-200/80 bg-indigo-50/40 px-3.5 py-2.5 text-xs">
+            <p class="font-semibold text-ink">Sumber Riset Internet Terverifikasi (${valid.length})</p>
+            <ul class="mt-1.5 list-disc space-y-1 pl-4">${items}</ul>
+        </div>
+    `;
+}
+
 function renderToolTraces(traces) {
     if (!Array.isArray(traces) || traces.length === 0) {
         return '';
@@ -558,8 +632,11 @@ export function initAiChatPage() {
             widgetHtml = renderPriceHistoryWidget(meta);
         } else if (!isError && meta.widget_type === 'cashflow') {
             widgetHtml = renderCashflowWidget(meta);
+        } else if (!isError && meta.widget_type === 'menu_comparison') {
+            widgetHtml = renderMenuComparisonWidget(meta);
         }
 
+        const sourcesHtml = !isError ? renderSourcesList(meta.sources) : '';
         const tracesHtml = renderToolTraces(meta.tool_traces);
         const showBundleActions = !isError && (meta.widget_type === 'sales_ranking' || Boolean(meta.suggested_bundle));
         const actionsHtml = showBundleActions
@@ -606,6 +683,7 @@ export function initAiChatPage() {
             <div ${isError ? 'role="alert"' : ''} class="min-w-0 flex-1 space-y-4 rounded-2xl rounded-tl-sm border p-4 shadow-xs sm:p-5 ${cardClasses}">
                 ${bodyHtml}
                 ${widgetHtml}
+                ${sourcesHtml}
                 ${tracesHtml}
                 ${actionsHtml}
                 <p class="text-[11px] font-medium text-ink-muted tabular-nums">

@@ -206,16 +206,16 @@ Keterangan Jalur: Tool Loop = lolos regex streamChat() masuk ke executeLoop() de
 
 |**No**|**Pertanyaan**|**Jalur Saat Ini**|**Status**|**Catatan Audit**|
 |---|---|---|---|---|
-|81|Bandingkan harga jual pasaran Ayam Sambal Matah, Geprek<br>Mozzarella, dan Chicken Nanban.|Tool Loop|SIAP|Didukung HybridAnalyzer (analyze_market_and_store + Google Search<br>Grounding).|
-|82|Apa tren makanan/minuman ayam kekinian yang sedang viral di<br>Indonesia tahun ini?|Tool Loop|SEBAGIAN|Bergantung pada ketersediaan google_search grounding di API key; error API<br>gagal diam-diam tanpa log detail.|
-|83|Buatkan grafik perbandingan harga jual dan modal semua menu<br>saya.|Tool Loop|SIAP|Didukung render_chart multi-seri (bar/line/pie).|
-|84|Buatkan tabel perbandingan modal, harga, margin, dan target<br>semua menu saya.|Tool Loop|SIAP|Didukung <data> + Markdown table renderer di index.blade.php.|
-|85|Siapa saja kompetitor ayam geprek di kota saya dan berapa harga<br>rata-rata mereka?|Tool Loop|SEBAGIAN|Profil restoran (cj_*) belum menyimpan kota/alamat, jadi riset pasar internet tidak<br>terarah ke lokasi UMKM.|
-|86|Buatkan 3 caption Instagram/TikTok untuk promosi menu baru<br>Ayam Geprek Sambal Matah.|Tool Loop|SIAP|Dijawab baik; bisa makin tajam jika maxOutputTokens / batas 3 kalimat<br>dilonggarkan untuk konten sosmed.|
-|87|Buatkan kalender konten media sosial 30 hari untuk usaha ayam<br>geprek target mahasiswa.|Tool Loop|SEBAGIAN|Instruksi “maksimal 3 kalimat atau daftar singkat” dan maxOutputTokens = 1024<br>sering memotong/memendekkan kalender 30 hari.|
-|88|Apa strategi menghadapi kompetitor yang banting harga di<br>sebelah warung saya?|Tool Loop|SIAP|Dijawab baik dari strategi value/bundling.|
-|89|Bagaimana cara memvalidasi menu baru sebelum dimasukkan ke<br>buku menu permanen?|Tool Loop|SEBAGIAN|Bisa dijawab umum; tidak menautkan ke fitur eksperimen/monitoring pasca-<br>peluncuran.|
-|90|Tampilkan sumber link riset internet saat kamu menyebutkan<br>harga pasaran.|Tool Loop|SEBAGIAN|HybridAnalyzer mengambil groundingChunks (sources), tapi tidak<br>disimpan/dirender ke UI sebagai daftar tautan terverifikasi — hanya diringkas<br>ulang oleh LLM.|
+|81|Bandingkan harga jual pasaran Ayam Sambal Matah, Geprek<br>Mozzarella, dan Chicken Nanban.|Tool Loop|**SIAP**|Tool `research_market_and_trends` (`GeminiClientService::generateGroundedSearch`) memakai Google Search Grounding dengan sumber tautan terverifikasi.|
+|82|Apa tren makanan/minuman ayam kekinian yang sedang viral di<br>Indonesia tahun ini?|Tool Loop|**SIAP**|Tool `research_market_and_trends` menelusuri tren via `google_search` grounding dan mengembalikan error eksplisit bila API key/grounding gagal.|
+|83|Buatkan grafik perbandingan harga jual dan modal semua menu<br>saya.|Tool Loop|**SIAP**|Tool `render_analytics_widget` (`widget_type=menu_comparison`) merender grafik perbandingan Harga Jual vs Modal (HPP) di chat dinamis (`ai-chat.js`) dan riwayat (`chat.blade.php`).|
+|84|Buatkan tabel perbandingan modal, harga, margin, dan target<br>semua menu saya.|Tool Loop|**SIAP**|Tool `list_products_with_hpp` menyediakan HPP, harga jual, margin %, harga saran, dan BEP untuk dirender sebagai tabel Markdown.|
+|85|Siapa saja kompetitor ayam geprek di kota saya dan berapa harga<br>rata-rata mereka?|Tool Loop|**SIAP**|`research_market_and_trends` menyertakan `restaurants.address` bila terisi (`location_configured=true`), atau meminta kota secara jujur bila profil alamat belum diisi.|
+|86|Buatkan 3 caption Instagram/TikTok untuk promosi menu baru<br>Ayam Geprek Sambal Matah.|Tool Loop|**SIAP**|Batas `maxOutputTokens` dinaikkan ke 3072 dan aturan prompt poin 11 membebaskan pembuatan caption tanpa pemotongan 3 kalimat.|
+|87|Buatkan kalender konten media sosial 30 hari untuk usaha ayam<br>geprek target mahasiswa.|Tool Loop|**SIAP**|Aturan prompt poin 11 + `maxOutputTokens=3072` memungkinkan kalender konten 30 hari ditulis lengkap dan terstruktur.|
+|88|Apa strategi menghadapi kompetitor yang banting harga di<br>sebelah warung saya?|Tool Loop|**SIAP**|Memadukan strategi value/bundling & Decoy Pricing dengan data margin toko.|
+|89|Bagaimana cara memvalidasi menu baru sebelum dimasukkan ke<br>buku menu permanen?|Tool Loop|**SIAP**|Aturan prompt poin 11 menautkan validasi menu baru ke `list_products_with_hpp`, `query_sales_performance` (Menu Engineering), dan uji promo terbatas via `simulate_bundle_margin`.|
+|90|Tampilkan sumber link riset internet saat kamu menyebutkan<br>harga pasaran.|Tool Loop|**SIAP**|`GeminiClientService::extractGroundingSources` mengekstrak `groundingChunks` terverifikasi (`https?://`) ke `metadata.sources` dan merendernya di UI chat (`ai-chat.js` & `chat.blade.php`).|
 
 
 
