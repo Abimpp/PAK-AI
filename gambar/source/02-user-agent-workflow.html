@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>02 User & Agent Workflow PAK-AI</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #FFFFFF; width: 1200px; height: 860px; overflow: hidden; }
+</style>
+</head>
+<body>
+<svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" width="1200" height="860" style="display:block;background:#FFFFFF;">
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; }
+      .title { font-size: 20px; font-weight: 800; fill: #0F172A; }
+      .subtitle { font-size: 12.2px; font-weight: 500; fill: #475569; }
+      .lane-title { font-size: 12.5px; font-weight: 800; }
+      .lane-sub { font-size: 10.2px; font-weight: 600; opacity: 0.85; }
+      .box-title { font-size: 12.2px; font-weight: 700; fill: #0F172A; }
+      .box-body { font-size: 10.8px; font-weight: 500; fill: #334155; }
+      .step-num { font-size: 11px; font-weight: 800; fill: #FFFFFF; }
+      .edge-lbl { font-size: 9.8px; font-weight: 700; }
+      .gate-t { font-size: 11px; font-weight: 800; fill: #92400E; }
+      .gate-b { font-size: 10px; font-weight: 500; fill: #78350F; }
+    </style>
+    <marker id="m-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#0F766E"/>
+    </marker>
+    <marker id="m-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#4F46E5"/>
+    </marker>
+    <marker id="m-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#D97706"/>
+    </marker>
+    <marker id="m-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#DC2626"/>
+    </marker>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="0" y="0" width="1200" height="860" fill="#FFFFFF"/>
+  <rect x="14" y="14" width="1172" height="832" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="14" y="14" width="1172" height="68" rx="14" fill="#F8FAFC"/>
+  <rect x="14" y="64" width="1172" height="18" fill="#F8FAFC"/>
+  <line x1="14" y1="82" x2="1186" y2="82" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="34" y="29" width="8" height="38" rx="4" fill="#4F46E5"/>
+  <text x="54" y="47" class="title">Alur Kerja Pengguna &amp; Interaksi Agen AI (User &amp; Agent Workflow)</text>
+  <text x="54" y="67" class="subtitle">Swimlane Terpadu: Task Decomposition • Tool Calling (18 Tools) • Audit Execution Log • 3 Gerbang Human-in-the-Loop</text>
+  <rect x="976" y="34" width="188" height="28" rx="14" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.2"/>
+  <text x="1070" y="52" text-anchor="middle" font-size="10" font-weight="800" fill="#4F46E5">0 AUTO-EKSEKUSI KRITIS</text>
+
+  <!-- ==================== 4 SWIMLANES ==================== -->
+  <!-- Lane 1: Owner (x=30..295, w=265) -->
+  <rect x="30" y="96" width="268" height="712" rx="8" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1.2"/>
+  <rect x="30" y="96" width="268" height="48" rx="8" fill="#0F766E"/>
+  <rect x="30" y="130" width="268" height="14" fill="#0F766E"/>
+  <text x="164" y="117" text-anchor="middle" class="lane-title" fill="#FFFFFF">1. Pemilik UMKM (Owner)</text>
+  <text x="164" y="134" text-anchor="middle" class="lane-sub" fill="#CCFBF1">Antarmuka Web PAK-AI</text>
+
+  <!-- Lane 2: Orchestrator (x=312..588, w=276) -->
+  <rect x="312" y="96" width="276" height="712" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="312" y="96" width="276" height="48" rx="8" fill="#334155"/>
+  <rect x="312" y="130" width="276" height="14" fill="#334155"/>
+  <text x="450" y="117" text-anchor="middle" class="lane-title" fill="#FFFFFF">2. Orchestrator &amp; Guard</text>
+  <text x="450" y="134" text-anchor="middle" class="lane-sub" fill="#E2E8F0">AgentOrchestratorService</text>
+
+  <!-- Lane 3: Tools & Gemini (x=602..878, w=276) -->
+  <rect x="602" y="96" width="276" height="712" rx="8" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.2"/>
+  <rect x="602" y="96" width="276" height="48" rx="8" fill="#4F46E5"/>
+  <rect x="602" y="130" width="276" height="14" fill="#4F46E5"/>
+  <text x="740" y="117" text-anchor="middle" class="lane-title" fill="#FFFFFF">3. Tools &amp; Gemini API</text>
+  <text x="740" y="134" text-anchor="middle" class="lane-sub" fill="#E0E7FF">AgentToolRegistry (18 Tools)</text>
+
+  <!-- Lane 4: HITL Gates & DB (x=892..1170, w=278) -->
+  <rect x="892" y="96" width="278" height="712" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.2"/>
+  <rect x="892" y="96" width="278" height="48" rx="8" fill="#D97706"/>
+  <rect x="892" y="130" width="278" height="14" fill="#D97706"/>
+  <text x="1031" y="117" text-anchor="middle" class="lane-title" fill="#FFFFFF">4. Gerbang HITL &amp; MySQL DB</text>
+  <text x="1031" y="134" text-anchor="middle" class="lane-sub" fill="#FEF3C7">Approval Manusia → Eksekusi</text>
+
+  <!-- ==================== STEP 1: Owner Trigger ==================== -->
+  <rect x="46" y="166" width="236" height="82" rx="9" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+  <circle cx="66" cy="186" r="11" fill="#0F766E"/>
+  <text x="66" y="190" text-anchor="middle" class="step-num">1</text>
+  <text x="84" y="190" class="box-title">Instruksi / Trigger Aksi</text>
+  <text x="60" y="211" class="box-body">• Pertanyaan AI Chatbot (/ai/chat)</text>
+  <text x="60" y="226" class="box-body">• Generate Bundling (/ai/bundling)</text>
+  <text x="60" y="241" class="box-body">• Analisis Bahan (/ai/ingredients)</text>
+
+  <!-- ==================== STEP 2: Prompt Guard ==================== -->
+  <polygon points="450,162 562,207 450,252 338,207" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <circle cx="388" cy="180" r="10" fill="#334155"/>
+  <text x="388" y="184" text-anchor="middle" class="step-num" font-size="10">2</text>
+  <text x="450" y="201" text-anchor="middle" class="box-title" font-size="11">Prompt Injection</text>
+  <text x="450" y="216" text-anchor="middle" class="box-title" font-size="11">Guard Aman?</text>
+  <text x="450" y="229" text-anchor="middle" class="box-body" font-size="9">Cek injeksi &amp; secret</text>
+
+  <!-- Blocked Box (below diamond on right inside Lane 2) -->
+  <rect x="330" y="282" width="240" height="50" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
+  <text x="450" y="303" text-anchor="middle" font-size="11.2" font-weight="700" fill="#B91C1C">Tolak &amp; Catat Pelanggaran</text>
+  <text x="450" y="320" text-anchor="middle" font-size="10" fill="#991B1B">tool: security_prompt_guard (error)</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="282" y1="207" x2="335" y2="207" stroke="#0F766E" stroke-width="2" marker-end="url(#m-teal)"/>
+  <!-- Arrow 2 -> Blocked -->
+  <line x1="450" y1="252" x2="450" y2="279" stroke="#DC2626" stroke-width="1.8" marker-end="url(#m-red)"/>
+  <rect x="456" y="255" width="38" height="15" rx="3" fill="#FFFFFF"/>
+  <text x="475" y="266" text-anchor="middle" class="edge-lbl" fill="#DC2626">Tidak</text>
+  <!-- Blocked -> back to Owner -->
+  <path d="M 330 307 L 164 307 L 164 251" fill="none" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#m-red)"/>
+  <rect x="190" y="298" width="114" height="16" rx="3" fill="#FFFFFF"/>
+  <text x="247" y="309" text-anchor="middle" class="edge-lbl" fill="#B91C1C">Pesan penolakan sopan</text>
+
+  <!-- ==================== STEP 3: Task Decomposition ==================== -->
+  <rect x="330" y="358" width="240" height="80" rx="9" fill="#FFFFFF" stroke="#334155" stroke-width="1.6"/>
+  <circle cx="350" cy="378" r="11" fill="#334155"/>
+  <text x="350" y="382" text-anchor="middle" class="step-num">3</text>
+  <text x="368" y="382" class="box-title">Task Decomposition</text>
+  <text x="344" y="402" class="box-body">• Susun konteks restoran &amp; 12 pesan</text>
+  <text x="344" y="417" class="box-body">• Pecah tugas ke sub-langkah otonom</text>
+  <text x="344" y="432" class="box-body">• Loop function-calling (maks. 5 step)</text>
+
+  <!-- Arrow Guard (Ya) -> Step 3 routed smoothly on right of Blocked -->
+  <path d="M 562 207 L 580 207 L 580 390 L 573 390" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#m-slate)"/>
+  <rect x="556" y="256" width="28" height="16" rx="3" fill="#FFFFFF"/>
+  <text x="570" y="267" text-anchor="middle" class="edge-lbl" fill="#15803D">Ya</text>
+
+  <!-- ==================== STEP 4a & 4b: Gemini + 18 Tools ==================== -->
+  <rect x="618" y="350" width="244" height="66" rx="9" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.6"/>
+  <circle cx="638" cy="370" r="11" fill="#4F46E5"/>
+  <text x="638" y="374" text-anchor="middle" class="step-num">4a</text>
+  <text x="656" y="374" class="box-title">Gemini REST API</text>
+  <text x="632" y="393" class="box-body">3-Model Fallback + Auto-Retry 400</text>
+  <text x="632" y="407" class="box-body">Pilih tool &amp; parameter terstruktur</text>
+
+  <rect x="618" y="440" width="244" height="92" rx="9" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.6"/>
+  <circle cx="638" cy="460" r="11" fill="#4F46E5"/>
+  <text x="638" y="464" text-anchor="middle" class="step-num">4b</text>
+  <text x="656" y="464" class="box-title">Eksekusi 18 Tools</text>
+  <text x="632" y="484" class="box-body">• Query DB (forRestaurant scope)</text>
+  <text x="632" y="499" class="box-body">• Kalkulasi HPP, Support/Lift, Skor</text>
+  <text x="632" y="514" class="box-body">• Google Search Grounding (URL)</text>
+  <text x="632" y="527" class="box-body" fill="#4F46E5" font-weight="700">• propose_bundling_promo (pending)</text>
+
+  <!-- Arrow 3 -> 4a -->
+  <line x1="570" y1="406" x2="615" y2="385" stroke="#4F46E5" stroke-width="2" marker-end="url(#m-indigo)"/>
+  <!-- Arrow 4a -> 4b -->
+  <line x1="740" y1="416" x2="740" y2="437" stroke="#4F46E5" stroke-width="2" marker-end="url(#m-indigo)"/>
+  <rect x="748" y="418" width="76" height="15" rx="3" fill="#FFFFFF"/>
+  <text x="786" y="429" text-anchor="middle" class="edge-lbl" fill="#4F46E5">Function Call</text>
+
+  <!-- ==================== STEP 5: Audit Execution Log ==================== -->
+  <rect x="330" y="476" width="240" height="68" rx="9" fill="#FFFFFF" stroke="#475569" stroke-width="1.6"/>
+  <circle cx="350" cy="496" r="11" fill="#475569"/>
+  <text x="350" y="500" text-anchor="middle" class="step-num">5</text>
+  <text x="368" y="500" class="box-title">Audit Execution Log</text>
+  <text x="344" y="520" class="box-body">Simpan ke agent_execution_logs:</text>
+  <text x="344" y="534" class="box-body">step_order, tool_name, latency_ms</text>
+
+  <!-- Arrow 4b -> 5 -->
+  <line x1="618" y1="504" x2="573" y2="504" stroke="#475569" stroke-width="1.8" marker-end="url(#m-slate)"/>
+  <!-- Loop arrow 5 -> 3 -->
+  <path d="M 330 510 L 319 510 L 319 412 L 327 412" fill="none" stroke="#4F46E5" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#m-indigo)"/>
+
+  <!-- ==================== STEP 6: Branch Decision ==================== -->
+  <polygon points="450,572 562,616 450,660 338,616" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.7"/>
+  <text x="450" y="611" text-anchor="middle" class="box-title" font-size="11.2">Jenis Luaran</text>
+  <text x="450" y="627" text-anchor="middle" class="box-title" font-size="11.2">Agen AI?</text>
+  <line x1="450" y1="544" x2="450" y2="569" stroke="#475569" stroke-width="1.8" marker-end="url(#m-slate)"/>
+
+  <!-- Path 6a: Read-Only Response back to Owner -->
+  <rect x="46" y="572" width="236" height="88" rx="9" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.7"/>
+  <circle cx="68" cy="593" r="12" fill="#0F766E"/>
+  <text x="68" y="597" text-anchor="middle" class="step-num" font-size="10">6a</text>
+  <text x="86" y="597" class="box-title">Jawaban Analitik</text>
+  <text x="60" y="617" class="box-body">• Output di-redact dari secret/key</text>
+  <text x="60" y="632" class="box-body">• Rich Widget + grafik Chart.js</text>
+  <text x="60" y="647" class="box-body">• Tautan sumber &amp; Jejak Tool AI</text>
+  <line x1="338" y1="616" x2="285" y2="616" stroke="#0F766E" stroke-width="2" marker-end="url(#m-teal)"/>
+  <rect x="281" y="592" width="54" height="15" rx="3" fill="#FFFFFF" stroke="#99F6E4" stroke-width="0.7"/>
+  <text x="308" y="603" text-anchor="middle" class="edge-lbl" fill="#0F766E">Read-Only</text>
+
+  <!-- Path 6b: 3 HITL Gates in Lane 4 -->
+  <rect x="908" y="164" width="246" height="236" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1.8"/>
+  <circle cx="930" cy="186" r="12" fill="#D97706"/>
+  <text x="930" y="190" text-anchor="middle" class="step-num" font-size="10">6b</text>
+  <text x="948" y="190" class="box-title" fill="#92400E">3 Gerbang HITL (pending)</text>
+  <text x="922" y="209" font-size="10" fill="#78350F">Tabel: ai_recommendations</text>
+
+  <!-- Gate 1 -->
+  <rect x="920" y="220" width="222" height="50" rx="6" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.1"/>
+  <text x="930" y="238" class="gate-t">Gerbang 1 — Promo Bundling</text>
+  <text x="930" y="253" class="gate-b">Hard-Cap maks. 5/5 slot pending</text>
+  <text x="930" y="264" class="gate-b">Support &amp; Lift • Safe Margin ≥ 30%</text>
+
+  <!-- Gate 2 -->
+  <rect x="920" y="278" width="222" height="50" rx="6" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.1"/>
+  <text x="930" y="296" class="gate-t">Gerbang 2 — Alternatif Bahan</text>
+  <text x="930" y="311" class="gate-b">Simulasi Skor 0–100 (Biaya vs Mutu)</text>
+  <text x="930" y="322" class="gate-b">Tampil Before vs After HPP menu</text>
+
+  <!-- Gate 3 -->
+  <rect x="920" y="336" width="222" height="50" rx="6" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.1"/>
+  <text x="930" y="354" class="gate-t">Gerbang 3 — Harga Saran</text>
+  <text x="930" y="369" class="gate-b">Stale-Check otomatis: drift HPP &gt; 5%</text>
+  <text x="930" y="380" class="gate-b">Wajib validasi Owner sebelum ubah</text>
+
+  <!-- Route from Decision 6 (Mutasi Kritis) across bottom gutter up to 6b -->
+  <path d="M 562 616 L 886 616 L 886 282 L 905 282" fill="none" stroke="#D97706" stroke-width="2" marker-end="url(#m-amber)"/>
+  <rect x="646" y="606" width="168" height="18" rx="4" fill="#FFFFFF" stroke="#FDE68A" stroke-width="0.9"/>
+  <text x="730" y="619" text-anchor="middle" class="edge-lbl" fill="#B45309">Usulan Mutasi Kritis (Wajib ACC)</text>
+
+  <!-- ==================== STEP 7: Owner Approval Decision ==================== -->
+  <rect x="908" y="438" width="246" height="90" rx="9" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+  <circle cx="930" cy="459" r="11" fill="#0F766E"/>
+  <text x="930" y="463" text-anchor="middle" class="step-num">7</text>
+  <text x="948" y="463" class="box-title">Keputusan Akhir Owner</text>
+  <text x="922" y="483" class="box-body">Owner memeriksa jejak tool, angka,</text>
+  <text x="922" y="498" class="box-body">dan dampak margin, lalu memilih:</text>
+  <text x="922" y="516" font-size="10.6" font-weight="800" fill="#0F766E">Setujui / Edit</text>
+  <text x="996" y="516" font-size="10.6" font-weight="600" fill="#64748B">  atau  </text>
+  <text x="1034" y="516" font-size="10.6" font-weight="800" fill="#DC2626">Tolak</text>
+  <line x1="1031" y1="400" x2="1031" y2="435" stroke="#D97706" stroke-width="2" marker-end="url(#m-amber)"/>
+
+  <!-- ==================== STEP 8: Reject vs Commit ==================== -->
+  <!-- Reject Box -->
+  <rect x="908" y="566" width="246" height="54" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="1031" y="589" text-anchor="middle" font-size="11.4" font-weight="700" fill="#B91C1C">Ditolak: status = rejected</text>
+  <text x="1031" y="606" text-anchor="middle" font-size="10" fill="#991B1B">Data live tidak berubah • Slot terbuka</text>
+
+  <!-- Commit Box (DB::transaction) -->
+  <rect x="908" y="652" width="246" height="128" rx="9" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
+  <circle cx="930" cy="674" r="11" fill="#0F766E"/>
+  <text x="930" y="678" text-anchor="middle" class="step-num">8</text>
+  <text x="948" y="678" class="box-title" fill="#0F766E">DB::transaction Permanen</text>
+  <text x="922" y="699" class="box-body">status = approved → commit atomik:</text>
+  <rect x="920" y="709" width="222" height="19" rx="4" fill="#FFFFFF" stroke="#99F6E4" stroke-width="0.9"/>
+  <text x="1031" y="722" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">promotions + promotion_details</text>
+  <rect x="920" y="732" width="222" height="19" rx="4" fill="#FFFFFF" stroke="#99F6E4" stroke-width="0.9"/>
+  <text x="1031" y="745" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">recipes (menu terdampak)</text>
+  <rect x="920" y="755" width="222" height="19" rx="4" fill="#FFFFFF" stroke="#99F6E4" stroke-width="0.9"/>
+  <text x="1031" y="768" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">products.selling_price</text>
+
+  <!-- Arrows from Step 7 -->
+  <line x1="972" y1="528" x2="972" y2="563" stroke="#DC2626" stroke-width="1.8" marker-end="url(#m-red)"/>
+  <rect x="976" y="537" width="38" height="14" rx="3" fill="#FFFBEB"/>
+  <text x="995" y="548" text-anchor="middle" class="edge-lbl" fill="#DC2626">Tolak</text>
+
+  <path d="M 1138 528 L 1160 528 L 1160 716 L 1156 716" fill="none" stroke="#0F766E" stroke-width="2" marker-end="url(#m-teal)"/>
+  <rect x="1102" y="626" width="56" height="16" rx="3" fill="#FFFFFF" stroke="#99F6E4" stroke-width="0.8"/>
+  <text x="1130" y="638" text-anchor="middle" class="edge-lbl" fill="#0F766E">Setujui</text>
+
+  <!-- Notification back to Owner POS/Dashboard along bottom -->
+  <path d="M 908 746 L 164 746 L 164 664" fill="none" stroke="#0F766E" stroke-width="1.6" stroke-dasharray="6,4" marker-end="url(#m-teal)"/>
+  <rect x="378" y="736" width="330" height="20" rx="10" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1"/>
+  <text x="543" y="750" text-anchor="middle" class="edge-lbl" fill="#0F766E">Tersinkron ke Katalog Kasir POS, Resep &amp; Promo Manager</text>
+
+  <!-- Also show direct link from Step 7 label back conceptually (note for clarity) -->
+  <rect x="46" y="688" width="236" height="38" rx="6" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1"/>
+  <text x="164" y="704" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">Transparansi Penuh</text>
+  <text x="164" y="718" text-anchor="middle" font-size="9.5" fill="#475569">Panel Jejak Eksekusi tampil di UI</text>
+
+  <!-- Footer Legend -->
+  <text x="34" y="830" font-size="10" fill="#64748B">Catatan: Seluruh aksi baca (read-only) berlangsung otonom; seluruh aksi ubah harga/resep/promo wajib melewati Gerbang HITL (Langkah 6b–7).</text>
+</svg>
+</body>
+</html>

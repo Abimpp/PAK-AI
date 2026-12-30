@@ -1,0 +1,34 @@
+flowchart TD
+    subgraph L1["Owner (Antarmuka Web)"]
+        U1["1. Kirim Instruksi Chat / Klik Generate Bundling / Analisis Bahan"]
+        U2["6a. Terima Jawaban + Rich Widget + Tautan Sumber + Tool Trace"]
+        U3["7. Tinjau Usulan: Tolak / Edit / Setujui & Aktifkan"]
+    end
+
+    subgraph L2["AgentOrchestratorService & Security Guard"]
+        G1{"2. Prompt Injection Guard"}
+        BLK["Blokir & Catat security_prompt_guard"]
+        ORC["3. Reasoning & Task Decomposition (Loop maks. 5 langkah)"]
+        LOG["5. Catat ke agent_execution_logs (latency, status, tool_name)"]
+        RED["Redaksi Output Rahasia (API/APP Key)"]
+    end
+
+    subgraph L3["AgentToolRegistry (18 Tools) & Gemini API"]
+        GEM["4a. Gemini REST API (3-Model Fallback)"]
+        TOOL["4b. Eksekusi 18 Tools + Grounding (scope restaurant_id)"]
+    end
+
+    subgraph L4["3 Gerbang HITL & Database MySQL"]
+        HITL["6b. Simpan ai_recommendations (status = pending): Cap-5 Promo / Skor 0-100 Bahan / Stale-Check Harga >5%"]
+        REJ["status = rejected (Slot Kuota Terbuka)"]
+        DBTX["8. DB::transaction: promotions / recipes / products"]
+    end
+
+    U1 --> G1
+    G1 -- "Berbahaya" --> BLK --> U2
+    G1 -- "Aman" --> ORC --> GEM
+    GEM -- "Function Call" --> TOOL --> LOG --> ORC
+    GEM -- "Teks Akhir (Read-Only)" --> RED --> U2
+    TOOL -- "Usulan Mutasi Kritis" --> HITL --> U3
+    U3 -- "Tolak" --> REJ
+    U3 -- "Setujui / Edit" --> DBTX

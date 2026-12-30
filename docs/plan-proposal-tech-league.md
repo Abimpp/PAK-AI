@@ -11,7 +11,9 @@
 
 ## Goal Description
 
-Membangun paket lengkap **Proposal Teknis Tech League 2026** beserta **4 komponen visual beresolusi tinggi** (`PNG 300 DPI`, `SVG` vektor, dan file sumber *editable* `HTML/SVG` serta `Mermaid`) dan **dokumen `.docx` siap pakai** di dalam folder `docs/proposal-tech-league/` yang 100% sinkron dengan implementasi kode aktual `backend/` per 31 Desember 2026.
+Membangun paket lengkap **Proposal Teknis Tech League 2026** beserta **4 komponen visual terpisah beresolusi tinggi** (`PNG 300 DPI` & `SVG` vektor langsung di folder **`gambar/`**, sedangkan sumber *editable* `HTML/SVG` & `Mermaid` dirapikan di `gambar/source/`) dan **dokumen Microsoft Word (`.docx`) lengkap** di dalam folder `docs/proposal-tech-league/` yang 100% sinkron dengan implementasi kode aktual `backend/` per 31 Desember 2026.
+
+Dokumen Word (`SoftDev_NamaTim_NamaKetua_Proposal_Draft.docx`) dirancang khusus sebagai **Master Referensi & Template Siap Tempel untuk Google Docs**: seluruh naskah, tabel, blok kode, dan ke-4 diagram sudah terpasang *inline* dengan format rapi (bisa langsung diunggah ke Google Drive → *Open with Google Docs* maupun di-*copy-paste* per bab), lengkap dengan **penanda lokasi gambar `[PANDUAN GDOCS]`** sehingga tim langsung tahu persis di mana menempelkan gambar ERD, Arsitektur Sistem, *User–Agent Workflow*, *Flowchart*, dan 6 tangkapan layar aplikasi.
 
 Berdasarkan hasil sesi `/grill-me` (Ronde 1–3), penyusunan laporan menerapkan **Strategi Bertahap (*Staged Workflow*)**:
 
@@ -66,17 +68,17 @@ Tabel berikut mengunci peletakan setiap komponen laporan agar tidak terjadi tump
 
 ## Proposed Changes
 
-Seluruh luaran akan dibuat di dalam direktori baru `docs/proposal-tech-league/` tanpa mengubah satu pun kode aplikasi `backend/` maupun `frontend/`.
+Seluruh luaran akan dibuat di dalam folder **`gambar/`** (untuk 4 gambar diagram terpisah siap unggah + subfolder `gambar/source/`) dan **`docs/proposal-tech-league/`** (untuk naskah, skrip renderer/builder, panduan, dan dokumen `.docx`) tanpa mengubah satu pun kode aplikasi `backend/` maupun `frontend/`.
 
 ---
 
-### Komponen 1: Paket 4 Komponen Visual & Skrip Renderer (`docs/proposal-tech-league/assets/` & `scripts/`)
+### Komponen 1: Paket 4 Gambar Diagram Terpisah (`gambar/` & `gambar/source/`) serta Skrip Renderer (`docs/proposal-tech-league/scripts/`)
 
-Setiap diagram dirancang dalam dua format sumber tersinkronisasi:
+Agar folder `gambar/` langsung bersih saat *drag-and-drop*/unggah ke Google Docs, seluruh gambar jadi (`PNG` & `SVG`) ditaruh **langsung di `gambar/`**, sedangkan berkas sumber *editable* diletakkan di **`gambar/source/`**:
 - **`.mmd` (Mermaid source):** memudahkan pratinjau cepat di Markdown/GitHub dan penyuntingan teks.
 - **`.html` (HTML/SVG kanvas cetak khusus):** menggunakan palet token PAK-AI (`#0F766E` Emerald Teal, `#4F46E5` Indigo AI WCAG AA, `#F59E0B` Warm Amber, `#0F172A` Primary Text, `#F8FAFC` Canvas) dan font `Plus Jakarta Sans` *tabular numerals*, dioptimalkan presisi untuk lebar area cetak A4 Portrait (`14,0 cm` efektif dengan margin `4-3-3-3 cm`).
 
-#### [NEW] `docs/proposal-tech-league/assets/01-arsitektur-sistem.{html,svg,png,mmd}`
+#### [NEW] `gambar/01-arsitektur-sistem.{png,svg}` & `gambar/source/01-arsitektur-sistem.{html,mmd}`
 - **Peletakan:** `Bab D.1` (Bagian Isi Proposal).
 - **Cakupan Arsitektur 4 Lapis (Versi Laravel 13 Aktual + Kesiapan REST API v1):**
   - **Lapisan Klien:** *Browser Desktop/Tablet/Mobile* (Blade + Tailwind CSS v4 + Vite 8 + Chart.js + KaTeX + `uqr` SVG QR) dan slot ekspansi terputus `[TODO-FLUTTER]` untuk klien *Mobile* Android yang akan mengonsumsi `/api/v1/*`.
@@ -124,7 +126,7 @@ flowchart TB
     P2 --> Gemini
 ```
 
-#### [NEW] `docs/proposal-tech-league/assets/02-user-agent-workflow.{html,svg,png,mmd}`
+#### [NEW] `gambar/02-user-agent-workflow.{png,svg}` & `gambar/source/02-user-agent-workflow.{html,mmd}`
 - **Peletakan:** `Bab D.2` (Bagian Isi Proposal).
 - **Desain:** **1 Diagram *Swimlane* Master Terpadu (4 Jalur):**
   1. **Jalur 1 — *Owner* (Antarmuka Web):** Mengirim instruksi bahasa alami / memicu aksi *Generate Bundling* atau *Analisis Bahan*.
@@ -152,7 +154,7 @@ flowchart TD
     DEC -- "Edit / Setujui & Aktifkan" --> DBTX["DB::transaction: Simpan Permanen ke promotions / recipes / products"]
 ```
 
-#### [NEW] `docs/proposal-tech-league/assets/03-erd-18-tabel.{html,svg,png,mmd}`
+#### [NEW] `gambar/03-erd-18-tabel.{png,svg}` & `gambar/source/03-erd-18-tabel.{html,mmd}`
 - **Peletakan:** `Bab I` Lampiran Halaman 3 (berpasangan dengan **Tabel Skema Kunci Basis Data**).
 - **Desain:** Memvisualisasikan seluruh **18 tabel domain UUID** sesuai [erd.md](file:///d:/laragon/www/PAK-AI/docs/erd.md) yang dikelompokkan dalam **5 zona warna domain**:
   - **Tenant & Akun (2):** `users`, `restaurants`.
@@ -162,7 +164,7 @@ flowchart TD
   - **Target Laba & *Agentic AI* (5):** `profit_targets`, `chat_sessions`, `chat_messages`, `ai_recommendations`, `agent_execution_logs`.
 - Setiap kotak entitas menampilkan `PK`, seluruh `FK`, dan 3–5 kolom kritis agar ukuran huruf tetap tajam `>= 8,5 pt` saat dicetak pada A4 Portrait.
 
-#### [NEW] `docs/proposal-tech-league/assets/04-flowchart-pos-qris-void.{html,svg,png,mmd}`
+#### [NEW] `gambar/04-flowchart-pos-qris-void.{png,svg}` & `gambar/source/04-flowchart-pos-qris-void.{html,mmd}`
 - **Peletakan:** `Bab I` Lampiran Halaman 4.
 - **Desain:** Diagram alur prosedural transaksi berdasarkan [PosCheckoutService.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Pos/PosCheckoutService.php) dan [PosPaymentService.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Pos/PosPaymentService.php), menampilkan:
   - Pemilihan produk/promo → perhitungan diskon proporsional & *snapshot* `unit_cost` HPP.
@@ -188,9 +190,9 @@ flowchart TD
 ```
 
 #### [NEW] `docs/proposal-tech-league/scripts/render_diagrams.mjs`
-- Skrip Node.js yang menjalankan Google Chrome *headless* (`C:\Program Files\Google\Chrome\Application\chrome.exe`) pada setiap berkas `assets/*.html` untuk menghasilkan:
-  - Berkas vektor `.svg` mandiri (*standalone*).
-  - Berkas `.png` beresolusi tinggi (`deviceScaleFactor: 3` setara `~300 DPI` untuk area cetak A4 Portrait `14 cm`).
+- Skrip Node.js yang menjalankan Google Chrome *headless* (`C:\Program Files\Google\Chrome\Application\chrome.exe`) pada setiap berkas sumber `gambar/source/*.html` untuk mengekspor hasil jadi langsung ke folder `gambar/`:
+  - Berkas vektor `gambar/*.svg` mandiri (*standalone*).
+  - Berkas `gambar/*.png` beresolusi tinggi (`deviceScaleFactor: 3` setara `~300 DPI` untuk area cetak A4 Portrait `14 cm`).
 
 ---
 
@@ -262,6 +264,7 @@ return $overrideInstruction || $secretExfiltration || $directSensitiveToken;
 
 #### [NEW] `docs/proposal-tech-league/panduan-penyelesaian.md`
 Panduan operasional ringkas bagi ke-4 anggota tim untuk menuntaskan berkas akhir sebelum 6 Januari 2027:
+- **Tabel Peta Penempelan Gambar (Google Docs):** Memetakan 1-ke-1 setiap berkas di `gambar/` (dan 6 tangkapan layar) ke bab/halaman tujuan di Google Docs serta catatan khusus (mis. penggantian `gambar/01-arsitektur-sistem.png` pasca-Flutter).
 - Cara mengunduh dan menyisipkan *Template Cover* resmi (`ipb.link/cover-proposal-tech-league`).
 - Daftar URL dan kondisi *state* layar yang ideal saat memotret 6 tangkapan layar Lampiran (memakai akun demo **Beni — Ayam Geprek Mas Beni**).
 - Daftar *search-and-replace* `[Nama Ketua Tim]`..`[Nama Anggota 4]` (di salinan lokal di luar Git), `[TODO-FLUTTER]`, dan `[TODO-DEPLOY]`.
@@ -270,18 +273,20 @@ Panduan operasional ringkas bagi ke-4 anggota tim untuk menuntaskan berkas akhir
 
 ---
 
-### Komponen 3: Generator Dokumen Microsoft Word Terformat Resmi (`docs/proposal-tech-league/scripts/` & `.docx`)
+### Komponen 3: Generator Dokumen Microsoft Word — Master Referensi Siap Tempel Google Docs (`docs/proposal-tech-league/scripts/` & `.docx`)
 
 #### [NEW] `docs/proposal-tech-league/scripts/build_proposal_docx.py`
-Skrip Python (`python-docx`) yang mengompilasi `proposal-teknis.md` dan 4 gambar `assets/*.png` menjadi berkas `.docx` dengan spesifikasi presisi Guidebook Hal. 16:
+Skrip Python (`python-docx`) yang mengompilasi `proposal-teknis.md` dan 4 gambar `gambar/*.png` menjadi berkas `.docx` lengkap dengan spesifikasi presisi Guidebook Hal. 16 sekaligus kompatibel penuh saat diimpor atau di-*copy-paste* ke Google Docs:
 - Kertas **A4 Portrait** (`21,0 cm × 29,7 cm`), margin **Kiri `4,0 cm`**, **Atas `3,0 cm`**, **Kanan `3,0 cm`**, **Bawah `3,0 cm`** (lebar cetak efektif `14,0 cm`).
-- Font utama **`Times New Roman`**: Judul Bab `14 pt Bold`, Sub-judul `12 pt Bold`, Paragraf Isi `12 pt Regular`, spasi baris **`1,5`**, perataan **`justified`**, serta parser otomatis `*istilah asing*` menjadi cetak *italic*.
+- Font utama **`Times New Roman`**: memakai *Built-in Heading Styles* (`Heading 1` `14 pt Bold` untuk Bab, `Heading 2` `12 pt Bold` untuk Sub-bab) agar otomatis terbaca di *Document Outline* Google Docs; Paragraf Isi `12 pt Regular`, spasi baris **`1,5`**, perataan **`justified`**, serta parser otomatis `*istilah asing*` menjadi cetak *italic*.
+- **Tata Letak *Google-Docs-Safe*:** 100% *inline images & tables* (tanpa *floating text box*, tanpa *nested table*, lebar kolom tabel eksplisit dalam `cm` dengan total `<= 14,0 cm`, dan *shading* OOXML standar) agar posisi teks, tabel, dan gambar tetap utuh saat dibuka di Google Docs maupun di-*copy-paste* per bab.
+- **Penanda Panduan Lokasi Gambar (`[PANDUAN GDOCS]`):** Selain menempelkan langsung keempat PNG `300 DPI` dari `gambar/` dan 6 kotak *placeholder screenshot*, setiap titik visual diberi 1 baris penanda berlatar kuning tipis yang mudah dicari dan dihapus sebelum ekspor PDF (contoh: `[PANDUAN GDOCS — File: gambar/03-erd-18-tabel.png | Letak: Lampiran Hlm. 3 | Hapus baris ini sebelum ekspor PDF]`).
 - *Page break* terkontrol antara Bagian Isi (`Bab B–G`, dijaga **≤ 10 halaman**), Daftar Pustaka (`Bab H`, **≤ 1 halaman**), dan Lampiran (`Bab I`, **tepat 5 halaman**).
 - Blok kode Lampiran memakai **`Courier New` `10 pt`**, spasi `1,0`, bingkai `#CBD5E1`, latar `#F8FAFC`, dengan *assertion* keras `assert len(lines) <= 10` sehingga mustahil melanggar ketentuan Guidebook.
-- 6 kotak *placeholder* berbingkai putus-putus di Lampiran Halaman 1–2 yang siap di klik kanan **`Change Picture`** di Microsoft Word.
+- 6 kotak *placeholder* berbingkai putus-putus di Lampiran Halaman 1–2 yang siap diganti gambar tangkapan layar (klik kanan **`Change Picture`** di Word atau **`Replace image`** di Google Docs).
 
 #### [NEW] `docs/proposal-tech-league/SoftDev_NamaTim_NamaKetua_Proposal_Draft.docx`
-Hasil kompilasi akhir yang langsung siap dibuka, diedit nama anggota/tangkapan layar, digabung dengan *cover* resmi, dan diekspor ke PDF oleh tim.
+Dokumen Microsoft Word hasil kompilasi lengkap yang langsung berfungsi sebagai **master referensi sekaligus template siap tempel ke Google Docs** bagi seluruh anggota tim.
 
 ---
 
@@ -289,11 +294,11 @@ Hasil kompilasi akhir yang langsung siap dibuka, diedit nama anggota/tangkapan l
 
 ### Automated Tests & Compliance Checks
 
-1. **Verifikasi Aset Diagram (`PNG` & `SVG`):**
+1. **Verifikasi Gambar Terpisah (`gambar/` & `gambar/source/`):**
    ```powershell
-   Get-ChildItem "d:\laragon\www\PAK-AI\docs\proposal-tech-league\assets" | Select-Object Name, Length
+   Get-ChildItem "d:\laragon\www\PAK-AI\gambar" -Recurse | Select-Object FullName, Length
    ```
-   Pastikan ke-4 diagram memiliki keempat ekstensi lengkap (`.html`, `.svg`, `.png`, `.mmd`) dengan ukuran file wajar dan resolusi tajam.
+   Pastikan ke-4 gambar memiliki berkas jadi `.png` dan `.svg` langsung di `gambar/` serta berkas sumber `.html` dan `.mmd` di `gambar/source/` dengan ukuran wajar dan resolusi tajam.
 
 2. **Audit Otomatis Format `.docx` (Guidebook Hal. 16):**
    Menjalankan skrip verifikasi Python singkat terhadap `SoftDev_NamaTim_NamaKetua_Proposal_Draft.docx` untuk memastikan:
@@ -306,16 +311,16 @@ Hasil kompilasi akhir yang langsung siap dibuka, diedit nama anggota/tangkapan l
 
 3. **Pemeriksaan Privasi (`GEMINI.md` Rule #3):**
    ```powershell
-   Select-String -Path "d:\laragon\www\PAK-AI\docs\proposal-tech-league\*" -Pattern "<nama_depan>|<nama_belakang>|<username_os>|gmail\.com" -Recurse
+   Select-String -Path "d:\laragon\www\PAK-AI\docs\proposal-tech-league\*", "d:\laragon\www\PAK-AI\gambar\*" -Pattern "<nama_depan>|<nama_belakang>|<username_os>|gmail\.com" -Recurse
    ```
    Wajib mengembalikan `0` hasil temuan (ganti *placeholder* pola dengan kata kunci identitas lokal saat menjalankan uji di mesin masing-masing).
 
 ### Manual Verification
 
-1. Buka `docs/proposal-tech-league/SoftDev_NamaTim_NamaKetua_Proposal_Draft.docx` di Microsoft Word / Google Docs dan periksa:
-   - Jumlah halaman Bagian Isi (`Bab B–G`) tidak melewati **10 halaman**, Daftar Pustaka (`Bab H`) maks. **1 halaman**, Lampiran (`Bab I`) tepat **5 halaman** tanpa paragraf narasi.
-   - Seluruh teks pada 4 diagram (`01` s.d. `04`) terbaca jelas pada zoom `100%` dan tidak terpotong margin.
-2. Pada salinan lokal di luar Git sebelum pengumpulan:
-   - Sisipkan *Template Cover* resmi (`ipb.link/cover-proposal-tech-league`) sebagai halaman pertama.
-   - Klik kanan **`Change Picture`** pada 6 kotak *placeholder* Lampiran Halaman 1–2 untuk menempelkan tangkapan layar aplikasi berjalan.
-   - Ganti `[Nama Ketua Tim]` s.d. `[Nama Anggota 4]` serta penanda `[TODO-FLUTTER]` / `[TODO-DEPLOY]`, lalu ekspor ke `SoftDev_Nama Tim_Nama Ketua Tim_Proposal.pdf` (`< 10 MB`).
+1. Buka `docs/proposal-tech-league/SoftDev_NamaTim_NamaKetua_Proposal_Draft.docx` di Microsoft Word dan unggah/buka di Google Docs (**Google Drive → *Open with Google Docs***), lalu periksa:
+   - *Document Outline* menampilkan seluruh `Heading 1` (`Bab B–I`) dan `Heading 2` (`D.1–D.5`) dengan rapi tanpa tabel atau gambar bergeser.
+   - Seluruh teks pada 4 diagram (`01` s.d. `04`) terbaca jelas pada zoom `100%` dan tidak terpotong margin `4-3-3-3 cm`.
+2. Saat menyusun versi final kolaboratif di **Google Docs** (salinan di luar Git):
+   - Unggah `.docx` sebagai referensi utama atau *copy-paste* per bab ke dokumen Google Docs bertemplate *Cover* resmi (`ipb.link/cover-proposal-tech-league`).
+   - Ikuti setiap label kuning **`[PANDUAN GDOCS]`** (serta Tabel Peta Penempelan Gambar di `panduan-penyelesaian.md`) untuk memverifikasi letak `01-arsitektur-sistem.png`, `02-user-agent-workflow.png`, `03-erd-18-tabel.png`, `04-flowchart-pos-qris-void.png`, dan mengganti 6 kotak *placeholder* Lampiran Halaman 1–2 dengan tangkapan layar aplikasi berjalan.
+   - Ganti `[Nama Ketua Tim]` s.d. `[Nama Anggota 4]` serta penanda `[TODO-FLUTTER]` / `[TODO-DEPLOY]`, **hapus seluruh baris label kuning `[PANDUAN GDOCS]`**, pastikan jumlah halaman `Isi (Bab B–G) <= 10`, `Daftar Pustaka <= 1`, `Lampiran <= 5` (0 narasi), lalu ***File → Download → PDF Document (.pdf)*** dengan nama `SoftDev_Nama Tim_Nama Ketua Tim_Proposal.pdf` (`< 10 MB`).

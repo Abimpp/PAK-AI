@@ -1,0 +1,30 @@
+flowchart TD
+    S(["Mulai: Kasir (Owner) Buka /pos"]) --> P1["Pilih Menu & Paket Promo Aktif"]
+    P1 --> P2["Hitung Subtotal, Diskon Proporsional & Snapshot unit_cost HPP"]
+    P2 --> D1{"Metode Pembayaran?"}
+
+    D1 -- "Tunai (cash)" --> C1["Simpan sales (status = paid, paid_at = now)"]
+    C1 --> AT["DB::transaction Atomik: CashTransaction::firstOrCreate(in, posted) + InventoryService::deductForSale (non-blocking)"]
+
+    D1 -- "QRIS (qris)" --> Q1["prepareQrisCharge() SEBELUM buat nota"]
+    Q1 --> Q2{"Mode QRIS Restoran?"}
+    Q2 -- "Lokal (0% MDR)" --> QL["EMVCo Dinamis Tag 54 + CRC-16 atau Gambar Statis"]
+    Q2 -- "Midtrans Core API v2" --> QG["POST /v2/charge (metadata estimasi MDR 0,7%)"]
+    QL --> Q3["Simpan sales (status = pending, payment_status = pending) — Stok & Kas BELUM Dipotong"]
+    QG --> Q3
+
+    Q3 --> D2{"Status Pembayaran QRIS?"}
+    D2 -- "Lunas (Konfirmasi / Webhook SHA-512 / Polling 3 dtk / Simulasi Sandbox)" --> ST["settleSale() Idempoten: lockForUpdate() + Cek stock_deducted_at == null"]
+    ST --> AT
+    D2 -- "Ganti ke Tunai" --> SW["Batalkan Charge QRIS (best-effort), Ubah cash, mdr = 0"]
+    SW --> AT
+    D2 -- "Kedaluwarsa (15 menit)" --> RG["Buat Ulang QRIS (Ref baru -R1, attempt_history)"]
+    RG --> Q1
+    D2 -- "Batalkan Pesanan" --> CN["status = void, payment_status = cancelled (Stok & Kas Utuh)"]
+    CN --> END1(["Selesai — Dibatalkan"])
+
+    AT --> PR["Tampilkan Struk Cetak Browser (80mm) + Peringatan Stok (bila ada)"]
+    PR --> D3{"Aksi Void Nota Paid di /transactions?"}
+    D3 -- "Tidak" --> END2(["Selesai — Transaksi Tercatat"])
+    D3 -- "Ya" --> VD["Void Ter-Audit: sales & cash_transactions = void, Pulihkan Stok BOM (bila stock_deducted_at != null), Refund Manual untuk QRIS"]
+    VD --> END3(["Selesai — Void Ter-Audit"])

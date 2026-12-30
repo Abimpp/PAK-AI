@@ -1,0 +1,42 @@
+erDiagram
+    USERS ||--o{ RESTAURANTS : "memiliki"
+    USERS ||--o{ CHAT_SESSIONS : "memulai"
+    USERS ||--o{ AI_RECOMMENDATIONS : "meminta"
+    USERS ||--o{ AGENT_EXECUTION_LOGS : "memicu"
+    USERS ||--o{ SALES : "kasir_owner"
+    USERS ||--o{ CASH_TRANSACTIONS : "mencatat"
+    USERS |o--o{ PROMOTIONS : "menyetujui"
+
+    RESTAURANTS ||--o{ CATEGORIES : "mempunyai"
+    RESTAURANTS ||--o{ PRODUCTS : "menjual"
+    RESTAURANTS ||--o{ INGREDIENTS : "mengelola"
+    RESTAURANTS ||--o{ PROFIT_TARGETS : "menetapkan"
+    RESTAURANTS ||--o{ CHAT_SESSIONS : "mempunyai"
+    RESTAURANTS ||--o{ AI_RECOMMENDATIONS : "menerima"
+    RESTAURANTS ||--o{ AGENT_EXECUTION_LOGS : "merekam"
+    RESTAURANTS ||--o{ PROMOTIONS : "menawarkan"
+    RESTAURANTS ||--o{ SALES : "menginput"
+    RESTAURANTS ||--o{ CASH_TRANSACTIONS : "membukukan"
+
+    CHAT_SESSIONS ||--o{ CHAT_MESSAGES : "berisi"
+    CHAT_SESSIONS |o--o{ AI_RECOMMENDATIONS : "memicu"
+    CHAT_SESSIONS |o--o{ AGENT_EXECUTION_LOGS : "jejak_tool"
+    PROFIT_TARGETS |o--o{ AI_RECOMMENDATIONS : "acuan"
+    AI_RECOMMENDATIONS |o--o{ PROMOTIONS : "mengusulkan"
+    AI_RECOMMENDATIONS |o--o{ AGENT_EXECUTION_LOGS : "jejak_eksekusi"
+
+    CATEGORIES |o--o{ PRODUCTS : "mengelompokkan"
+    PRODUCTS ||--o{ RECIPES : "tersusun"
+    PRODUCTS ||--o{ PROMOTION_DETAILS : "termasuk"
+    PRODUCTS ||--o{ SALE_DETAILS : "terjual"
+
+    INGREDIENTS ||--o{ RECIPES : "dipakai"
+    INGREDIENTS ||--o{ INGREDIENT_PRICE_HISTORIES : "riwayat_harga"
+    INGREDIENTS ||--o{ PURCHASE_DETAILS : "dibeli"
+
+    PROMOTIONS ||--o{ PROMOTION_DETAILS : "berisi"
+    PROMOTIONS |o--o{ SALE_DETAILS : "diterapkan"
+
+    SALES ||--o{ SALE_DETAILS : "berisi"
+    SALES ||--o| CASH_TRANSACTIONS : "kas_masuk"
+    CASH_TRANSACTIONS ||--o{ PURCHASE_DETAILS : "rincian_belanja"

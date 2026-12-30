@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph Client["Lapisan Klien (Client Layer)"]
+        Web["Browser Web Responsif (Blade, Tailwind CSS v4, Vite 8, Chart.js 4.6, KaTeX 0.19, uqr SVG QR)"]
+        Mobile["Mobile Flutter APK [TODO-FLUTTER] — via REST API v1 (/api/v1/*)"]
+    end
+
+    subgraph Guard["Lapisan Keamanan, Autentikasi & Routing"]
+        Auth["Web Session Auth & Sanctum Bearer Token"]
+        Throttle["Rate Limiter (api-auth, api-ai, api-webhook)"]
+        Tenant["Multi-Tenant Scope (BelongsToRestaurant / restaurant_id)"]
+        SecGuard["Prompt Injection Guard & Secret Redaction"]
+        Sig["Midtrans SHA-512 Signature Verifier"]
+    end
+
+    subgraph Services["Lapisan Layanan Domain (Laravel 13.46)"]
+        P1["Pilar 1 — Operasional, POS & Pembayaran: HppCalculator, Inventory, PosCheckout, PosPayment, QrisPayload (EMVCo CRC-16), PaymentGatewayManager (Midtrans), Cashflow, Promotion, DashboardAnalytics"]
+        P2["Pilar 2 — Agentic AI Engine & HITL: AgentOrchestrator, AgentToolRegistry (18 Tools), GeminiClient (3-Model Fallback), BundleAnalyzer (Support & Lift), IngredientSimulation (Skor 0-100), SalesStrategy"]
+    end
+
+    subgraph External["Lapisan Data & Integrasi Eksternal"]
+        DB[("MySQL 8 — 18 Tabel Domain UUID")]
+        Gemini["Google Gemini REST API (3-Model Fallback + google_search Grounding)"]
+        Midtrans["Midtrans Core API v2 (/v2/charge, /v2/{id}/status, Webhook)"]
+    end
+
+    Web --> Auth
+    Mobile -.-> Auth
+    Auth --> Throttle --> Tenant
+    Tenant --> P1
+    Tenant --> SecGuard --> P2
+    Midtrans --> Sig --> P1
+    P1 --> DB
+    P1 --> Midtrans
+    P2 --> DB
+    P2 --> Gemini

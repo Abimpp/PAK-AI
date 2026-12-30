@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<title>04 Flowchart POS, Dual-Mode QRIS & Void</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #FFFFFF; width: 1200px; height: 1420px; overflow: hidden; }
+</style>
+</head>
+<body>
+<svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1420" width="1200" height="1420" style="display:block;background:#FFFFFF;">
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; }
+      .mono { font-family: 'Consolas', 'Courier New', monospace; }
+      .title { font-size: 20px; font-weight: 800; fill: #0F172A; }
+      .subtitle { font-size: 12.2px; font-weight: 500; fill: #475569; }
+      .t-box { font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+      .b-box { font-size: 10.8px; font-weight: 500; fill: #334155; }
+      .d-lbl { font-size: 11.4px; font-weight: 800; fill: #0F172A; }
+      .e-lbl { font-size: 10.4px; font-weight: 700; }
+      .term { font-size: 12.5px; font-weight: 800; fill: #FFFFFF; }
+    </style>
+    <marker id="fa-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#0F766E"/>
+    </marker>
+    <marker id="fa-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#D97706"/>
+    </marker>
+    <marker id="fa-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#DC2626"/>
+    </marker>
+    <marker id="fa-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#4F46E5"/>
+    </marker>
+    <marker id="fa-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1.2 L9 5 L0 8.8 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="0" y="0" width="1200" height="1420" fill="#FFFFFF"/>
+  <rect x="14" y="14" width="1172" height="1392" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="14" y="14" width="1172" height="72" rx="14" fill="#F8FAFC"/>
+  <rect x="14" y="66" width="1172" height="20" fill="#F8FAFC"/>
+  <line x1="14" y1="86" x2="1186" y2="86" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="34" y="30" width="8" height="40" rx="4" fill="#0F766E"/>
+  <text x="54" y="49" class="title">Diagram Alur Operasional Kasir POS, Dual-Mode QRIS &amp; Void</text>
+  <text x="54" y="69" class="subtitle">Siklus Transaksi End-to-End • Idempotent Settlement (lockForUpdate) • Sinkronisasi Buku Arus Kas &amp; Pemulihan Stok BOM</text>
+  <rect x="974" y="35" width="190" height="28" rx="14" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/>
+  <text x="1069" y="53" text-anchor="middle" font-size="10" font-weight="800" fill="#B45309">CASH &amp; QRIS ONLY</text>
+
+  <!-- ==================== START ==================== -->
+  <rect x="440" y="108" width="320" height="44" rx="22" fill="#0F766E"/>
+  <text x="600" y="135" text-anchor="middle" class="term">MULAI — Kasir (Owner) Buka /pos</text>
+
+  <line x1="600" y1="152" x2="600" y2="178" stroke="#0F766E" stroke-width="2" marker-end="url(#fa-teal)"/>
+
+  <!-- Step 1: Select items -->
+  <rect x="350" y="180" width="500" height="58" rx="9" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+  <text x="600" y="204" text-anchor="middle" class="t-box">1. Pilih Produk &amp; Paket Promo Aktif (Keranjang Sticky)</text>
+  <text x="600" y="224" text-anchor="middle" class="b-box">Hitung subtotal, diskon proporsional, &amp; snapshot unit_cost (HPP efektif saat transaksi)</text>
+
+  <line x1="600" y1="238" x2="600" y2="266" stroke="#0F766E" stroke-width="2" marker-end="url(#fa-teal)"/>
+
+  <!-- Decision 1: Payment Method -->
+  <polygon points="600,268 742,320 600,372 458,320" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8"/>
+  <text x="600" y="316" text-anchor="middle" class="d-lbl">Metode Pembayaran?</text>
+  <text x="600" y="333" text-anchor="middle" class="b-box" font-size="10">(cash atau qris)</text>
+
+  <!-- ==================== LEFT BRANCH: CASH ==================== -->
+  <path d="M 458 320 L 210 320 L 210 412" fill="none" stroke="#0F766E" stroke-width="2.2" marker-end="url(#fa-teal)"/>
+  <rect x="276" y="309" width="110" height="20" rx="4" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1"/>
+  <text x="331" y="323" text-anchor="middle" class="e-lbl" fill="#0F766E">Tunai (cash)</text>
+
+  <rect x="52" y="414" width="316" height="86" rx="9" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.7"/>
+  <text x="210" y="438" text-anchor="middle" class="t-box" fill="#0F766E">2A. Simpan Transaksi Tunai</text>
+  <text x="210" y="458" text-anchor="middle" class="b-box">sales.status = paid • payment_status = settled</text>
+  <text x="210" y="474" text-anchor="middle" class="b-box">paid_at = now() • change_amount dihitung</text>
+  <text x="210" y="490" text-anchor="middle" class="b-box">estimated_mdr_fee = Rp 0</text>
+
+  <!-- Cash straight down to Atomic Commit Box -->
+  <path d="M 210 500 L 210 924 L 306 924" fill="none" stroke="#0F766E" stroke-width="2.2" marker-end="url(#fa-teal)"/>
+  <rect x="130" y="698" width="160" height="20" rx="4" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1"/>
+  <text x="210" y="712" text-anchor="middle" class="e-lbl" fill="#0F766E">Langsung Lunas (Instan)</text>
+
+  <!-- ==================== RIGHT BRANCH: QRIS ==================== -->
+  <path d="M 742 320 L 824 320 L 824 368" fill="none" stroke="#D97706" stroke-width="2.2" marker-end="url(#fa-amber)"/>
+  <rect x="748" y="294" width="98" height="20" rx="4" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1"/>
+  <text x="797" y="308" text-anchor="middle" class="e-lbl" fill="#B45309">QRIS (qris)</text>
+
+  <!-- Container shading for QRIS zone -->
+  <rect x="438" y="362" width="724" height="516" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.3" stroke-dasharray="6,4"/>
+  <text x="456" y="382" font-size="10.5" font-weight="800" fill="#B45309">ALUR PEMBAYARAN DUAL-MODE QRIS (ASINKRON &amp; ANTI-ORPHAN)</text>
+
+  <!-- prepareQrisCharge -->
+  <rect x="598" y="394" width="452" height="56" rx="9" fill="#FFFFFF" stroke="#D97706" stroke-width="1.6"/>
+  <text x="824" y="417" text-anchor="middle" class="t-box" fill="#92400E">2B. prepareQrisCharge() SEBELUM Insert Nota Sale</text>
+  <text x="824" y="436" text-anchor="middle" class="b-box">Jika API gateway gagal, tidak ada invoice orphan berstatus Void di database</text>
+
+  <line x1="824" y1="450" x2="824" y2="472" stroke="#D97706" stroke-width="1.8" marker-end="url(#fa-amber)"/>
+
+  <!-- Sub-decision: QRIS Mode -->
+  <rect x="462" y="474" width="336" height="62" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="630" y="497" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F766E">Mode QRIS Warung (Lokal • 0% MDR)</text>
+  <text x="630" y="514" text-anchor="middle" font-size="10" fill="#334155">Konversi EMVCo Tag 54 + CRC-16 (render uqr SVG)</text>
+  <text x="630" y="528" text-anchor="middle" font-size="10" fill="#475569">atau Gambar QRIS Statis / Standee Fisik</text>
+
+  <rect x="818" y="474" width="322" height="62" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.4"/>
+  <text x="979" y="497" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4F46E5">Mode Midtrans Core API v2</text>
+  <text x="979" y="514" text-anchor="middle" font-size="10" fill="#334155">POST /v2/charge • Kredensial encrypted:array</text>
+  <text x="979" y="528" text-anchor="middle" font-size="10" fill="#475569">Metadata estimasi MDR 0,7% (tidak ubah total/kas)</text>
+
+  <!-- Pending Sale -->
+  <line x1="630" y1="536" x2="630" y2="554" stroke="#0F766E" stroke-width="1.5"/>
+  <line x1="979" y1="536" x2="979" y2="554" stroke="#4F46E5" stroke-width="1.5"/>
+  <line x1="630" y1="554" x2="979" y2="554" stroke="#D97706" stroke-width="1.5"/>
+  <line x1="805" y1="554" x2="805" y2="572" stroke="#D97706" stroke-width="1.8" marker-end="url(#fa-amber)"/>
+
+  <rect x="526" y="574" width="558" height="60" rx="9" fill="#FFFFFF" stroke="#D97706" stroke-width="1.7"/>
+  <text x="805" y="598" text-anchor="middle" class="t-box" fill="#92400E">3. Simpan sales (status = pending, payment_status = pending)</text>
+  <text x="805" y="618" text-anchor="middle" font-size="11" font-weight="700" fill="#B91C1C">Stok Bahan Baku &amp; Buku Arus Kas BELUM Dipotong / Dicatat</text>
+
+  <line x1="805" y1="634" x2="805" y2="658" stroke="#D97706" stroke-width="1.8" marker-end="url(#fa-amber)"/>
+
+  <!-- 4 Outcomes inside QRIS box -->
+  <!-- Outcome A: Lunas -> settleSale -->
+  <rect x="458" y="662" width="234" height="114" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.7"/>
+  <text x="575" y="683" text-anchor="middle" font-size="11.2" font-weight="800" fill="#0F766E">4A. Pembayaran Lunas</text>
+  <text x="575" y="699" text-anchor="middle" font-size="9.7" fill="#334155">Konfirmasi Kasir • Webhook SHA-512</text>
+  <text x="575" y="713" text-anchor="middle" font-size="9.7" fill="#334155">Polling 3 dtk • Simulasi Sandbox</text>
+  <line x1="472" y1="723" x2="678" y2="723" stroke="#99F6E4" stroke-width="1"/>
+  <text x="575" y="739" text-anchor="middle" font-size="10.2" font-weight="800" fill="#115E59">settleSale() Idempoten</text>
+  <text x="575" y="754" text-anchor="middle" font-size="9.4" fill="#334155">lockForUpdate() + guard:</text>
+  <text x="575" y="767" text-anchor="middle" font-size="9.3" class="mono" fill="#0F766E">stock_deducted_at == null</text>
+
+  <!-- Outcome B: Switch to Cash -->
+  <rect x="706" y="662" width="146" height="92" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+  <text x="779" y="684" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">4B. Ganti ke Tunai</text>
+  <text x="779" y="704" text-anchor="middle" font-size="9.7" fill="#475569">Cancel QR (best-effort)</text>
+  <text x="779" y="719" text-anchor="middle" font-size="9.7" fill="#475569">payment_method = cash</text>
+  <text x="779" y="734" text-anchor="middle" font-size="9.7" fill="#475569">mdr = Rp 0 → Lunas</text>
+
+  <!-- Outcome C: Expired -> Regenerate -->
+  <rect x="866" y="662" width="144" height="92" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.4"/>
+  <text x="938" y="684" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">4C. Kedaluwarsa</text>
+  <text x="938" y="704" text-anchor="middle" font-size="9.7" fill="#78350F">Lewat 15 menit</text>
+  <text x="938" y="719" text-anchor="middle" font-size="9.7" fill="#78350F">Buat Ulang QRIS (-R1)</text>
+  <text x="938" y="734" text-anchor="middle" font-size="9.7" fill="#78350F">Catat attempt_history</text>
+
+  <!-- Outcome D: Cancel -->
+  <rect x="1022" y="662" width="128" height="92" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
+  <text x="1086" y="684" text-anchor="middle" font-size="11" font-weight="800" fill="#B91C1C">4D. Batalkan</text>
+  <text x="1086" y="704" text-anchor="middle" font-size="9.7" fill="#991B1B">status = void</text>
+  <text x="1086" y="719" text-anchor="middle" font-size="9.7" fill="#991B1B">pay_status = cancelled</text>
+  <text x="1086" y="734" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991B1B">Stok &amp; Kas Utuh</text>
+
+  <!-- Loop Regenerate back to prepareQrisCharge -->
+  <path d="M 1010 708 L 1016 708 L 1016 558 L 1148 558 L 1148 422 L 1054 422" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#fa-amber)"/>
+
+  <!-- Cancel End Node inside QRIS container -->
+  <rect x="1022" y="796" width="128" height="36" rx="18" fill="#DC2626"/>
+  <text x="1086" y="818" text-anchor="middle" font-size="10.2" font-weight="800" fill="#FFFFFF">SELESAI (BATAL)</text>
+  <line x1="1086" y1="754" x2="1086" y2="793" stroke="#DC2626" stroke-width="1.6" marker-end="url(#fa-red)"/>
+
+  <!-- Arrows from 4A and 4B to Atomic Commit Box -->
+  <line x1="575" y1="776" x2="575" y2="890" stroke="#0F766E" stroke-width="2" marker-end="url(#fa-teal)"/>
+  <path d="M 779 754 L 779 840 L 660 840 L 660 890" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#fa-slate)"/>
+
+  <!-- ==================== SHARED ATOMIC COMMIT BOX ==================== -->
+  <rect x="310" y="892" width="580" height="104" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="2.2"/>
+  <text x="600" y="917" text-anchor="middle" font-size="13.2" font-weight="800" fill="#0F766E">5. Atomic Commit — DB::transaction (Tepat 1×)</text>
+  <line x1="330" y1="927" x2="870" y2="927" stroke="#99F6E4" stroke-width="1.2"/>
+  <text x="600" y="947" text-anchor="middle" class="b-box"><tspan font-weight="700">Buku Arus Kas:</tspan> CashTransaction::firstOrCreate(sale_id) → type = in, status = posted</text>
+  <text x="600" y="965" text-anchor="middle" class="b-box"><tspan font-weight="700">Inventori BOM:</tspan> InventoryService::deductForSale() (non-blocking + stock_warnings)</text>
+  <text x="600" y="984" text-anchor="middle" font-size="10" class="mono" fill="#115E59">stock_deducted_at = now() • UNIQUE(cash_transactions.sale_id)</text>
+
+  <line x1="600" y1="996" x2="600" y2="1018" stroke="#0F766E" stroke-width="2" marker-end="url(#fa-teal)"/>
+
+  <!-- Step 6: Receipt -->
+  <rect x="372" y="1020" width="456" height="54" rx="9" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+  <text x="600" y="1043" text-anchor="middle" class="t-box">6. Tampilkan &amp; Cetak Struk Digital (CSS Print 80mm)</text>
+  <text x="600" y="1062" text-anchor="middle" class="b-box">Sertakan peringatan stok kritis (bila bahan mencapai stok minimum)</text>
+
+  <line x1="600" y1="1074" x2="600" y2="1102" stroke="#475569" stroke-width="2" marker-end="url(#fa-slate)"/>
+
+  <!-- Decision 3: Void Paid Sale -->
+  <polygon points="600,1104 754,1154 600,1204 446,1154" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8"/>
+  <text x="600" y="1149" text-anchor="middle" class="d-lbl">Aksi Void Nota Paid</text>
+  <text x="600" y="1166" text-anchor="middle" class="b-box" font-size="10">di Riwayat Transaksi?</text>
+
+  <!-- No -> End Paid -->
+  <line x1="446" y1="1154" x2="290" y2="1154" stroke="#0F766E" stroke-width="2" marker-end="url(#fa-teal)"/>
+  <rect x="336" y="1134" width="60" height="17" rx="3" fill="#FFFFFF"/>
+  <text x="366" y="1146" text-anchor="middle" class="e-lbl" fill="#0F766E">Tidak</text>
+  <rect x="52" y="1128" width="234" height="52" rx="26" fill="#0F766E"/>
+  <text x="169" y="1151" text-anchor="middle" class="term" font-size="11.5">SELESAI</text>
+  <text x="169" y="1168" text-anchor="middle" font-size="10" fill="#CCFBF1">Transaksi Tercatat &amp; Arus Kas Sinkron</text>
+
+  <!-- Yes -> Void Audit Box -->
+  <line x1="754" y1="1154" x2="826" y2="1154" stroke="#DC2626" stroke-width="2" marker-end="url(#fa-red)"/>
+  <rect x="768" y="1134" width="40" height="17" rx="3" fill="#FFFFFF"/>
+  <text x="788" y="1146" text-anchor="middle" class="e-lbl" fill="#DC2626">Ya</text>
+
+  <rect x="828" y="1102" width="324" height="106" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.7"/>
+  <text x="990" y="1126" text-anchor="middle" class="t-box" fill="#B91C1C">7. Void Pembukuan Ter-Audit</text>
+  <text x="990" y="1146" text-anchor="middle" class="b-box" fill="#7F1D1D">• sales.status = void &amp; cash_transactions.status = void</text>
+  <text x="990" y="1163" text-anchor="middle" class="b-box" fill="#7F1D1D">• Pulihkan stok BOM (jika stock_deducted_at != null)</text>
+  <text x="990" y="1180" text-anchor="middle" class="b-box" fill="#7F1D1D">• QRIS Paid: payment_status tetap settled</text>
+  <text x="990" y="1196" text-anchor="middle" font-size="9.8" font-weight="700" fill="#991B1B">(refund ke pembeli dilakukan manual/tunai)</text>
+
+  <line x1="990" y1="1208" x2="990" y2="1248" stroke="#DC2626" stroke-width="2" marker-end="url(#fa-red)"/>
+  <rect x="870" y="1250" width="240" height="46" rx="23" fill="#991B1B"/>
+  <text x="990" y="1278" text-anchor="middle" class="term" font-size="11.5">SELESAI — VOID TER-AUDIT</text>
+
+  <!-- Symbol Legend -->
+  <rect x="36" y="1328" width="1128" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="54" y="1352" font-size="10.8" font-weight="800" fill="#0F172A">Legenda Simbol Flowchart:</text>
+  <rect x="230" y="1340" width="44" height="20" rx="10" fill="#0F766E"/>
+  <text x="282" y="1354" font-size="10.2" fill="#334155">Terminator (Mulai / Selesai)</text>
+  <rect x="444" y="1340" width="38" height="20" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="490" y="1354" font-size="10.2" fill="#334155">Proses Sistem / DB Transaction</text>
+  <polygon points="694,1338 716,1350 694,1362 672,1350" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.4"/>
+  <text x="726" y="1354" font-size="10.2" fill="#334155">Keputusan (Percabangan)</text>
+  <rect x="876" y="1340" width="38" height="20" rx="4" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4" stroke-dasharray="4,2"/>
+  <text x="922" y="1354" font-size="10.2" fill="#334155">Zona Asinkron Dual-QRIS</text>
+  <text x="54" y="1374" font-size="9.8" fill="#64748B">Catatan: Tidak ada data transaksi yang dihapus permanen (soft audit trail). Semua mutasi stok &amp; buku kas hanya terjadi tepat satu kali pada status Paid.</text>
+</svg>
+</body>
+</html>
