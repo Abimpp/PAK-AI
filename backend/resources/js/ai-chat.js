@@ -329,6 +329,139 @@ function renderIngredientAlertsWidget(meta) {
     `;
 }
 
+function renderCashflowWidget(meta) {
+    const labels = Array.isArray(meta.chart_labels) ? meta.chart_labels : [];
+    const fullDates = Array.isArray(meta.chart_full_dates) ? meta.chart_full_dates : [];
+    const cashIn = Array.isArray(meta.cash_in) ? meta.cash_in : [];
+    const cashOut = Array.isArray(meta.cash_out) ? meta.cash_out : [];
+    if (labels.length === 0) {
+        return '';
+    }
+
+    const maxValue = Math.max(1, ...cashIn, ...cashOut);
+    const totalIn = cashIn.reduce((total, value) => total + (Number(value) || 0), 0);
+    const totalOut = cashOut.reduce((total, value) => total + (Number(value) || 0), 0);
+    const bars = labels.map((label, index) => {
+        const incoming = Math.max(0, Number(cashIn[index]) || 0);
+        const outgoing = Math.max(0, Number(cashOut[index]) || 0);
+        const incomingHeight = incoming > 0 ? Math.max(2, Math.round((incoming / maxValue) * 100)) : 0;
+        const outgoingHeight = outgoing > 0 ? Math.max(2, Math.round((outgoing / maxValue) * 100)) : 0;
+        const date = fullDates[index] || label;
+
+        return `
+            <div class="flex h-full min-w-0 flex-1 items-end justify-center gap-px" title="${escapeHtml(date)} · Masuk ${formatRupiah(incoming)} · Keluar ${formatRupiah(outgoing)}">
+                <span class="w-1/2 rounded-t-sm bg-emerald-600" style="height: ${incomingHeight}%"></span>
+                <span class="w-1/2 rounded-t-sm bg-amber-500" style="height: ${outgoingHeight}%"></span>
+            </div>
+        `;
+    }).join('');
+    const ticks = labels.map((label, index) => `
+        <span class="min-w-0 flex-1 text-center">${index % 5 === 0 || index === labels.length - 1 ? escapeHtml(label) : ''}</span>
+    `).join('');
+    const chart = totalIn === 0 && totalOut === 0
+        ? '<p class="rounded-lg bg-white/70 px-3 py-5 text-center text-xs text-ink-muted">Belum ada transaksi kas tercatat dalam 30 hari terakhir.</p>'
+        : `<div role="img" aria-label="Grafik perbandingan kas masuk dan kas keluar selama 30 hari terakhir">
+            <div class="flex h-28 items-end gap-px border-b border-emerald-200/80 px-1">${bars}</div>
+            <div class="mt-1 flex justify-between px-1 text-[9px] text-ink-muted">${ticks}</div>
+        </div>`;
+
+    return `
+        <section class="space-y-3 rounded-xl border border-emerald-200/90 bg-emerald-50/25 p-3.5" aria-label="Arus kas harian 30 hari">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-xs font-bold text-ink">Arus Kas Harian · 30 Hari</h3>
+                    <p class="mt-1 text-[11px] text-ink-muted">Perbandingan transaksi kas yang tercatat</p>
+                </div>
+                <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                    <span class="inline-flex items-center gap-1.5 font-medium text-ink-muted">
+                        <span class="h-2 w-2 rounded-sm bg-emerald-600"></span>
+                        Kas masuk ${formatRupiah(totalIn)}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-medium text-ink-muted">
+                        <span class="h-2 w-2 rounded-sm bg-amber-500"></span>
+                        Kas keluar ${formatRupiah(totalOut)}
+                    </span>
+                </div>
+            </div>
+            ${chart}
+        </section>
+    `;
+}
+
+function renderMenuComparisonWidget(meta) {
+    const products = Array.isArray(meta.products) ? meta.products : [];
+    if (products.length === 0) {
+        return '';
+    }
+
+    const maxVal = Math.max(1, ...products.map((p) => Math.max(Number(p.selling_price) || 0, Number(p.hpp) || 0)));
+    const rows = products.map((p) => {
+        const price = Math.max(0, Number(p.selling_price) || 0);
+        const hpp = Math.max(0, Number(p.hpp) || 0);
+        const marginPct = Number(p.margin_percent) || 0;
+        const priceWidth = Math.max(4, Math.round((price / maxVal) * 100));
+        const hppWidth = Math.max(4, Math.round((hpp / maxVal) * 100));
+
+        return `
+            <li class="space-y-1 py-2">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="truncate font-semibold text-ink">${escapeHtml(p.name || '-')}</span>
+                    <span class="shrink-0 text-[11px] text-ink-muted tabular-nums">
+                        Jual ${formatRupiah(price)} &middot; HPP ${formatRupiah(hpp)} (${marginPct.toFixed(1)}%)
+                    </span>
+                </div>
+                <div class="space-y-1">
+                    <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div class="h-full rounded-full bg-brand" style="width: ${priceWidth}%"></div>
+                    </div>
+                    <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div class="h-full rounded-full bg-amber-500" style="width: ${hppWidth}%"></div>
+                    </div>
+                </div>
+            </li>
+        `;
+    }).join('');
+
+    return `
+        <section class="space-y-2.5 rounded-xl border border-emerald-200/90 bg-emerald-50/25 p-3.5" aria-label="Perbandingan harga jual dan modal menu">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-bold text-ink">Perbandingan Harga Jual vs Modal (HPP)</h3>
+                <div class="flex gap-3 text-[11px] text-ink-muted">
+                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-brand"></span>Harga Jual</span>
+                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-amber-500"></span>Modal HPP</span>
+                </div>
+            </div>
+            <ul class="divide-y divide-emerald-100/80">${rows}</ul>
+        </section>
+    `;
+}
+
+function renderSourcesList(sources) {
+    if (!Array.isArray(sources) || sources.length === 0) {
+        return '';
+    }
+
+    const valid = sources.filter((s) => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url));
+    if (valid.length === 0) {
+        return '';
+    }
+
+    const items = valid.map((s) => `
+        <li>
+            <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-ai-ink underline decoration-indigo-300 underline-offset-2 hover:text-ai">
+                ${escapeHtml(s.title || s.url)}
+            </a>
+        </li>
+    `).join('');
+
+    return `
+        <div class="rounded-xl border border-indigo-200/80 bg-indigo-50/40 px-3.5 py-2.5 text-xs">
+            <p class="font-semibold text-ink">Sumber Riset Internet Terverifikasi (${valid.length})</p>
+            <ul class="mt-1.5 list-disc space-y-1 pl-4">${items}</ul>
+        </div>
+    `;
+}
+
 function renderToolTraces(traces) {
     if (!Array.isArray(traces) || traces.length === 0) {
         return '';
@@ -494,8 +627,13 @@ export function initAiChatPage() {
             widgetHtml = renderIngredientAlertsWidget(meta);
         } else if (!isError && meta.widget_type === 'price_history') {
             widgetHtml = renderPriceHistoryWidget(meta);
+        } else if (!isError && meta.widget_type === 'cashflow') {
+            widgetHtml = renderCashflowWidget(meta);
+        } else if (!isError && meta.widget_type === 'menu_comparison') {
+            widgetHtml = renderMenuComparisonWidget(meta);
         }
 
+        const sourcesHtml = !isError ? renderSourcesList(meta.sources) : '';
         const tracesHtml = renderToolTraces(meta.tool_traces);
         const showBundleActions = !isError && (meta.widget_type === 'sales_ranking' || Boolean(meta.suggested_bundle));
         const actionsHtml = showBundleActions
@@ -542,6 +680,7 @@ export function initAiChatPage() {
             <div ${isError ? 'role="alert"' : ''} class="min-w-0 flex-1 space-y-4 rounded-2xl rounded-tl-sm border p-4 shadow-xs sm:p-5 ${cardClasses}">
                 ${bodyHtml}
                 ${widgetHtml}
+                ${sourcesHtml}
                 ${tracesHtml}
                 ${actionsHtml}
                 <p class="text-[11px] font-medium text-ink-muted tabular-nums">

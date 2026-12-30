@@ -80,6 +80,135 @@ class GeminiClientService
     }
 
     /**
+     * Memanggil Gemini REST API dengan Google Search Grounding untuk riset pasar dan sumber tautan terverifikasi.
+     *
+     * @return array{
+     *     ok: bool,
+     *     model: ?string,
+     *     text: string,
+     *     sources: array<int, array{title: string, url: string}>,
+     *     latency_ms: int,
+     *     error: ?string
+     * }
+     */
+    public function generateGroundedSearch(
+        string $query,
+        ?string $systemInstruction = null,
+        int $maxOutputTokens = 1024
+    ): array {
+        $apiKey = trim((string) config('pakai.gemini.api_key', ''));
+        if ($apiKey === '') {
+            return [
+                'ok' => false,
+                'model' => null,
+                'text' => '',
+                'sources' => [],
+                'latency_ms' => 0,
+                'error' => 'GEMINI_API_KEY belum dikonfigurasi.',
+            ];
+        }
+
+        $models = $this->resolveModelChain();
+        $timeout = max(5, (int) config('pakai.gemini.timeout_seconds', 40));
+        $lastError = 'Gagal menghubungi layanan pencarian Gemini.';
+        $instruction = $systemInstruction ?? 'Kamu adalah analis riset pasar kuliner UMKM Indonesia. Jawab ringkas dalam Bahasa Indonesia dengan data harga/tren yang ditemukan dari penelusuran web.';
+
+        foreach ($models as $model) {
+            $startedAt = microtime(true);
+            $payload = [
+                'systemInstruction' => [
+                    'parts' => [['text' => $instruction]],
+                ],
+                'contents' => [[
+                    'role' => 'user',
+                    'parts' => [['text' => $query]],
+                ]],
+                'tools' => [
+                    ['google_search' => (object) []],
+                ],
+                'generationConfig' => [
+                    'temperature' => 0.3,
+                    'maxOutputTokens' => $maxOutputTokens,
+                ],
+            ];
+
+            try {
+                $response = $this->postModel($model, $apiKey, $payload, $timeout);
+                $latencyMs = (int) round((microtime(true) - $startedAt) * 1000);
+
+                if ($response->successful()) {
+                    $json = $response->json() ?? [];
+                    $parsed = $this->parseSuccess($json, $model, $latencyMs);
+
+                    return [
+                        'ok' => true,
+                        'model' => $model,
+                        'text' => $parsed['text'],
+                        'sources' => $this->extractGroundingSources($json),
+                        'latency_ms' => $latencyMs,
+                        'error' => null,
+                    ];
+                }
+
+                $apiErr = trim((string) ($response->json('error.message') ?? ''));
+                $lastError = "HTTP {$response->status()} pada model {$model}"
+                    .($apiErr !== '' ? ': '.mb_substr($apiErr, 0, 220) : '');
+                if (! in_array($response->status(), [400, 404, 429, 500, 502, 503, 504], true)) {
+                    break;
+                }
+            } catch (ConnectionException $e) {
+                $lastError = "Koneksi timeout pada model {$model}: {$e->getMessage()}";
+            } catch (\Throwable $e) {
+                $lastError = "Kesalahan pada model {$model}: {$e->getMessage()}";
+            }
+        }
+
+        return [
+            'ok' => false,
+            'model' => null,
+            'text' => '',
+            'sources' => [],
+            'latency_ms' => 0,
+            'error' => $lastError,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     * @return array<int, array{title: string, url: string}>
+     */
+    private function extractGroundingSources(array $json): array
+    {
+        $chunks = (array) ($json['candidates'][0]['groundingMetadata']['groundingChunks'] ?? []);
+        $sources = [];
+        $seenUrls = [];
+
+        foreach ($chunks as $chunk) {
+            if (! is_array($chunk)) {
+                continue;
+            }
+            $web = $chunk['web'] ?? null;
+            if (! is_array($web)) {
+                continue;
+            }
+
+            $url = trim((string) ($web['uri'] ?? ''));
+            if ($url === '' || ! preg_match('#^https?://#i', $url) || isset($seenUrls[$url])) {
+                continue;
+            }
+
+            $seenUrls[$url] = true;
+            $title = trim((string) ($web['title'] ?? ''));
+            $sources[] = [
+                'title' => $title !== '' ? $title : $url,
+                'url' => $url,
+            ];
+        }
+
+        return array_slice($sources, 0, 8);
+    }
+
+    /**
      * @return array<int, string>
      */
     private function resolveModelChain(): array

@@ -216,6 +216,20 @@
                                 $priceHistoryLabels = is_array($meta['chart_labels'] ?? null) ? $meta['chart_labels'] : [];
                                 $priceHistoryValues = is_array($meta['chart_values'] ?? null) ? $meta['chart_values'] : [];
                                 $priceHistoryName = (string) ($meta['ingredient_name'] ?? '');
+                                $cashflowLabels = is_array($meta['chart_labels'] ?? null) ? $meta['chart_labels'] : [];
+                                $cashflowFullDates = is_array($meta['chart_full_dates'] ?? null) ? $meta['chart_full_dates'] : [];
+                                $cashInValues = is_array($meta['cash_in'] ?? null) ? $meta['cash_in'] : [];
+                                $cashOutValues = is_array($meta['cash_out'] ?? null) ? $meta['cash_out'] : [];
+                                $cashflowMaxValue = max(1, (float) (array_merge($cashInValues, $cashOutValues) !== []
+                                    ? max(array_map('floatval', array_merge($cashInValues, $cashOutValues)))
+                                    : 0));
+                                $cashInTotal = array_sum(array_map('floatval', $cashInValues));
+                                $cashOutTotal = array_sum(array_map('floatval', $cashOutValues));
+                                $menuComparisonProducts = is_array($meta['products'] ?? null) ? $meta['products'] : [];
+                                $groundingSources = array_values(array_filter(
+                                    is_array($meta['sources'] ?? null) ? $meta['sources'] : [],
+                                    fn ($s): bool => is_array($s) && is_string($s['url'] ?? null) && preg_match('#^https?://#i', $s['url']) === 1
+                                ));
                                 $toolTraces = is_array($meta['tool_traces'] ?? null) ? $meta['tool_traces'] : [];
                                 $showBundleActions = ! $isError && ($widgetType === 'sales_ranking' || ! empty($meta['suggested_bundle']));
                             @endphp
@@ -368,6 +382,120 @@
                                                     </div>
                                                 @endforeach
                                             </div>
+                                        </div>
+                                    @endif
+
+                                    @if ($widgetType === 'cashflow' && $cashflowLabels !== [])
+                                        <section class="space-y-3 rounded-xl border border-emerald-200/90 bg-emerald-50/25 p-3.5" aria-label="Grafik arus kas harian 30 hari terakhir">
+                                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                                <div>
+                                                    <h3 class="text-xs font-bold text-ink">Arus Kas Harian · 30 Hari</h3>
+                                                    <p class="mt-1 text-[11px] text-ink-muted">Perbandingan transaksi kas yang tercatat</p>
+                                                </div>
+                                                <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+                                                    <span class="inline-flex items-center gap-1.5 font-medium text-ink-muted">
+                                                        <span class="h-2 w-2 rounded-sm bg-emerald-600"></span>
+                                                        Kas masuk {{ Format::rupiah($cashInTotal) }}
+                                                    </span>
+                                                    <span class="inline-flex items-center gap-1.5 font-medium text-ink-muted">
+                                                        <span class="h-2 w-2 rounded-sm bg-amber-500"></span>
+                                                        Kas keluar {{ Format::rupiah($cashOutTotal) }}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            @if ($cashInTotal === 0.0 && $cashOutTotal === 0.0)
+                                                <p class="rounded-lg bg-white/70 px-3 py-5 text-center text-xs text-ink-muted">
+                                                    Belum ada transaksi kas tercatat dalam 30 hari terakhir.
+                                                </p>
+                                            @else
+                                                <div role="img" aria-label="Grafik perbandingan kas masuk dan kas keluar selama 30 hari terakhir">
+                                                    <div class="flex h-28 items-end gap-px border-b border-emerald-200/80 px-1">
+                                                        @foreach ($cashflowLabels as $index => $label)
+                                                            @php
+                                                                $cashIn = max(0, (float) ($cashInValues[$index] ?? 0));
+                                                                $cashOut = max(0, (float) ($cashOutValues[$index] ?? 0));
+                                                                $cashInHeight = $cashIn > 0 ? max(2, round(($cashIn / $cashflowMaxValue) * 100)) : 0;
+                                                                $cashOutHeight = $cashOut > 0 ? max(2, round(($cashOut / $cashflowMaxValue) * 100)) : 0;
+                                                                $fullDate = $cashflowFullDates[$index] ?? $label;
+                                                            @endphp
+                                                            <div class="flex h-full min-w-0 flex-1 items-end justify-center gap-px" title="{{ $fullDate }} · Masuk {{ Format::rupiah($cashIn) }} · Keluar {{ Format::rupiah($cashOut) }}">
+                                                                <span class="w-1/2 rounded-t-sm bg-emerald-600" style="height: {{ $cashInHeight }}%"></span>
+                                                                <span class="w-1/2 rounded-t-sm bg-amber-500" style="height: {{ $cashOutHeight }}%"></span>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                    <div class="mt-1 flex justify-between px-1 text-[9px] text-ink-muted">
+                                                        @foreach ($cashflowLabels as $index => $label)
+                                                            <span class="min-w-0 flex-1 text-center">
+                                                                @if ($index % 5 === 0 || $index === count($cashflowLabels) - 1)
+                                                                    {{ $label }}
+                                                                @endif
+                                                            </span>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                            @endif
+                                        </section>
+                                    @endif
+
+                                    @if ($widgetType === 'menu_comparison' && $menuComparisonProducts !== [])
+                                        @php
+                                            $maxMenuComp = max(1, (float) max(array_map(
+                                                fn ($p): float => max((float) ($p['selling_price'] ?? 0), (float) ($p['hpp'] ?? 0)),
+                                                $menuComparisonProducts
+                                            )));
+                                        @endphp
+                                        <section class="space-y-2.5 rounded-xl border border-emerald-200/90 bg-emerald-50/25 p-3.5" aria-label="Perbandingan harga jual dan modal menu">
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <h3 class="text-xs font-bold text-ink">Perbandingan Harga Jual vs Modal (HPP)</h3>
+                                                <div class="flex gap-3 text-[11px] text-ink-muted">
+                                                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-brand"></span>Harga Jual</span>
+                                                    <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-amber-500"></span>Modal HPP</span>
+                                                </div>
+                                            </div>
+                                            <ul class="divide-y divide-emerald-100/80">
+                                                @foreach ($menuComparisonProducts as $item)
+                                                    @php
+                                                        $itemPrice = max(0, (float) ($item['selling_price'] ?? 0));
+                                                        $itemHpp = max(0, (float) ($item['hpp'] ?? 0));
+                                                        $itemMarginPct = (float) ($item['margin_percent'] ?? 0);
+                                                        $priceWidth = max(4, (int) round(($itemPrice / $maxMenuComp) * 100));
+                                                        $hppWidth = max(4, (int) round(($itemHpp / $maxMenuComp) * 100));
+                                                    @endphp
+                                                    <li class="space-y-1 py-2">
+                                                        <div class="flex items-center justify-between gap-2 text-xs">
+                                                            <span class="truncate font-semibold text-ink">{{ $item['name'] ?? '-' }}</span>
+                                                            <span class="shrink-0 text-[11px] text-ink-muted tabular-nums">
+                                                                Jual {{ \App\Support\Format::rupiah($itemPrice) }} &middot; HPP {{ \App\Support\Format::rupiah($itemHpp) }} ({{ number_format($itemMarginPct, 1) }}%)
+                                                            </span>
+                                                        </div>
+                                                        <div class="space-y-1">
+                                                            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                                                                <div class="h-full rounded-full bg-brand" style="width: {{ $priceWidth }}%"></div>
+                                                            </div>
+                                                            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                                                                <div class="h-full rounded-full bg-amber-500" style="width: {{ $hppWidth }}%"></div>
+                                                            </div>
+                                                        </div>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </section>
+                                    @endif
+
+                                    @if (! $isError && $groundingSources !== [])
+                                        <div class="rounded-xl border border-indigo-200/80 bg-indigo-50/40 px-3.5 py-2.5 text-xs">
+                                            <p class="font-semibold text-ink">Sumber Riset Internet Terverifikasi ({{ count($groundingSources) }})</p>
+                                            <ul class="mt-1.5 list-disc space-y-1 pl-4">
+                                                @foreach ($groundingSources as $source)
+                                                    <li>
+                                                        <a href="{{ $source['url'] }}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-ai-ink underline decoration-indigo-300 underline-offset-2 hover:text-ai">
+                                                            {{ $source['title'] ?? $source['url'] }}
+                                                        </a>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
                                         </div>
                                     @endif
 
