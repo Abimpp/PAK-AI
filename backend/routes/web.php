@@ -37,6 +37,12 @@ Route::middleware('auth')->group(function () {
     // Screen 2 — Kasir (POS) Multi-Item
     Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
     Route::post('/pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
+    Route::get('/pos/sales/{sale}/payment-status', [PosController::class, 'paymentStatus'])->name('pos.sales.payment-status');
+    Route::post('/pos/sales/{sale}/confirm', [PosController::class, 'confirmPayment'])->name('pos.sales.confirm');
+    Route::post('/pos/sales/{sale}/simulate-paid', [PosController::class, 'simulatePaid'])->name('pos.sales.simulate-paid');
+    Route::post('/pos/sales/{sale}/switch-cash', [PosController::class, 'switchToCash'])->name('pos.sales.switch-cash');
+    Route::post('/pos/sales/{sale}/cancel', [PosController::class, 'cancelPending'])->name('pos.sales.cancel');
+    Route::post('/pos/sales/{sale}/regenerate-qris', [PosController::class, 'regenerateQris'])->name('pos.sales.regenerate-qris');
 
     // Screen 3A — Riwayat Transaksi Penjualan
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
@@ -104,6 +110,9 @@ Route::middleware('auth')->group(function () {
     // Pengaturan Restoran & Akun Pemilik
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings/restaurant', [SettingsController::class, 'updateRestaurant'])->name('settings.restaurant.update');
+    Route::put('/settings/payment', [SettingsController::class, 'updatePayment'])->name('settings.payment.update');
+    Route::post('/settings/payment/test-connection', [SettingsController::class, 'testPaymentGateway'])->name('settings.payment.test');
+    Route::post('/settings/payment/validate-qris', [SettingsController::class, 'validateQrisPayload'])->name('settings.payment.validate-qris');
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile.update');
     Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password.update');
 });

@@ -31,6 +31,10 @@ class PosScreenTest extends TestCase
             ->assertSee('Paket Hemat Siang — Geprek Original &amp; Es Teh', false)
             ->assertDontSee('Paket Geprek Komplit Juara (Decoy Target)')
             ->assertSee('Keranjang Pesanan')
+            ->assertSee('Tunai')
+            ->assertSee('QRIS')
+            ->assertDontSee('Transfer')
+            ->assertSee('Midtrans Sandbox')
             ->assertSee('Proses Pembayaran &amp; Simpan Transaksi', false);
     }
 

@@ -8,11 +8,15 @@ use App\Enums\CashCategory;
 use App\Enums\CashTransactionStatus;
 use App\Enums\CashTransactionType;
 use App\Enums\ChatSender;
+use App\Enums\PaymentGatewayEnvironment;
+use App\Enums\PaymentGatewayProvider;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Enums\PromotionItemRole;
 use App\Enums\PromotionSource;
 use App\Enums\PromotionStatus;
 use App\Enums\PromotionType;
+use App\Enums\QrisMode;
 use App\Enums\RecommendationStatus;
 use App\Enums\SaleStatus;
 use App\Models\AgentExecutionLog;
@@ -53,6 +57,9 @@ class PakAiSeeder extends Seeder
             'address' => 'Jl. Merdeka No. 45, Bandung',
             'phone' => '0812-3456-7890',
             'opening_cash_balance' => 35000000,
+            'qris_mode' => QrisMode::Gateway,
+            'payment_gateway_provider' => PaymentGatewayProvider::Midtrans,
+            'payment_gateway_environment' => PaymentGatewayEnvironment::Sandbox,
         ]);
 
         $catGeprek = Category::create(['restaurant_id' => $restaurant->id, 'name' => 'Ayam Geprek']);
@@ -271,7 +278,7 @@ class PakAiSeeder extends Seeder
             [['geprek_matah', 1], ['sup_ayam', 1], ['nasi_putih', 1]],
         ];
 
-        $methods = [PaymentMethod::Cash, PaymentMethod::Qris, PaymentMethod::Transfer];
+        $methods = [PaymentMethod::Cash, PaymentMethod::Qris];
         $seq = 1;
         for ($dayOffset = 25; $dayOffset >= 0; $dayOffset--) {
             $txDate = Carbon::now('Asia/Jakarta')->subDays($dayOffset)->setTime(11 + ($dayOffset % 8), ($dayOffset * 17) % 60);
@@ -297,6 +304,7 @@ class PakAiSeeder extends Seeder
             $method = $methods[$dayOffset % count($methods)];
             $paid = $method === PaymentMethod::Cash ? ceil($grandTotal / 50000) * 50000 : $grandTotal;
             $isVoid = ($dayOffset === 3);
+            $isQris = $method === PaymentMethod::Qris;
 
             $invoice = 'INV-'.$txDate->format('Ymd').'-'.str_pad((string) $seq++, 4, '0', STR_PAD_LEFT);
             $sale = Sale::create([
@@ -307,9 +315,21 @@ class PakAiSeeder extends Seeder
                 'discount' => $discount,
                 'grand_total' => $grandTotal,
                 'payment_method' => $method,
+                'payment_provider' => $isQris ? 'midtrans' : 'cash',
+                'payment_reference' => $isQris ? $invoice : null,
                 'paid_amount' => $paid,
                 'change_amount' => max(0, $paid - $grandTotal),
                 'status' => $isVoid ? SaleStatus::Void : SaleStatus::Paid,
+                'payment_status' => PaymentStatus::Settled,
+                'paid_at' => $txDate,
+                'stock_deducted_at' => $txDate,
+                'estimated_mdr_fee' => $isQris ? round($grandTotal * 0.007, 2) : 0,
+                'payment_metadata' => $isQris ? [
+                    'environment' => PaymentGatewayEnvironment::Sandbox->value,
+                    'credential_source' => 'local_simulator',
+                    'is_simulated' => true,
+                    'settled_via' => 'seeded_demo',
+                ] : null,
                 'note' => $isVoid ? 'Pembatalan pesanan oleh pelanggan' : null,
                 'transaction_date' => $txDate,
             ]);

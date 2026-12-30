@@ -34,5 +34,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api-general', function (Request $request): Limit {
             return Limit::perMinute(120)->by((string) ($request->user()?->id ?: $request->ip()));
         });
+
+        RateLimiter::for('api-webhook', function (Request $request): Limit {
+            return Limit::perMinute(120)->by((string) $request->ip());
+        });
     }
 }

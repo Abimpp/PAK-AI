@@ -6,6 +6,7 @@ use App\Enums\AiRecommendationType;
 use App\Enums\RecommendationStatus;
 use App\Models\AiRecommendation;
 use App\Models\Restaurant;
+use App\Models\Sale;
 use App\Models\User;
 use Database\Seeders\PakAiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,6 +81,12 @@ class DashboardScreenTest extends TestCase
             'recommendation_data' => ['normal_price' => 25000, 'promo_price' => 21000, 'estimated_margin' => 0.40],
         ]);
 
+        $pendingSale = Sale::factory()->pendingQris('midtrans', 'sandbox')->create([
+            'restaurant_id' => $otherRestaurant->id,
+            'cashier_id' => $otherOwner->id,
+            'invoice_number' => 'INV-20261230-DASH1',
+        ]);
+
         $response = $this->actingAs($otherOwner)->get('/dashboard');
 
         $response->assertOk()
@@ -87,6 +94,9 @@ class DashboardScreenTest extends TestCase
             ->assertSee('Warung Soto Mba Sari')
             ->assertSee('1 / 5 Slot Pending')
             ->assertSee('Paket Soto Hangat Mba Sari')
+            ->assertSee('INV-20261230-DASH1')
+            ->assertSee('/transactions?sale='.$pendingSale->id, false)
+            ->assertSee('Menunggu')
             ->assertDontSee('Ayam Geprek Mas Beni')
             ->assertDontSee('Paket Hemat Sore: Ayam Geprek Original');
     }

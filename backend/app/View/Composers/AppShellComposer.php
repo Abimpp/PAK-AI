@@ -2,7 +2,9 @@
 
 namespace App\View\Composers;
 
+use App\Enums\SaleStatus;
 use App\Models\AiRecommendation;
+use App\Models\Sale;
 use App\Services\Catalog\InventoryService;
 use App\Support\ActiveRestaurantContext;
 use App\Support\Format;
@@ -28,6 +30,19 @@ class AppShellComposer
             $pendingAiCount = AiRecommendation::forRestaurant($restaurant)
                 ->pendingPromoQueue()
                 ->count();
+
+            $pendingSalesCount = Sale::forRestaurant($restaurant)
+                ->where('status', SaleStatus::Pending)
+                ->count();
+
+            if ($pendingSalesCount > 0) {
+                $notifications[] = [
+                    'tone' => 'warning',
+                    'title' => "{$pendingSalesCount} Tagihan QRIS menunggu pembayaran",
+                    'detail' => 'Lanjutkan, konfirmasi lunas, atau batalkan di Riwayat Transaksi.',
+                    'href' => route('transactions.index', ['status' => SaleStatus::Pending->value]),
+                ];
+            }
 
             if ($pendingAiCount > 0) {
                 $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);

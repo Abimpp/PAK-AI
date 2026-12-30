@@ -435,11 +435,16 @@
                             >
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2">
-                                        <p class="truncate text-sm font-bold text-ink tabular-nums">
+                                        <a
+                                            href="{{ route('transactions.index', ['sale' => $sale['id']]) }}"
+                                            class="truncate text-sm font-bold text-ink tabular-nums hover:text-brand-ink hover:underline"
+                                        >
                                             {{ $sale['invoice_number'] }}
-                                        </p>
+                                        </a>
                                         @if ($sale['status'] === 'void')
                                             <x-status-badge variant="danger">Void</x-status-badge>
+                                        @elseif ($sale['status'] === 'pending')
+                                            <x-status-badge variant="warning">Menunggu</x-status-badge>
                                         @endif
                                     </div>
                                     <p class="mt-0.5 text-xs font-medium text-ink-muted tabular-nums">

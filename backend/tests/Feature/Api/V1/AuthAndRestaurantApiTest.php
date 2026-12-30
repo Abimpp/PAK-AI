@@ -39,7 +39,8 @@ class AuthAndRestaurantApiTest extends TestCase
             ->assertJsonPath('data.user.name', 'Rina')
             ->assertJsonPath('data.user.email', 'rina@dapurrina.test')
             ->assertJsonPath('data.restaurant.name', 'Dapur Rina')
-            ->assertJsonPath('data.restaurant.opening_cash_balance', 0);
+            ->assertJsonPath('data.restaurant.opening_cash_balance', 0)
+            ->assertJsonPath('data.restaurant.payment_settings.qris_mode', 'local');
 
         $this->assertNotEmpty($response->json('data.token'));
         $this->assertDatabaseHas('restaurants', ['name' => 'Dapur Rina']);
@@ -121,7 +122,17 @@ class AuthAndRestaurantApiTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/restaurant')
             ->assertOk()
-            ->assertJsonPath('data.name', 'Ayam Geprek Mas Beni');
+            ->assertJsonPath('data.name', 'Ayam Geprek Mas Beni')
+            ->assertJsonPath('data.payment_settings.qris_mode', 'gateway');
+
+        $this->withToken($token)->getJson('/api/v1/restaurant/payment-settings')
+            ->assertOk()
+            ->assertJsonPath('data.provider', 'midtrans')
+            ->assertJsonPath('data.environment', 'sandbox');
+
+        $this->withToken($token)->postJson('/api/v1/restaurant/payment-settings/test-connection', [
+            'payment_gateway_environment' => 'sandbox',
+        ])->assertOk()->assertJsonPath('data.ok', true);
 
         $this->withToken($token)->putJson('/api/v1/restaurant', [
             'name' => 'Ayam Geprek Mas Beni Cabang 1',

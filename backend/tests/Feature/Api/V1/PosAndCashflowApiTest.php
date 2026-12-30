@@ -28,6 +28,7 @@ class PosAndCashflowApiTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/pos/catalog')
             ->assertOk()
+            ->assertJsonCount(2, 'data.payment_methods')
             ->assertJsonStructure([
                 'message',
                 'data' => [
@@ -35,6 +36,7 @@ class PosAndCashflowApiTest extends TestCase
                     'products' => [['id', 'name', 'category_id', 'selling_price']],
                     'promotions' => [['id', 'name', 'normal_price', 'promo_price', 'savings', 'items']],
                     'payment_methods' => [['value', 'label']],
+                    'qris_config' => ['qris_mode', 'badge_label', 'provider', 'environment'],
                 ],
             ]);
     }
@@ -176,5 +178,29 @@ class PosAndCashflowApiTest extends TestCase
         $this->withToken($otherToken)->getJson("/api/v1/sales/{$sale->id}")->assertForbidden();
         $this->withToken($otherToken)->postJson("/api/v1/sales/{$sale->id}/void")->assertForbidden();
         $this->withToken($otherToken)->postJson("/api/v1/cash-transactions/{$cash->id}/void")->assertForbidden();
+    }
+
+    public function test_api_v1_qris_checkout_and_sandbox_simulation_lifecycle(): void
+    {
+        $this->seed(PakAiSeeder::class);
+        $owner = User::where('name', 'Beni')->firstOrFail();
+        $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
+        $product = Product::forRestaurant($restaurant)->firstOrFail();
+        $token = $owner->createToken('flutter-test')->plainTextToken;
+
+        $checkout = $this->withToken($token)->postJson('/api/v1/sales', [
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            'payment_method' => 'qris',
+        ])->assertCreated()
+            ->assertJsonPath('data.status', SaleStatus::Pending->value)
+            ->assertJsonPath('data.payment.provider', 'midtrans')
+            ->assertJsonPath('data.payment.can_simulate_paid', true);
+
+        $saleId = $checkout->json('data.id');
+
+        $this->withToken($token)->postJson("/api/v1/sales/{$saleId}/simulate-payment")
+            ->assertOk()
+            ->assertJsonPath('data.status', SaleStatus::Paid->value)
+            ->assertJsonPath('data.cash_transaction_status', CashTransactionStatus::Posted->value);
     }
 }

@@ -7,11 +7,16 @@ use App\Http\Resources\Api\V1\CategoryResource;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Promotion;
+use App\Services\Payment\PaymentGatewayManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PosCatalogController extends ApiController
 {
+    public function __construct(
+        public PaymentGatewayManager $gatewayManager,
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
         $restaurant = $this->resolveRestaurant($request);
@@ -94,11 +99,15 @@ class PosCatalogController extends ApiController
             PaymentMethod::cases(),
         );
 
+        $qrisConfig = $this->gatewayManager->resolveSummaryForUi($restaurant);
+        $qrisConfig['qris_image_url'] = self::absoluteUrl($qrisConfig['qris_image_url'] ?? null);
+
         return $this->ok([
             'categories' => CategoryResource::collection($categories)->resolve($request),
             'products' => $products,
             'promotions' => $promotions,
             'payment_methods' => $paymentMethods,
+            'qris_config' => $qrisConfig,
         ], 'Katalog POS berhasil dimuat.');
     }
 }
