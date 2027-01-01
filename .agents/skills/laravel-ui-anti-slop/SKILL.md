@@ -30,7 +30,7 @@ Define semantic design tokens once inside `backend/resources/css/app.css` using 
 
 Keep layout chrome and repeated UI patterns modular under `backend/resources/views/components/` so all 11+ pages stay 100% visually consistent:
 
-- **App Shell (`<x-layouts.app>`):** Single fixed left sidebar (`256px` desktop, collapsible drawer on tablet/mobile) + top header bar (`68px`) with unified `Owner` profile card (**Beni — Ayam Geprek Mas Beni** for sample data) and `+ Buka Kasir` primary CTA. Never duplicate sidebar/header markup inside individual page views.
+- **App Shell (`<x-layouts.app>`):** Single fixed left sidebar (`248px–256px` desktop with clear text labels + explicit `Keluar` logout button above the Owner profile card, collapsible drawer only on tablet/mobile) + top header bar (`68px`) with unified `Owner` profile card (**Beni — Ayam Geprek Mas Beni** for sample data) and `+ Buka Kasir` primary CTA (hide `+ Buka Kasir` while already on `/pos`). The full left sidebar MUST be **100% identical across ALL authenticated desktop pages including Kasir (POS)** — never auto-collapse to icon-only on desktop POS. Never duplicate sidebar/header markup inside individual page views.
 - **Core Primitives:** Extract shared Blade components early (e.g., `<x-kpi-card>`, `<x-card>`, `<x-status-badge>`, `<x-ai-badge>`, `<x-empty-state>`, `<x-modal>`).
 - **Clean Blade Hygiene:** Avoid inline `style="..."` hacks, deeply nested `@if`/`@foreach` markup tangles, or raw unformatted numbers (`Rp {{ number_format($amount, 0, ',', '.') }}` via a dedicated Blade/helper formatter).
 
@@ -41,6 +41,8 @@ Keep layout chrome and repeated UI patterns modular under `backend/resources/vie
 - **Scannable Tables & Data Density:** Right-align currency and numeric columns (`text-right tabular-nums`), keep action buttons uncluttered, provide crisp hover rows (`hover:bg-slate-50/80`), and wrap wide tables in `overflow-x-auto` so nothing breaks horizontal layout.
 - **Domain-Accurate UMKM Copy (100% Bahasa Indonesia):** Every navigation link, button, modal, empty state, validation message, and dummy item must use natural Bahasa Indonesia (`Total Penjualan`, `Kas Masuk`, `Stok Menipis`, `Setujui Promo`, `Rp 22.000`). Never leave English UI strings, generic "Lorem ipsum", or separate cashier role filters.
 - **Single Unified Role (`Owner`) & Max 5 AI Approval Slots:** In Cashflow tables show `Sumber` (`Kasir Otomatis` vs `Input Manual`), never a separate cashier staff column. In AI Recommendations clearly display pending quota (`X / 5 Slot Pending`) with unambiguous `Setujui` and `Tolak` buttons.
+- **Factual Public Pages:** On public Landing, Login, and Register screens, NEVER place fake user/profit metrics, fake partner logos/testimonials, or the synthetic demo persona (`Ayam Geprek Mas Beni` / `Beni`). Showcase only actual product capabilities and honest comparisons.
+- **Simple POS QRIS & OTP Password Rule:** Keep POS checkout payment toggles crisp single-line **`Tunai`** | **`QRIS`** with a concise line **`Jenis QRIS: QRIS Mandiri · Atur`** (or **`QRIS Otomatis`**) — no `EMVCo`/`Midtrans` jargon on POS buttons. On `Login` include **`Lupa kata sandi?`** (Email OTP); on `Settings` remove direct password-change inputs and route password changes through the Login OTP flow.
 
 ## 4. Crafted Web Micro-Interactions & Ergonomics
 

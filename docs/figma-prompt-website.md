@@ -79,7 +79,7 @@ CRITICAL LANGUAGE RULE: All visible text, categories, menu items, buttons, recei
 VISUAL STYLE & SHELL:
 - Colors: Primary Emerald Teal (#0F766E), Warm Amber (#F59E0B) for promo badges, AI Indigo (#6366F1), Canvas (#F8FAFC), Pure White (#FFFFFF), Border (#E2E8F0), Text (#0F172A & #475569).
 - Font: Plus Jakarta Sans with tabular numerals for prices and totals.
-- Collapsed Icon-Only Left Sidebar (72px wide) so the POS workspace has maximum width, with active Emerald highlight on the "Kasir (POS)" icon. Single unified Owner role (do NOT include a separate cashier selector or cashier staff name).
+- Full Fixed Left Sidebar (248px–256px wide with clear text labels, 100% identical to Dashboard — NEVER auto-collapse to icon-only on desktop POS!) with active Emerald highlight on "Kasir (POS)". Hide the redundant "+ Buka Kasir" topbar CTA while already on the POS screen. Single unified Owner role (do NOT include a separate cashier selector or cashier staff name).
 
 MAIN WORKSPACE (FULL-HEIGHT 68% / 32% SPLIT SCREEN):
 - LEFT PANEL (68% width — Menu Catalog):
