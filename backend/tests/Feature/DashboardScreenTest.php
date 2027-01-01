@@ -8,7 +8,7 @@ use App\Models\AiRecommendation;
 use App\Models\Restaurant;
 use App\Models\Sale;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,7 +23,7 @@ class DashboardScreenTest extends TestCase
 
     public function test_owner_sees_live_dashboard_metrics_and_wcag_landmarks(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
 
         $owner = User::where('name', 'Beni')->firstOrFail();
 
@@ -48,7 +48,7 @@ class DashboardScreenTest extends TestCase
 
     public function test_dashboard_period_filters_work_for_today_7d_month_and_custom(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
 
         $owner = User::where('name', 'Beni')->firstOrFail();
 
@@ -62,7 +62,7 @@ class DashboardScreenTest extends TestCase
 
     public function test_dashboard_isolates_tenant_data_between_restaurant_owners(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
 
         $otherOwner = User::factory()->create(['name' => 'Sari']);
         $otherRestaurant = Restaurant::factory()->create([

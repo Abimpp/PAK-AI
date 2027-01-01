@@ -23,7 +23,7 @@ use App\Services\Finance\CashflowService;
 use App\Services\Finance\DashboardAnalyticsService;
 use App\Services\Pos\PosCheckoutService;
 use App\Services\Promotion\PromotionService;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -190,7 +190,7 @@ class CoreDomainServicesTest extends TestCase
 
     public function test_dashboard_analytics_menghasilkan_kpi_grafik_30_hari_ranking_dan_highlight_ai(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
 
         $restaurant = Restaurant::where('name', 'Ayam Geprek Mas Beni')->firstOrFail();
         $data = app(DashboardAnalyticsService::class)->build(

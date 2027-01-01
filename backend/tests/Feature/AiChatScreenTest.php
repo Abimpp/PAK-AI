@@ -10,7 +10,7 @@ use App\Models\ChatSession;
 use App\Models\Restaurant;
 use App\Models\User;
 use App\Support\Format;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -21,7 +21,7 @@ class AiChatScreenTest extends TestCase
 
     public function test_owner_sees_seeded_sessions_sales_ranking_widget_and_approval_queue_status(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $this->actingAs($owner)->get('/ai/chat')
@@ -38,7 +38,7 @@ class AiChatScreenTest extends TestCase
 
     public function test_owner_can_create_and_delete_sessions_with_cross_tenant_isolation(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -71,11 +71,11 @@ class AiChatScreenTest extends TestCase
 
     public function test_chat_executes_gemini_function_calling_loop_and_persists_tool_traces(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
-        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+        config(['serbai.gemini.api_key' => 'test-fake-gemini-key']);
 
         $session = ChatSession::create([
             'restaurant_id' => $restaurant->id,
@@ -137,10 +137,10 @@ class AiChatScreenTest extends TestCase
 
     public function test_chat_renders_cashflow_chart_widget_from_analytics_tool(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
-        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+        config(['serbai.gemini.api_key' => 'test-fake-gemini-key']);
 
         $session = ChatSession::create([
             'restaurant_id' => $restaurant->id,
@@ -206,11 +206,11 @@ class AiChatScreenTest extends TestCase
 
     public function test_chat_sends_history_in_chronological_order_with_latest_message_last(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
-        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+        config(['serbai.gemini.api_key' => 'test-fake-gemini-key']);
 
         $session = ChatSession::create([
             'restaurant_id' => $restaurant->id,
@@ -264,11 +264,11 @@ class AiChatScreenTest extends TestCase
 
     public function test_zero_arg_tool_call_serializes_args_as_json_object_on_step_two(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
-        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+        config(['serbai.gemini.api_key' => 'test-fake-gemini-key']);
 
         $session = ChatSession::create([
             'restaurant_id' => $restaurant->id,
@@ -318,7 +318,7 @@ class AiChatScreenTest extends TestCase
 
     public function test_chat_keeps_user_message_and_records_ai_error_bubble_when_gemini_fails_or_unconfigured(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -329,7 +329,7 @@ class AiChatScreenTest extends TestCase
         ]);
 
         // 1) API key kosong -> pesan Owner tetap masuk, AI menampilkan kartu error transparan
-        config(['pakai.gemini.api_key' => '']);
+        config(['serbai.gemini.api_key' => '']);
         $this->actingAs($owner)
             ->postJson("/ai/chat/sessions/{$session->id}/messages", [
                 'message' => 'Cek profit minggu ini',
@@ -345,7 +345,7 @@ class AiChatScreenTest extends TestCase
         $this->assertSame(2, ChatMessage::where('session_id', $session->id)->count());
 
         // 2) Gemini API error 503 -> pesan Owner tetap masuk, AI mencatat error asli + log eksekusi error
-        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+        config(['serbai.gemini.api_key' => 'test-fake-gemini-key']);
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::response([
                 'error' => ['message' => 'Model overloaded sementara'],
@@ -409,11 +409,11 @@ MD;
 
     public function test_chatbot_blocks_paraphrased_prompt_injection_without_calling_gemini(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
-        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+        config(['serbai.gemini.api_key' => 'test-fake-gemini-key']);
         Http::fake();
 
         $session = ChatSession::create([
@@ -434,11 +434,11 @@ MD;
 
     public function test_queue_bundle_from_chat_respects_max_five_pending_approval_slots(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
-        config(['pakai.gemini.api_key' => 'test-fake-gemini-key']);
+        config(['serbai.gemini.api_key' => 'test-fake-gemini-key']);
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
@@ -476,7 +476,7 @@ MD;
 
     public function test_chat_renders_menu_comparison_widget_and_verified_grounding_sources(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -527,7 +527,7 @@ MD;
 
     public function test_chat_blocks_paraphrased_prompt_injection_and_redacts_api_key_in_output(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -537,7 +537,7 @@ MD;
             'title' => 'Uji Keamanan',
         ]);
 
-        config(['pakai.gemini.api_key' => 'AIzaSyFakeSecretKeyForTesting123456']);
+        config(['serbai.gemini.api_key' => 'AIzaSyFakeSecretKeyForTesting123456']);
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
@@ -563,7 +563,7 @@ MD;
         // 2. Output yang mengandung API key tetap disaring menjadi [REDACTED]
         $normal = $this->actingAs($owner)
             ->postJson("/ai/chat/sessions/{$session->id}/messages", [
-                'message' => 'Halo PAK-AI, cek kondisi toko.',
+                'message' => 'Halo SERBAI, cek kondisi toko.',
             ]);
 
         $normal->assertOk();

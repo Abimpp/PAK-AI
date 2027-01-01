@@ -169,7 +169,7 @@ class SalesStrategyService
         $sidePrice = $side ? (float) $side->selling_price : 8000.0;
         $sideHpp = $side ? (float) ($hppMap[$side->id]['hpp'] ?? 0) : 3500.0;
 
-        $step = (int) config('pakai.business.price_rounding_step', 500);
+        $step = (int) config('serbai.business.price_rounding_step', 500);
 
         // Tier 1: Reguler (Main)
         $t1Price = $mainPrice;
@@ -297,7 +297,7 @@ class SalesStrategyService
         if ($snack && $drink) {
             $normal = (float) $snack->selling_price + (float) $drink->selling_price;
             $hpp = (float) ($hppMap[$snack->id]['hpp'] ?? 0) + (float) ($hppMap[$drink->id]['hpp'] ?? 0);
-            $step = (int) config('pakai.business.price_rounding_step', 500);
+            $step = (int) config('serbai.business.price_rounding_step', 500);
             $promoPrice = max($hpp + 1500, floor(($normal * 0.88) / $step) * $step);
             $marginPct = $promoPrice > 0 ? (int) round((($promoPrice - $hpp) / $promoPrice) * 100) : 0;
 

@@ -1,10 +1,10 @@
 ---
-description: Project-wide architecture, domain rules, design system, and engineering workflow for PAK-AI.
+description: Project-wide architecture, domain rules, design system, and engineering workflow for SERBAI.
 ---
 
-# PAK-AI — Project Guidelines
+# SERBAI — Project Guidelines
 
-**PAK-AI** is an intelligent Point of Sale (POS), cashflow management, and AI business assistant platform built for Indonesian restaurant SMEs (UMKM Restoran) for an IT Software Development competition.
+**SERBAI** (**Sistem Informasi Restoran Berbasis AI**) is an intelligent Point of Sale (POS), cashflow management, and AI business assistant platform built for Indonesian restaurant SMEs (UMKM Restoran) for an IT Software Development competition.
 
 ## 1. Repository & Tech Stack Architecture
 
@@ -55,7 +55,7 @@ description: Project-wide architecture, domain rules, design system, and enginee
 
 Use the project skills in `.agents/skills/` proactively:
 - **Before implementing major features:** Use `/grill-me` to clarify edge cases and domain rules.
-- **Website UI (Blade + Tailwind in `backend/`):** Use `laravel-ui-anti-slop` alongside `impeccable` and `tailwindcss-development` to lock PAK-AI tokens, Blade component architecture, and prevent generic AI UI slop.
+- **Website UI (Blade + Tailwind in `backend/`):** Use `laravel-ui-anti-slop` alongside `impeccable` and `tailwindcss-development` to lock SERBAI tokens, Blade component architecture, and prevent generic AI UI slop.
 - **Mobile UI (Flutter in `frontend/`):** Use the `flutter-ui-anti-slop` skill alongside built-in Flutter skills (`flutter-apply-architecture-best-practices`, `flutter-build-responsive-layout`).
-- **After implementing changes:** Run the `deslop` skill to remove unnecessary comments/wrappers/boilerplate, and run `pak-ai-verify` to prove everything passes before reporting completion.
+- **After implementing changes:** Run the `deslop` skill to remove unnecessary comments/wrappers/boilerplate, and run `serbai-verify` to prove everything passes before reporting completion.
 - **Periodic architecture health:** Use `improve-codebase-architecture` and `thermo-nuclear-code-quality-review` as modules grow.

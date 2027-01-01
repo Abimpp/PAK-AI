@@ -1,4 +1,4 @@
-"""Build Google-Docs-safe, Guidebook-compliant Proposal Teknis (.docx) for PAK-AI.
+"""Build Google-Docs-safe, Guidebook-compliant Proposal Teknis (.docx) for SERBAI.
 
 Compiles docs/proposal-tech-league/proposal-teknis.md + standalone diagrams in gambar/*.png
 into docs/proposal-tech-league/SoftDev_NamaTim_NamaKetua_Proposal_Draft.docx.
@@ -451,7 +451,7 @@ def configure_document(doc: Document):
     # Subtle running header & footer
     hdr_p = sec.header.paragraphs[0]
     hdr_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    r_hdr = hdr_p.add_run("PAK-AI — Proposal Teknis Tech League 2026 (Draf Referensi Google Docs)")
+    r_hdr = hdr_p.add_run("SERBAI — Proposal Teknis Tech League 2026 (Draf Referensi Google Docs)")
     set_run_font(r_hdr, "Times New Roman", 8.5, italic=True, color=COLOR_MUTED)
 
     ftr_p = sec.footer.paragraphs[0]
@@ -679,7 +679,7 @@ def build_appendix(doc: Document, md_text: str, tmp_dir: Path):
     p_erd.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
     p_erd.paragraph_format.keep_with_next = True
     p_erd.add_run().add_picture(str(erd_path), width=Cm(11.6))
-    add_caption(doc, "Gambar I.7. Entity Relationship Diagram (ERD) PAK-AI — 18 Tabel Domain UUID.", space_after=2)
+    add_caption(doc, "Gambar I.7. Entity Relationship Diagram (ERD) SERBAI — 18 Tabel Domain UUID.", space_after=2)
 
     schema_headers = ["No", "Klaster", "Nama Tabel", "PK / FK & Kolom Kritis"]
     schema_rows = [[r[0], r[1], f"`{r[2]}`", r[3]] for r in SCHEMA_SUMMARY_ROWS]
@@ -733,7 +733,7 @@ def main():
     configure_document(doc)
     build_body_and_refs(doc, md_text)
 
-    with tempfile.TemporaryDirectory(prefix="pakai_proposal_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="serbai_proposal_") as tmp:
         build_appendix(doc, md_text, Path(tmp))
         doc.save(str(OUT_DOCX))
 

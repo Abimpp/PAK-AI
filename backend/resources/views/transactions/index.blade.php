@@ -79,7 +79,7 @@
                             id="tx-date-popover"
                             role="region"
                             aria-label="Filter rentang tanggal transaksi"
-                            class="pakai-popover-shadow absolute top-full left-0 z-30 mt-2 hidden w-72 rounded-2xl border border-border-subtle bg-surface p-4"
+                            class="serbai-popover-shadow absolute top-full left-0 z-30 mt-2 hidden w-72 rounded-2xl border border-border-subtle bg-surface p-4"
                         >
                             <p class="mb-3 text-xs font-bold text-ink">Rentang Tanggal</p>
                             <div class="space-y-3">
@@ -292,7 +292,7 @@
                 <p id="tx-drawer-title" class="text-xs font-semibold text-ink-muted">Detail Transaksi</p>
                 <div class="mt-1 flex flex-wrap items-center gap-2">
                     <h2 data-tx-invoice class="text-base font-extrabold tracking-tight text-ink tabular-nums">—</h2>
-                    <span data-tx-status-badge class="pakai-pill inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold">—</span>
+                    <span data-tx-status-badge class="serbai-pill inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold">—</span>
                 </div>
             </div>
 
@@ -307,7 +307,7 @@
         </div>
 
         {{-- Drawer Body --}}
-        <div class="pakai-scroll flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        <div class="serbai-scroll flex-1 space-y-5 overflow-y-auto px-6 py-5">
             {{-- Metadata Grid --}}
             <dl class="space-y-2 rounded-2xl border border-border-subtle bg-canvas p-4 text-xs">
                 <div class="flex items-center justify-between gap-3">

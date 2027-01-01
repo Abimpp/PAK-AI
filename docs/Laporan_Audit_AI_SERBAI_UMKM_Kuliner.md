@@ -42,7 +42,7 @@
 
 
 
-**Temuan paling krusial:** AI saat ini kuat di resep baru, penggantian bahan dasar, riset pasar dasar, dan grafik sederhana, tetapi buta total terhadap data POS (cj_sales), arus kas (cj_cash_transactions), target laba (cj_profit_targets), bundle (cj_bundles), dan riwayat harga (cj_price_history) — padahal tabelnya sudah ada di database dan fitur itu menjadi pilar utama PAK-AI. 
+**Temuan paling krusial:** AI saat ini kuat di resep baru, penggantian bahan dasar, riset pasar dasar, dan grafik sederhana, tetapi buta total terhadap data POS (cj_sales), arus kas (cj_cash_transactions), target laba (cj_profit_targets), bundle (cj_bundles), dan riwayat harga (cj_price_history) — padahal tabelnya sudah ada di database dan fitur itu menjadi pilar utama SERBAI. 
 
 1 
 
@@ -82,7 +82,7 @@ Keterangan Jalur: Tool Loop = lolos regex streamChat() masuk ke executeLoop() de
 
 |**No**|**Pertanyaan**|**Jalur Saat Ini**|**Status**|**Catatan Audit**|
 |---|---|---|---|---|
-|15|Bagaimana cara menghitung harga jual di<br>GoFood/GrabFood/ShopeeFood dengan komisi 20–25%?|Tool Loop|**BELUM**|Konflik prompt: Agent.php melarang keras AI “menyebut, menghitung, atau<br>mengasumsikan potongan aplikasi/komisi platform” (padahal yang gratis adalah<br>aplikasi PAK-AI, bukan ojek online pihak ketiga).|
+|15|Bagaimana cara menghitung harga jual di<br>GoFood/GrabFood/ShopeeFood dengan komisi 20–25%?|Tool Loop|**BELUM**|Konflik prompt: Agent.php melarang keras AI “menyebut, menghitung, atau<br>mengasumsikan potongan aplikasi/komisi platform” (padahal yang gratis adalah<br>aplikasi SERBAI, bukan ojek online pihak ketiga).|
 |16|Kalau saya kasih diskon 15% di ShopeeFood plus biaya bungkus<br>Rp1.500, harga coretnya harus berapa?|Tool Loop|**BELUM**|Terhambat larangan menyebut komisi aplikasi di system instruction dan tidak ada<br>kalkulator markup platform pihak ketiga.|
 |17|Apakah harga jual menu saya kemahalan atau kemurahan<br>dibanding pasaran sekitar?|Tool Loop|SEBAGIAN|HybridAnalyzer bisa riset internet, tapi gatherStoreData() tidak mengirim<br>HPP/margin menu toko.|
 |18|Lebih bagus pakai harga psikologis Rp19.900 atau dibulatkan ke<br>Rp20.000 untuk warung ayam geprek?|Tool Loop|SEBAGIAN|Bisa dijawab umum, tapi instruksi “maksimal 3 kalimat” membatasi kedalaman<br>alasan.|
@@ -274,7 +274,7 @@ Keterangan Jalur: Tool Loop = lolos regex streamChat() masuk ke executeLoop() de
 
 - Prompt saat ini berbunyi: “JANGAN PERNAH menyebut, menghitung, atau mengasumsikan potongan aplikasi/komisi platform.” 
 
-- Niat awalnya benar (agar AI tidak memotong harga jual dengan komisi aplikasi PAK-AI yang gratis Rp0). Akibatnya, AI juga terblokir saat pemilik bertanya eksplisit tentang harga jual di GoFood / GrabFood / ShopeeFood (komisi 20–30%). 
+- Niat awalnya benar (agar AI tidak memotong harga jual dengan komisi aplikasi SERBAI yang gratis Rp0). Akibatnya, AI juga terblokir saat pemilik bertanya eksplisit tentang harga jual di GoFood / GrabFood / ShopeeFood (komisi 20–30%). 
 
 ### **A5. Celah validasi pada tool add_menu** 
 
@@ -348,7 +348,7 @@ Keterangan Jalur: Tool Loop = lolos regex streamChat() masuk ke executeLoop() de
 
 10 
 
-### **C5. Sinkronisasi dua UI (cuanjujur vs halaman baru pakai/*)** 
+### **C5. Sinkronisasi dua UI (cuanjujur vs halaman baru serbai/*)** 
 
 - Halaman /dashboard, /transactions, /products, /ingredients masih menampilkan data demo hardcoded dan tombolnya mengarah ke /cuanjujur, sehingga ada dua antarmuka paralel selama transisi ke skema docs/erd.md. 
 
@@ -357,7 +357,7 @@ Keterangan Jalur: Tool Loop = lolos regex streamChat() masuk ke executeLoop() de
 |**Prioritas**|**Tindakan Konkret**|**Dampak**|
 |---|---|---|
 |1 (P0)|Tambahkan 4 tool analitik di Agent.php: get_sales_summary<br>(best/worst seller, omzet, AOV, jam sibuk, void),<br>get_cash_summary (kas masuk/keluar, margin kas, kategori<br>terbesar, progres profit_target), get_price_history,<br>get_bundle_recommendations<br>(bundleRecommendationsFromSales() + cj_bundles).|Menaikkan kesiapan ±25<br>pertanyaan (Q10, Q35–<br>Q36, Q41–Q61, Q65)<br>menjadi siap|
-|2 (P0)|Pisahkan aturan prompt: “Aplikasi PAK-AI gratis Rp0” vs simulasi<br>harga GoFood/GrabFood/ShopeeFood bila ditanya, dengan rumus<br>(HPP + laba) / (1 − komisi).|Menyelesaikan Q15–Q16 &<br>konflik instruksi|
+|2 (P0)|Pisahkan aturan prompt: “Aplikasi SERBAI gratis Rp0” vs simulasi<br>harga GoFood/GrabFood/ShopeeFood bila ditanya, dengan rumus<br>(HPP + laba) / (1 − komisi).|Menyelesaikan Q15–Q16 &<br>konflik instruksi|
 |3 (P0)|Samakan validasi add_menu dengan suggest_recipe (margin,<br>takaran wajar, konfirmasi owner) dan terapkan propose_bundling<br>dengan batas keras maks 5 pending.|Menutup celah data rusak<br>& memenuhi GEMINI.md|
 |4 (P1)|Lengkapi field list_ingredients, compactIngredientsContext,<br>compactMenusContext, get_recipe: waste_rate, quality_score,<br>labor_cost, overhead_cost, batch_portions, fixed_cost_monthly,<br>markup, break_even. Perbaiki preload bahan.|Menghilangkan selisih HPP<br>& memangkas ±30% round-<br>trip tool call|
 |5 (P1)|Tingkatkan HybridAnalyzer: log error grounding, sertakan<br>HPP/margin toko, tampilkan kartu link sumber, tambahkan field<br>kota/lokasi toko.|Q17, Q81–Q82, Q85, Q90|

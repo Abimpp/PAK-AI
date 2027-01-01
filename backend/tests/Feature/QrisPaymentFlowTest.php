@@ -14,7 +14,7 @@ use App\Models\Restaurant;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\Payment\QrisPayloadService;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -49,7 +49,7 @@ class QrisPaymentFlowTest extends TestCase
 
     public function test_default_modes_for_demo_account_and_newly_registered_restaurants(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $beniRestaurant = Restaurant::where('name', 'Ayam Geprek Mas Beni')->firstOrFail();
 
         $this->assertSame(QrisMode::Gateway, $beniRestaurant->qris_mode);
@@ -69,7 +69,7 @@ class QrisPaymentFlowTest extends TestCase
 
     public function test_transfer_payment_method_is_rejected(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $product = Product::forRestaurant($restaurant)->firstOrFail();
@@ -82,7 +82,7 @@ class QrisPaymentFlowTest extends TestCase
 
     public function test_local_qris_variants_hold_stock_and_cash_until_confirmed_idempotently(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $restaurant->update([
@@ -158,7 +158,7 @@ class QrisPaymentFlowTest extends TestCase
 
     public function test_midtrans_charge_success_override_guard_and_zero_orphan_on_error(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $restaurant->update([
@@ -194,7 +194,7 @@ class QrisPaymentFlowTest extends TestCase
         ]);
 
         // 1. Laragon .test URL must NOT send X-Override-Notification
-        config(['app.url' => 'https://pak-ai.test']);
+        config(['app.url' => 'https://SERBAI.test']);
         $salesBefore = Sale::forRestaurant($restaurant)->count();
 
         $res = $this->actingAs($owner)->postJson('/pos/checkout', [
@@ -211,7 +211,7 @@ class QrisPaymentFlowTest extends TestCase
         $this->assertEquals(18000.0, (float) $sale->grand_total);
 
         // 2. Public HTTPS URL MUST send X-Override-Notification
-        config(['app.url' => 'https://pakai.example.com']);
+        config(['app.url' => 'https://serbai.example.com']);
 
         $this->actingAs($owner)->postJson('/pos/checkout', [
             'items' => [['product_id' => $product->id, 'quantity' => 1]],
@@ -221,7 +221,7 @@ class QrisPaymentFlowTest extends TestCase
         $recorded = Http::recorded();
         $this->assertCount(2, $recorded);
         $this->assertFalse($recorded[0][0]->hasHeader('X-Override-Notification'));
-        $this->assertTrue($recorded[1][0]->hasHeader('X-Override-Notification', 'https://pakai.example.com/api/v1/webhooks/midtrans'));
+        $this->assertTrue($recorded[1][0]->hasHeader('X-Override-Notification', 'https://serbai.example.com/api/v1/webhooks/midtrans'));
 
         // 3. HTTP 200 with JSON error status_code 406 must return 422 and create ZERO orphan Void invoices
         $countBeforeFail = Sale::forRestaurant($restaurant)->count();
@@ -237,7 +237,7 @@ class QrisPaymentFlowTest extends TestCase
 
     public function test_polling_regenerate_simulate_guard_switch_cash_cancel_and_internal_void(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $product = Product::forRestaurant($restaurant)->where('name', 'Ayam Geprek Original')->with('recipes.ingredient')->firstOrFail();

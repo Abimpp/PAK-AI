@@ -6,7 +6,7 @@ use App\Models\Ingredient;
 use App\Models\IngredientPriceHistory;
 use App\Models\Restaurant;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,7 +16,7 @@ class IngredientScreenTest extends TestCase
 
     public function test_owner_sees_ingredients_table_alerts_and_critical_filter(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $this->actingAs($owner)->get('/ingredients')
@@ -34,7 +34,7 @@ class IngredientScreenTest extends TestCase
 
     public function test_owner_can_create_update_stock_price_and_adjust_physical_stock(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -94,7 +94,7 @@ class IngredientScreenTest extends TestCase
 
     public function test_deleting_used_ingredient_is_blocked_and_cross_tenant_is_forbidden(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $cabai = Ingredient::forRestaurant($restaurant)->where('name', 'Cabai Rawit Merah')->firstOrFail();

@@ -231,7 +231,7 @@
                         <div>
                             <div class="flex flex-wrap items-start justify-between gap-2">
                                 <p class="text-xs font-semibold text-ink-muted">Riwayat Harga</p>
-                                <span data-ing-detail-badge class="pakai-pill inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold">—</span>
+                                <span data-ing-detail-badge class="serbai-pill inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold">—</span>
                             </div>
                             <h2 data-ing-detail-name class="mt-1 text-lg font-extrabold tracking-tight text-ink">—</h2>
                             <p data-ing-detail-meta class="mt-0.5 text-xs font-medium text-ink-muted">—</p>
@@ -326,7 +326,7 @@
             </button>
         </div>
 
-        <form method="POST" action="{{ route('ingredients.store') }}" class="pakai-scroll max-h-[78vh] space-y-4 overflow-y-auto px-6 py-5">
+        <form method="POST" action="{{ route('ingredients.store') }}" class="serbai-scroll max-h-[78vh] space-y-4 overflow-y-auto px-6 py-5">
             @csrf
             <input type="hidden" name="_modal" value="create">
 

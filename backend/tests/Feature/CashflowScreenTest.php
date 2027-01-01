@@ -11,7 +11,8 @@ use App\Models\IngredientPriceHistory;
 use App\Models\PurchaseDetail;
 use App\Models\Restaurant;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Carbon\Carbon;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,7 +22,8 @@ class CashflowScreenTest extends TestCase
 
     public function test_owner_sees_cashflow_ledger_summary_and_source_badges(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->travelTo(Carbon::create(2027, 1, 28, 12, 0, 0, 'Asia/Jakarta'));
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $this->actingAs($owner)->get('/cashflow')
@@ -41,7 +43,7 @@ class CashflowScreenTest extends TestCase
 
     public function test_owner_can_record_manual_ingredient_purchase_and_restock_automatically(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $ayam = Ingredient::forRestaurant($restaurant)->where('name', 'Ayam Potong Segar')->firstOrFail();
@@ -86,7 +88,7 @@ class CashflowScreenTest extends TestCase
 
     public function test_owner_can_void_manual_cash_only_and_cross_tenant_is_forbidden(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -124,7 +126,8 @@ class CashflowScreenTest extends TestCase
 
     public function test_owner_can_export_cashflow_csv(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->travelTo(Carbon::create(2027, 1, 28, 12, 0, 0, 'Asia/Jakarta'));
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $response = $this->actingAs($owner)->get('/cashflow/export');

@@ -45,7 +45,7 @@ class AppShellComposer
             }
 
             if ($pendingAiCount > 0) {
-                $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+                $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
                 $notifications[] = [
                     'tone' => 'ai',
                     'title' => "{$pendingAiCount}/{$maxSlots} Rekomendasi AI menunggu persetujuan",

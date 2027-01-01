@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Restaurant;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -15,7 +15,7 @@ class SettingsScreenTest extends TestCase
 
     public function test_owner_can_view_and_update_restaurant_settings_and_opening_balance(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -45,7 +45,7 @@ class SettingsScreenTest extends TestCase
 
     public function test_owner_can_update_profile_and_password_with_current_password_check(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $this->actingAs($owner)

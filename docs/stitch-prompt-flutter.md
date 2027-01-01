@@ -1,6 +1,6 @@
-# Prompt Stitch AI — PAK-AI (Versi Mobile Flutter)
+# Prompt Stitch AI — SERBAI (Versi Mobile Flutter)
 
-Dokumen ini berisi kumpulan prompt **siap langsung tempel (*1-click copy-paste*)** yang dioptimalkan khusus untuk **Google Stitch AI** (mode **Mobile `390x844`**) untuk aplikasi Flutter **PAK-AI**.
+Dokumen ini berisi kumpulan prompt **siap langsung tempel (*1-click copy-paste*)** yang dioptimalkan khusus untuk **Google Stitch AI** (mode **Mobile `390x844`**) untuk aplikasi Flutter **SERBAI**.
 
 > [!IMPORTANT]
 > **Ruang Lingkup & Aturan Domain (Selaras Website & Mobile):**
@@ -10,7 +10,7 @@ Dokumen ini berisi kumpulan prompt **siap langsung tempel (*1-click copy-paste*)
 
 > [!TIP]
 > **Panduan Cepat Pakai di Stitch AI:**
-> 1. Gunakan project Stitch **PAK-AI** (atau buat project baru mode **Mobile**) agar mewarisi token `DESIGN.md`.
+> 1. Gunakan project Stitch **SERBAI** (atau buat project baru mode **Mobile**) agar mewarisi token `DESIGN.md`.
 > 2. Instruksi layout ditulis dalam **Bahasa Inggris** agar struktur komponen Stitch AI presisi, disertai **aturan tegas** agar **100% teks UI, label, tombol, angka Rupiah (`Rp`), dan data contoh tampil dalam Bahasa Indonesia**.
 > 3. **Setiap blok prompt di bawah sudah mandiri (*self-contained*)** — salin 1 blok penuh dan langsung tempel ke Stitch AI.
 > 4. Mulai dari **Screen 1 (Beranda & App Shell)** terlebih dahulu untuk mengunci gaya **Shinigami-style Floating Pill Navbar**, lalu lanjutkan ke Screen 2–6.
@@ -29,7 +29,7 @@ Seluruh layar utama mobile (`390x844`) menggunakan kerangka navigasi yang konsis
 ## Screen 1 — Beranda (Dashboard Ringkasan & App Shell)
 
 ```text
-Design a competition-grade mobile app Dashboard screen (390x844, Light Mode) for "PAK-AI", an intelligent POS, cashflow, and AI business assistant for Indonesian restaurant SMEs ("Ayam Geprek Mas Beni", Owner: Beni).
+Design a competition-grade mobile app Dashboard screen (390x844, Light Mode) for "SERBAI", an intelligent POS, cashflow, and AI business assistant for Indonesian restaurant SMEs ("Ayam Geprek Mas Beni", Owner: Beni).
 
 CRITICAL LANGUAGE RULE: All visible text, navigation labels, KPI cards, chart labels, alerts, badges, and realistic Indonesian restaurant sample data MUST be in natural Bahasa Indonesia with Indonesian Rupiah ("Rp") formatting. Do not render English UI labels.
 
@@ -70,7 +70,7 @@ MAIN CONTENT ("BERANDA" DASHBOARD):
 ## Screen 2 — Kasir (POS) Mobile & Bottom Sheet Checkout
 
 ```text
-Design the mobile "Kasir (POS)" screen (390x844, Light Mode) and its Checkout Bottom Sheet state for "PAK-AI" ("Ayam Geprek Mas Beni", Owner: Beni).
+Design the mobile "Kasir (POS)" screen (390x844, Light Mode) and its Checkout Bottom Sheet state for "SERBAI" ("Ayam Geprek Mas Beni", Owner: Beni).
 
 CRITICAL LANGUAGE RULE: All visible text, categories, menu items, buttons, payment labels, and Rupiah prices MUST be in natural Bahasa Indonesia. Do not render English UI labels.
 
@@ -107,7 +107,7 @@ SCREEN 2B — CHECKOUT & KEMBALIAN BOTTOM SHEET (overlaying Kasir):
 ## Screen 3 — Keuangan (Buku Arus Kas & Riwayat Nota)
 
 ```text
-Design the mobile "Keuangan" screen (390x844, Light Mode) for "PAK-AI" ("Ayam Geprek Mas Beni"), tracking cash-in, cash-out, and POS receipt history with void synchronization.
+Design the mobile "Keuangan" screen (390x844, Light Mode) for "SERBAI" ("Ayam Geprek Mas Beni"), tracking cash-in, cash-out, and POS receipt history with void synchronization.
 
 CRITICAL LANGUAGE RULE: All visible text, tabs, ledger entries, badges, and Rupiah amounts MUST be in natural Bahasa Indonesia. Do not render English UI labels.
 
@@ -134,7 +134,7 @@ MAIN CONTENT:
 ## Screen 4 — Menu & Stok (Produk/Resep/HPP & Stok Bahan Baku)
 
 ```text
-Design the mobile "Menu & Stok" screen (390x844, Light Mode) for "PAK-AI" ("Ayam Geprek Mas Beni"), combining Menu Engineering (HPP & Margin) and Ingredient Stock + Price History tracking.
+Design the mobile "Menu & Stok" screen (390x844, Light Mode) for "SERBAI" ("Ayam Geprek Mas Beni"), combining Menu Engineering (HPP & Margin) and Ingredient Stock + Price History tracking.
 
 CRITICAL LANGUAGE RULE: All visible text, tabs, menu names, ingredient names, badges, and Rupiah amounts MUST be in natural Bahasa Indonesia. Do not render English UI labels.
 
@@ -166,7 +166,7 @@ VIEW B — STOK BAHAN BAKU & RIWAYAT HARGA:
 ## Screen 5 — Asisten AI Hub (Bundling Approval 5-Slot, Alternatif Bahan & Strategi)
 
 ```text
-Design the mobile "Asisten AI Hub" screen (390x844, Light Mode) for "PAK-AI" ("Ayam Geprek Mas Beni"), showcasing Agentic AI with transparent tool-calling trace and Human-in-the-Loop approval gates.
+Design the mobile "Asisten AI Hub" screen (390x844, Light Mode) for "SERBAI" ("Ayam Geprek Mas Beni"), showcasing Agentic AI with transparent tool-calling trace and Human-in-the-Loop approval gates.
 
 CRITICAL LANGUAGE RULE: All visible text, tabs, AI execution steps, simulation scores, approval buttons, and Rupiah values MUST be in natural Bahasa Indonesia. Do not render English UI labels.
 
@@ -198,7 +198,7 @@ MAIN CONTENT:
 ## Screen 6 — AI Business Chatbot & Promo Manager
 
 ```text
-Design two mobile screens (390x844, Light Mode) for "PAK-AI" ("Ayam Geprek Mas Beni"): (6A) AI Business Chatbot and (6B) Promo & Bundling Manager.
+Design two mobile screens (390x844, Light Mode) for "SERBAI" ("Ayam Geprek Mas Beni"): (6A) AI Business Chatbot and (6B) Promo & Bundling Manager.
 
 CRITICAL LANGUAGE RULE: All visible text, chat messages, prompt chips, rich widgets, promo badges, and Rupiah amounts MUST be in natural Bahasa Indonesia. Do not render English UI labels.
 

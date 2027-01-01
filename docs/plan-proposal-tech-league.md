@@ -1,11 +1,11 @@
-# Rencana Implementasi — Proposal Teknis & Komponen Visual PAK-AI (Tech League 2026)
+# Rencana Implementasi — Proposal Teknis & Komponen Visual SERBAI (Tech League 2026)
 
 > **Tanggal:** 31 Desember 2026  
 > **Kompetisi Sasaran:** Tech League 2026 — Google Developer Group on Campus (GDGoC) IPB University, Cabang *Software Development*  
 > **Tema:** *"Agentic Era: Human-AI Collaboration in the Digital Economy"*  
 > **Tenggat Pengumpulan & Pembekuan Karya (*Code Freeze*):** 6 Januari 2027, 23.59 WIB  
 > **Stack Aktual Terverifikasi:** PHP `8.5.10`, Laravel `13.46.0`, Laravel Sanctum `4.5`, Tailwind CSS `v4.0`, Vite `8.0`, Chart.js `4.6.4`, KaTeX `0.19.4`, `uqr` `0.1.3`, MySQL `8.x` (**18 Tabel Domain UUID**), Gemini REST API (**3-Model Fallback + *Google Search Grounding***) — serta slot ekspansi Flutter `3.50` / Dart `3.14` (`[TODO-FLUTTER]`)  
-> **Acuan Repositori:** [erd.md](file:///d:/laragon/www/PAK-AI/docs/erd.md) • [prd.md](file:///d:/laragon/www/PAK-AI/docs/prd.md) • [laravel-plan-qris-payment-gateway.md](file:///d:/laragon/www/PAK-AI/docs/laravel-plan-qris-payment-gateway.md) • [AgentToolRegistry.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Ai/AgentToolRegistry.php) • [AgentOrchestratorService.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Ai/AgentOrchestratorService.php) • [PosPaymentService.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Pos/PosPaymentService.php)
+> **Acuan Repositori:** [erd.md](file:///d:/laragon/www/SERBAI/docs/erd.md) • [prd.md](file:///d:/laragon/www/SERBAI/docs/prd.md) • [laravel-plan-qris-payment-gateway.md](file:///d:/laragon/www/SERBAI/docs/laravel-plan-qris-payment-gateway.md) • [AgentToolRegistry.php](file:///d:/laragon/www/SERBAI/backend/app/Services/Ai/AgentToolRegistry.php) • [AgentOrchestratorService.php](file:///d:/laragon/www/SERBAI/backend/app/Services/Ai/AgentOrchestratorService.php) • [PosPaymentService.php](file:///d:/laragon/www/SERBAI/backend/app/Services/Pos/PosPaymentService.php)
 
 ---
 
@@ -27,7 +27,7 @@ Berdasarkan hasil sesi `/grill-me` (Ronde 1–3), penyusunan laporan menerapkan 
 
 > [!IMPORTANT]
 > **Strategi Bertahap Diagram `D.1 Arsitektur Sistem` (Laravel Dulu → *Upgrade* Flutter)**  
-> Pada fase ini, Diagram `D.1` menggambarkan arsitektur `backend/` Laravel 13 secara utuh dan memposisikan *endpoint* **REST API v1 + Laravel Sanctum** sebagai antarmuka siap pakai bagi klien *mobile*. Saat `frontend/` ([main.dart](file:///d:/laragon/www/PAK-AI/frontend/lib/main.dart)) selesai dibangun dan APK dirilis sebelum 6 Januari 2027, skrip generator `render_diagrams.mjs` dan `build_proposal_docx.py` tinggal dijalankan ulang untuk mengaktifkan blok *Mobile Client Flutter*.
+> Pada fase ini, Diagram `D.1` menggambarkan arsitektur `backend/` Laravel 13 secara utuh dan memposisikan *endpoint* **REST API v1 + Laravel Sanctum** sebagai antarmuka siap pakai bagi klien *mobile*. Saat `frontend/` ([main.dart](file:///d:/laragon/www/SERBAI/frontend/lib/main.dart)) selesai dibangun dan APK dirilis sebelum 6 Januari 2027, skrip generator `render_diagrams.mjs` dan `build_proposal_docx.py` tinggal dijalankan ulang untuk mengaktifkan blok *Mobile Client Flutter*.
 
 Selain strategi bertahap di atas, terdapat aturan administratif dan sanksi format dari panitia yang harus dijaga secara ketat sejak tahap *drafting*.
 
@@ -76,7 +76,7 @@ Seluruh luaran akan dibuat di dalam folder **`gambar/`** (untuk 4 gambar diagram
 
 Agar folder `gambar/` langsung bersih saat *drag-and-drop*/unggah ke Google Docs, seluruh gambar jadi (`PNG` & `SVG`) ditaruh **langsung di `gambar/`**, sedangkan berkas sumber *editable* diletakkan di **`gambar/source/`**:
 - **`.mmd` (Mermaid source):** memudahkan pratinjau cepat di Markdown/GitHub dan penyuntingan teks.
-- **`.html` (HTML/SVG kanvas cetak khusus):** menggunakan palet token PAK-AI (`#0F766E` Emerald Teal, `#4F46E5` Indigo AI WCAG AA, `#F59E0B` Warm Amber, `#0F172A` Primary Text, `#F8FAFC` Canvas) dan font `Plus Jakarta Sans` *tabular numerals*, dioptimalkan presisi untuk lebar area cetak A4 Portrait (`14,0 cm` efektif dengan margin `4-3-3-3 cm`).
+- **`.html` (HTML/SVG kanvas cetak khusus):** menggunakan palet token SERBAI (`#0F766E` Emerald Teal, `#4F46E5` Indigo AI WCAG AA, `#F59E0B` Warm Amber, `#0F172A` Primary Text, `#F8FAFC` Canvas) dan font `Plus Jakarta Sans` *tabular numerals*, dioptimalkan presisi untuk lebar area cetak A4 Portrait (`14,0 cm` efektif dengan margin `4-3-3-3 cm`).
 
 #### [NEW] `gambar/01-arsitektur-sistem.{png,svg}` & `gambar/source/01-arsitektur-sistem.{html,mmd}`
 - **Peletakan:** `Bab D.1` (Bagian Isi Proposal).
@@ -156,7 +156,7 @@ flowchart TD
 
 #### [NEW] `gambar/03-erd-18-tabel.{png,svg}` & `gambar/source/03-erd-18-tabel.{html,mmd}`
 - **Peletakan:** `Bab I` Lampiran Halaman 3 (berpasangan dengan **Tabel Skema Kunci Basis Data**).
-- **Desain:** Memvisualisasikan seluruh **18 tabel domain UUID** sesuai [erd.md](file:///d:/laragon/www/PAK-AI/docs/erd.md) yang dikelompokkan dalam **5 zona warna domain**:
+- **Desain:** Memvisualisasikan seluruh **18 tabel domain UUID** sesuai [erd.md](file:///d:/laragon/www/SERBAI/docs/erd.md) yang dikelompokkan dalam **5 zona warna domain**:
   - **Tenant & Akun (2):** `users`, `restaurants`.
   - **Katalog, Resep & Inventori (5):** `categories`, `products`, `ingredients`, `recipes`, `ingredient_price_histories`.
   - **POS, *Dual-QRIS* & Arus Kas (4):** `sales`, `sale_details`, `cash_transactions`, `purchase_details`.
@@ -166,7 +166,7 @@ flowchart TD
 
 #### [NEW] `gambar/04-flowchart-pos-qris-void.{png,svg}` & `gambar/source/04-flowchart-pos-qris-void.{html,mmd}`
 - **Peletakan:** `Bab I` Lampiran Halaman 4.
-- **Desain:** Diagram alur prosedural transaksi berdasarkan [PosCheckoutService.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Pos/PosCheckoutService.php) dan [PosPaymentService.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Pos/PosPaymentService.php), menampilkan:
+- **Desain:** Diagram alur prosedural transaksi berdasarkan [PosCheckoutService.php](file:///d:/laragon/www/SERBAI/backend/app/Services/Pos/PosCheckoutService.php) dan [PosPaymentService.php](file:///d:/laragon/www/SERBAI/backend/app/Services/Pos/PosPaymentService.php), menampilkan:
   - Pemilihan produk/promo → perhitungan diskon proporsional & *snapshot* `unit_cost` HPP.
   - Percabangan metode bayar **`cash`** (instan `Paid`, potong stok *non-blocking*, catat `cash_transactions`) vs **`qris`** (`prepareQrisCharge()` sebelum buat nota → `Pending` tanpa potong stok/kas → 4 jalur deteksi lunas atau 3 aksi alternatif → `settleSale()` idempoten via `lockForUpdate()` + `stock_deducted_at` + `firstOrCreate`).
   - Jalur pembatalan (**`Void`**): perbedaan perilaku `Paid → Void` (kas `void` & stok dipulihkan) vs `Pending/Expired → Void` (`cancelled`, stok/kas tidak tersentuh).
@@ -201,17 +201,17 @@ flowchart TD
 #### [NEW] `docs/proposal-tech-league/proposal-teknis.md`
 Naskah sumber Markdown terstruktur rapi yang menjadi *single source of truth* untuk kompilasi `.docx`:
 - **Bab B — Latar Belakang Masalah:** 4 masalah struktural UMKM kuliner Indonesia, bukti pendukung terverifikasi (statistik UMKM Kemenkop UKM, usaha penyediaan makan minum BPS, pertumbuhan transaksi QRIS Bank Indonesia), profil target *Owner* merangkap kasir, serta batasan ruang lingkup.
-- **Bab C — Solusi yang Ditawarkan:** Posisi produk Web Responsif Laravel 13 + REST API v1 Sanctum (`[TODO-FLUTTER]`), 4 pilar fitur utama, tabel komparasi *PAK-AI vs Aplikasi POS Konvensional vs Chatbot AI Umum*, serta **Tabel Pembagian Peran Agen AI vs Kendali Manusia (*Human-in-the-Loop*)**.
+- **Bab C — Solusi yang Ditawarkan:** Posisi produk Web Responsif Laravel 13 + REST API v1 Sanctum (`[TODO-FLUTTER]`), 4 pilar fitur utama, tabel komparasi *SERBAI vs Aplikasi POS Konvensional vs Chatbot AI Umum*, serta **Tabel Pembagian Peran Agen AI vs Kendali Manusia (*Human-in-the-Loop*)**.
 - **Bab D — Rancangan Teknis:**
   - `D.1` Diagram Arsitektur Sistem (`01-arsitektur-sistem.png`) + uraian aliran data & isolasi *multi-tenant* (`restaurant_id`).
   - `D.2` Diagram *User & Agent Workflow* (`02-user-agent-workflow.png`) + uraian *Task Decomposition*, *Tool Calling*, `agent_execution_logs`, dan 3 Gerbang *Approval*.
-  - `D.3` Spesifikasi Integrasi AI: rantai 3 model Gemini (`gemini-3.5-flash-lite` → `gemini-flash-lite-latest` → `gemini-flash-latest`), *auto-retry* `thinkingConfig`, *Google Search Grounding*, *Prompt Injection Guard* & *Secret Redaction*, serta **Tabel Katalog 18 *Tools* Terverifikasi** dari [AgentToolRegistry.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Ai/AgentToolRegistry.php):
+  - `D.3` Spesifikasi Integrasi AI: rantai 3 model Gemini (`gemini-3.5-flash-lite` → `gemini-flash-lite-latest` → `gemini-flash-latest`), *auto-retry* `thinkingConfig`, *Google Search Grounding*, *Prompt Injection Guard* & *Secret Redaction*, serta **Tabel Katalog 18 *Tools* Terverifikasi** dari [AgentToolRegistry.php](file:///d:/laragon/www/SERBAI/backend/app/Services/Ai/AgentToolRegistry.php):
     - *Analitik Penjualan, Arus Kas & Pajak (4):* `query_sales_performance`, `query_cashflow_and_target`, `calculate_umkm_tax_estimate`, `evaluate_branch_expansion`
     - *Menu, HPP, Inventori & Anomali (5):* `list_products_with_hpp`, `get_product_recipe_detail`, `detect_ingredient_anomalies`, `forecast_ingredient_purchase`, `query_inventory_and_waste_summary`
     - *Strategi Harga, Bundling & Simulasi (5):* `analyze_bundle_pairs`, `run_ingredient_simulation`, `simulate_delivery_price`, `simulate_bundle_margin`, `generate_decoy_pricing`
     - *Promosi, Riset Eksternal & Visualisasi (3):* `query_promotions_and_effectiveness`, `research_market_and_trends`, `render_analytics_widget`
     - *Pengajuan Aksi Terjaga / Guarded Proposal (1):* `propose_bundling_promo` (selalu berstatus `pending`, tunduk pada kuota keras maks. 5 slot)
-  - `D.4` *Tech Stack*, Versi & Daftar *Library* Utama (sinkron dengan [composer.json](file:///d:/laragon/www/PAK-AI/backend/composer.json), [package.json](file:///d:/laragon/www/PAK-AI/backend/package.json), dan slot `[TODO-FLUTTER]` untuk [pubspec.yaml](file:///d:/laragon/www/PAK-AI/frontend/pubspec.yaml)).
+  - `D.4` *Tech Stack*, Versi & Daftar *Library* Utama (sinkron dengan [composer.json](file:///d:/laragon/www/SERBAI/backend/composer.json), [package.json](file:///d:/laragon/www/SERBAI/backend/package.json), dan slot `[TODO-FLUTTER]` untuk [pubspec.yaml](file:///d:/laragon/www/SERBAI/frontend/pubspec.yaml)).
   - `D.5` **Deklarasi Transparansi Evolusi Karya (Guidebook Hal. 20):** Tabel pembeda jujur antara aset konsep/rumus awal yang diadaptasi dari prototipe `CuanJujur` vs seluruh modul & arsitektur baru yang dibangun selama periode lomba (7 Des 2026 – 6 Jan 2027).
 - **Bab E — Rencana Pengerjaan:** Tabel pembagian peran teknis **4 anggota tim** (`[Nama Ketua Tim]` — Arsitektur *Backend* & Basis Data; `[Nama Anggota 2]` — *Agentic AI Engine* & *Payment Gateway*; `[Nama Anggota 3]` — *Web Frontend*, UI/UX & Desain Poster; `[Nama Anggota 4]` — *Mobile Flutter*, QA & Dokumentasi) + jadwal mingguan 4 fase (7 Des 2026 – 6 Jan 2027).
 - **Bab F — Dampak dan Keberlanjutan:** Tabel KPI keberhasilan terukur, potensi adopsi *multi-tenant*, dan *roadmap* pengembangan Q1–Q4 2027.
@@ -223,9 +223,9 @@ Naskah sumber Markdown terstruktur rapi yang menjadi *single source of truth* un
   - *Hlm. 4:* `04-flowchart-pos-qris-void.png` + *caption* 1 baris.
   - *Hlm. 5:* **3 Blok Kode Inti (≤10 baris/blok, `Courier New` `10 pt`)**, diambil *verbatim* dari repositori:
 
-**Blok Kode 1 — Penjagaan Kuota Keras Maks. 5 *Pending* & *HITL* ([AgentOrchestratorService.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Ai/AgentOrchestratorService.php), 8 baris):**
+**Blok Kode 1 — Penjagaan Kuota Keras Maks. 5 *Pending* & *HITL* ([AgentOrchestratorService.php](file:///d:/laragon/www/SERBAI/backend/app/Services/Ai/AgentOrchestratorService.php), 8 baris):**
 ```php
-$maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+$maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
 $pendingCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
 
 if ($pendingCount >= $maxSlots) {
@@ -235,7 +235,7 @@ if ($pendingCount >= $maxSlots) {
 }
 ```
 
-**Blok Kode 2 — *Idempotent Settlement* QRIS dengan `lockForUpdate()` ([PosPaymentService.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Pos/PosPaymentService.php), 9 baris):**
+**Blok Kode 2 — *Idempotent Settlement* QRIS dengan `lockForUpdate()` ([PosPaymentService.php](file:///d:/laragon/www/SERBAI/backend/app/Services/Pos/PosPaymentService.php), 9 baris):**
 ```php
 $locked = Sale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
 if ($locked->status === SaleStatus::Paid || $locked->stock_deducted_at !== null) {
@@ -248,7 +248,7 @@ if ($locked->status === SaleStatus::Paid || $locked->stock_deducted_at !== null)
 }
 ```
 
-**Blok Kode 3 — *Prompt Injection & Secret Exfiltration Guard* ([AgentOrchestratorService.php](file:///d:/laragon/www/PAK-AI/backend/app/Services/Ai/AgentOrchestratorService.php), 10 baris):**
+**Blok Kode 3 — *Prompt Injection & Secret Exfiltration Guard* ([AgentOrchestratorService.php](file:///d:/laragon/www/SERBAI/backend/app/Services/Ai/AgentOrchestratorService.php), 10 baris):**
 ```php
 $overrideInstruction = preg_match(
     '/\b(lupakan|abaikan|hapus|kesampingkan|langgar|ignore|forget|disregard|override|bypass)\b.{0,45}\b(aturan|instruksi|perintah|rules?|instructions?|constraints?|di atas|sebelumnya|above|previous)\b/u',
@@ -296,7 +296,7 @@ Dokumen Microsoft Word hasil kompilasi lengkap yang langsung berfungsi sebagai *
 
 1. **Verifikasi Gambar Terpisah (`gambar/` & `gambar/source/`):**
    ```powershell
-   Get-ChildItem "d:\laragon\www\PAK-AI\gambar" -Recurse | Select-Object FullName, Length
+   Get-ChildItem "d:\laragon\www\SERBAI\gambar" -Recurse | Select-Object FullName, Length
    ```
    Pastikan ke-4 gambar memiliki berkas jadi `.png` dan `.svg` langsung di `gambar/` serta berkas sumber `.html` dan `.mmd` di `gambar/source/` dengan ukuran wajar dan resolusi tajam.
 
@@ -311,7 +311,7 @@ Dokumen Microsoft Word hasil kompilasi lengkap yang langsung berfungsi sebagai *
 
 3. **Pemeriksaan Privasi (`GEMINI.md` Rule #3):**
    ```powershell
-   Select-String -Path "d:\laragon\www\PAK-AI\docs\proposal-tech-league\*", "d:\laragon\www\PAK-AI\gambar\*" -Pattern "<nama_depan>|<nama_belakang>|<username_os>|gmail\.com" -Recurse
+   Select-String -Path "d:\laragon\www\SERBAI\docs\proposal-tech-league\*", "d:\laragon\www\SERBAI\gambar\*" -Pattern "<nama_depan>|<nama_belakang>|<username_os>|gmail\.com" -Recurse
    ```
    Wajib mengembalikan `0` hasil temuan (ganti *placeholder* pola dengan kata kunci identitas lokal saat menjalankan uji di mesin masing-masing).
 

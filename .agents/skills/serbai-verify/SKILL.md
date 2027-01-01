@@ -1,17 +1,17 @@
 ---
-name: pak-ai-verify
+name: serbai-verify
 description: >-
-  Run automated verification checks for the PAK-AI repository (Laravel 13 backend/web
+  Run automated verification checks for the SERBAI repository (Laravel 13 backend/web
   and Flutter mobile app) including formatting, static analysis, unit/feature tests,
-  web asset builds, and privacy checks. Use before claiming any code change in PAK-AI
+  web asset builds, and privacy checks. Use before claiming any code change in SERBAI
   is complete.
 ---
 
-# PAK-AI Verification Workflow
+# SERBAI Verification Workflow
 
 Always verify real execution outputs before stating that a task is done. Run only the sections relevant to the directories modified in the current task (or run all sections for cross-stack changes).
 
-> **Shell Note (Windows PowerShell 5.1):** Do not use `&&` command chaining. Use `;` and check `$LASTEXITCODE`.
+> **Shell Note (Windows PowerShell 5.1):** Do not use `&&` command chaining. Use `;` and check `$LASTEXITCODE`. Run commands from the repository root.
 
 ## 1. Backend & Website Verification (`backend/`)
 
@@ -19,18 +19,18 @@ Run when any file inside `backend/` changes:
 
 1. **Code formatting check (Laravel Pint):**
    ```powershell
-   Push-Location d:\laragon\www\PAK-AI\backend; .\vendor\bin\pint --test; Pop-Location
+   Push-Location backend; .\vendor\bin\pint --test; Pop-Location
    ```
    If formatting fails, run `.\vendor\bin\pint` and re-check.
 
 2. **Automated PHP / Laravel tests:**
    ```powershell
-   Push-Location d:\laragon\www\PAK-AI\backend; php artisan test; Pop-Location
+   Push-Location backend; php artisan test; Pop-Location
    ```
 
 3. **Frontend web asset build (when Blade, Tailwind CSS, or JS in `backend/resources/` changes):**
    ```powershell
-   Push-Location d:\laragon\www\PAK-AI\backend; npm run build; Pop-Location
+   Push-Location backend; npm run build; Pop-Location
    ```
 
 ## 2. Mobile App Verification (`frontend/`)
@@ -39,12 +39,12 @@ Run when any file inside `frontend/` changes:
 
 1. **Dart / Flutter static analysis:**
    ```powershell
-   Push-Location d:\laragon\www\PAK-AI\frontend; flutter analyze; Pop-Location
+   Push-Location frontend; flutter analyze; Pop-Location
    ```
 
 2. **Flutter widget & unit tests:**
    ```powershell
-   Push-Location d:\laragon\www\PAK-AI\frontend; flutter test; Pop-Location
+   Push-Location frontend; flutter test; Pop-Location
    ```
 
 ## 3. Domain Invariant Spot-Checks

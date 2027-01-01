@@ -1,4 +1,4 @@
-# PAK-AI — Laporan Progress Pengembangan Website Laravel 13
+# SERBAI — Laporan Progress Pengembangan Website Laravel 13
 
 > **Tanggal Audit:** 28 Desember 2026  
 > **Cakupan:** Khusus Framework **Laravel 13** (`backend/`) untuk Aplikasi **Website** (Blade + Tailwind CSS v4 + Vite 8 + Chart.js + Agentic AI Engine)  
@@ -9,14 +9,14 @@
 
 ## 1. Ringkasan Eksekutif
 
-Pengembangan **Website PAK-AI berbasis Laravel 13** telah menyelesaikan **100% seluruh layar antarmuka Website** (Pilar 1 Operasional, Pilar 2 Agentic AI & Chatbot, Promo Manager, Pengaturan Restoran, serta Autentikasi Login/Register) dan lulus seluruh pengujian otomatis.
+Pengembangan **Website SERBAI berbasis Laravel 13** telah menyelesaikan **100% seluruh layar antarmuka Website** (Pilar 1 Operasional, Pilar 2 Agentic AI & Chatbot, Promo Manager, Pengaturan Restoran, serta Autentikasi Login/Register) dan lulus seluruh pengujian otomatis.
 
 | Dimensi Evaluasi (Khusus Laravel Website) | Status | Progres | Bukti Verifikasi Aktual |
 | :--- | :---: | :---: | :--- |
-| **Fondasi Laravel & Database (18 Tabel UUID)** | Selesai | **100%** | 8 migrasi (18 tabel domain UUID), 18 Models, 13 Enums, 8 Factories, `PakAiSeeder` (**Beni — Ayam Geprek Mas Beni**). |
+| **Fondasi Laravel & Database (18 Tabel UUID)** | Selesai | **100%** | 8 migrasi (18 tabel domain UUID), 18 Models, 13 Enums, 8 Factories, `SerbaiSeeder` (**Beni — Ayam Geprek Mas Beni**). |
 | **Core Domain Services (Pilar 1)** | Selesai | **100%** | 6 service bisnis (`HppCalculatorService`, `InventoryService`, `PosCheckoutService`, `CashflowService`, `PromotionService`, `DashboardAnalyticsService`). |
 | **Agentic AI Engine (Pilar 2)** | Selesai | **100%** | 7 service AI (`GeminiClientService` 3-model fallback, `AgentToolRegistry` 10 tools, `AgentOrchestratorService`, `BundleAnalyzerService`, `IngredientSimulationService`, `SalesStrategyService`, `DeterministicFallbackEngine`). |
-| **Design System Tailwind v4 & App Shell** | Selesai | **100%** | Token PAK-AI `@theme`, WCAG 2.1 AA, font `Plus Jakarta Sans` + `tabular-nums`, unified adaptive `<x-sidebar />` (3 breakpoint), 7 komponen Blade reusable. |
+| **Design System Tailwind v4 & App Shell** | Selesai | **100%** | Token SERBAI `@theme`, WCAG 2.1 AA, font `Plus Jakarta Sans` + `tabular-nums`, unified adaptive `<x-sidebar />` (3 breakpoint), 7 komponen Blade reusable. |
 | **Layar Website Pilar 1 (6 Layar + Pengaturan + Auth)** | Selesai | **100%** | `/dashboard`, `/pos`, `/transactions`, `/cashflow`, `/products`, `/ingredients`, `/settings`, `/login`, `/register`. |
 | **Layar Website Pilar 2 (4 Layar AI + Promo)** | Selesai | **100%** | `/ai/bundling`, `/ai/ingredients`, `/ai/strategy`, `/ai/chat`, `/promotions`. |
 | **Kualitas Kode, Build & Pengujian Website** | Lulus | **100%** | **57 route web**, **62/62 PHPUnit lulus (466 assertions)**, **Laravel Pint `passed`**, **Vite 8 build `352ms` (0 warning)**, **0 kebocoran privasi**. |
@@ -37,7 +37,7 @@ Pemeriksaan terhadap file checklist lama [docs/laravel-plan-checklist.md](larave
 | Area | Rencana Awal (`20 Des 2026`) | Arsitektur Terbaru (Aktual di `backend/`) | Alasan Perubahan |
 | :--- | :--- | :--- | :--- |
 | **Jumlah & Struktur Tabel Database** | 19 tabel (memiliki `restaurant_users` dan `ingredient_alternatives`). | **18 tabel UUID** sesuai [docs/erd.md](erd.md): `restaurants.owner_id` langsung menunjuk `users.id`; data alternatif bahan & simulasi skor tersimpan terstruktur di `ai_recommendations.recommendation_data` + penambahan tabel **`agent_execution_logs`**. | Menegakkan aturan **Single Unified Role (`Owner`)** yang sederhana dan menyediakan audit transparansi *Tool Calling* Agentic AI. |
-| **Arsitektur AI** | `GeminiClientService` + `AiRecommendationGuardService` (sekadar prompt + guard kuota). | **Full Agentic AI Orchestrator** (7 service di `app/Services/Ai/`): 10 *tools* terprogram di `AgentToolRegistry`, *3-model fallback chain* (`gemini-3.5-flash-lite` → `gemini-flash-lite-latest` → `gemini-flash-latest`), *Support & Lift* bundling, Simulasi Skor Bahan `0–100`, *stale-check* harga saran, serta `DeterministicFallbackEngine` (0-crash saat API *offline*). | Menutup seluruh temuan kritis P0/P1 dari [Laporan_Audit_AI_PAK-AI_UMKM_Kuliner.md](Laporan_Audit_AI_PAK-AI_UMKM_Kuliner.md) & memenuhi standar evaluasi Agentic AI kompetisi. |
+| **Arsitektur AI** | `GeminiClientService` + `AiRecommendationGuardService` (sekadar prompt + guard kuota). | **Full Agentic AI Orchestrator** (7 service di `app/Services/Ai/`): 10 *tools* terprogram di `AgentToolRegistry`, *3-model fallback chain* (`gemini-3.5-flash-lite` → `gemini-flash-lite-latest` → `gemini-flash-latest`), *Support & Lift* bundling, Simulasi Skor Bahan `0–100`, *stale-check* harga saran, serta `DeterministicFallbackEngine` (0-crash saat API *offline*). | Menutup seluruh temuan kritis P0/P1 dari [Laporan_Audit_AI_SERBAI_UMKM_Kuliner.md](Laporan_Audit_AI_SERBAI_UMKM_Kuliner.md) & memenuhi standar evaluasi Agentic AI kompetisi. |
 | **Autentikasi (`/login`, `/register`)** | Ditunda sementara (`ActiveRestaurantContext` fallback ke Owner Beni tanpa auth). | **Sudah diimplementasikan penuh** dengan session auth Laravel, *throttling* login (`throttle:10,1`), halaman split-screen WCAG AA, pendaftaran akun + onboarding restoran otomatis, dan `ActiveRestaurantContext::resolveOrFail($user)` berbasis user login. | Memastikan isolasi multi-tenant (`restaurant_id`) dan pengalaman alur demo end-to-end nyata. |
 | **Sidebar Navigasi & Layar Kasir** | Layout POS dipisah memakai sidebar *collapsed* khusus di `<x-layouts.pos>` yang berbeda dari Dashboard. | **Unified Adaptive Sidebar** (`<x-sidebar />`) identik di seluruh layar: `<768px` *mobile drawer*, `768–1279px` *72px icon-rail* dengan tooltip (model POS), dan `≥1280px` *256px full sidebar*. | Permintaan konsistensi desain lintas layar dan ergonomi responsif tablet/desktop. |
 | **Aksesibilitas (WCAG 2.1 AA)** | Fokus estetika warna dasar (`#6366F1` untuk tombol AI, `#E2E8F0` untuk border). | Ditingkatkan menjadi **Hybrid Stitch AI + WCAG 2.1 AA**: tombol solid AI menggunakan `#4F46E5` (rasio kontras `6.29:1`), border input `#64748B` (`≥3:1`), dialog modal memakai elemen native `<dialog>`, *skip-link* `#main-content`, serta `aria-live="polite"` pada chatbot & filter. | Menjaga keterbacaan optimal di layar kasir terang dan kepatuhan aksesibilitas. |
@@ -81,7 +81,7 @@ Pemeriksaan terhadap file checklist lama [docs/laravel-plan-checklist.md](larave
 
 | Layar | URL & Route | Controller | View & JS | Fitur Kunci Terverifikasi |
 | :--- | :--- | :--- | :--- | :--- |
-| **Auth — Login & Register** | `/login`, `/register` | `AuthController` | `auth/login.blade.php`, `auth/register.blade.php`, `app.js` | Split-screen PAK-AI, toggle lihat sandi, throttle login, register + onboarding restoran otomatis. |
+| **Auth — Login & Register** | `/login`, `/register` | `AuthController` | `auth/login.blade.php`, `auth/register.blade.php`, `app.js` | Split-screen SERBAI, toggle lihat sandi, throttle login, register + onboarding restoran otomatis. |
 | **Screen 1 — Dashboard** | `/dashboard` | `DashboardController` | `dashboard/index.blade.php`, `app.js` | Filter periode, 4 KPI (Laba Kotor HPP & Kas), Chart.js dual-area 30 hari, sorotan antrean AI (`X/5`), *Best/Worst Seller*, alert bahan, transaksi terbaru. |
 | **Screen 2 — Kasir (POS)** | `/pos` | `PosController` (`PosCheckoutRequest`) | `pos/index.blade.php`, `pos.js` | Split-screen katalog & keranjang *sticky*, kategori + tab *Promo Bundling*, metode bayar (`Tunai`/`QRIS`/`Transfer`), *quick cash*, struk cetak thermal 80mm (`<dialog>` + `@media print`), peringatan stok *non-blocking*. |
 | **Screen 3A — Riwayat Transaksi** | `/transactions` | `TransactionController` | `transactions/index.blade.php`, `transactions.js` | Pencarian, filter tanggal/status, *slide-over* detail nota, cetak ulang, alur **Void** (sinkron kas + pulihkan stok BOM), ekspor CSV UTF-8 BOM. |

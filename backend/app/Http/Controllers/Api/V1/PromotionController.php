@@ -54,7 +54,7 @@ class PromotionController extends ApiController
         })->values();
 
         $pendingAiCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
-        $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+        $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
 
         return $this->ok(
             PromotionResource::collection($filtered)->resolve($request),

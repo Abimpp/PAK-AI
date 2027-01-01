@@ -64,7 +64,7 @@
 ></div>
 
 {{--
-    Unified Adaptive Sidebar (Single Source of Truth across all PAK-AI screens):
+    Unified Adaptive Sidebar (Single Source of Truth across all SERBAI screens):
     - Mobile (<768px): 256px slide-over drawer
     - Tablet / Narrow Window (768px–1279px): 72px collapsed icon rail with tooltips
     - Desktop (>=1280px): 256px full sidebar
@@ -79,7 +79,7 @@
     <div class="flex h-[68px] shrink-0 items-center justify-between px-5 md:justify-center md:px-0 xl:justify-between xl:px-5">
         <a
             href="{{ route('dashboard') }}"
-            aria-label="Dashboard PAK-AI"
+            aria-label="Dashboard SERBAI"
             class="flex items-center gap-2.5 rounded-lg py-1"
         >
             <span class="relative flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white">
@@ -91,7 +91,7 @@
                     <x-icon name="sparkles" class="h-2.5 w-2.5" />
                 </span>
             </span>
-            <span class="text-lg font-extrabold tracking-tight text-ink md:hidden xl:inline">PAK-AI</span>
+            <span class="text-lg font-extrabold tracking-tight text-ink md:hidden xl:inline">SERBAI</span>
         </a>
 
         <button
@@ -121,7 +121,7 @@
     </div>
 
     {{-- Primary Navigation --}}
-    <nav aria-label="Utama" class="pakai-scroll flex-1 overflow-y-auto px-3 py-2 md:overflow-visible md:px-2.5 xl:overflow-y-auto xl:px-3">
+    <nav aria-label="Utama" class="serbai-scroll flex-1 overflow-y-auto px-3 py-2 md:overflow-visible md:px-2.5 xl:overflow-y-auto xl:px-3">
         <ul class="space-y-1">
             @foreach ($navItems as $item)
                 <li class="relative">

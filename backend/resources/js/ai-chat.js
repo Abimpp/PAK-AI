@@ -684,7 +684,7 @@ export function initAiChatPage() {
                 ${tracesHtml}
                 ${actionsHtml}
                 <p class="text-[11px] font-medium text-ink-muted tabular-nums">
-                    Asisten AI PAK-AI &bull; ${escapeHtml(aiMessage.created_at || 'Baru saja')}
+                    Asisten AI SERBAI &bull; ${escapeHtml(aiMessage.created_at || 'Baru saja')}
                 </p>
             </div>
         `;

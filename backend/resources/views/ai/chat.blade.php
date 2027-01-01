@@ -550,7 +550,7 @@
                                     @endif
 
                                     <p class="text-[11px] font-medium text-ink-muted tabular-nums">
-                                        Asisten AI PAK-AI &bull; {{ Format::dateTimeShort($msg->created_at) }}
+                                        Asisten AI SERBAI &bull; {{ Format::dateTimeShort($msg->created_at) }}
                                     </p>
                                 </div>
                             </div>

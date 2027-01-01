@@ -50,7 +50,7 @@
         {{-- Row 1: 3 Cashflow Summary Cards --}}
         <div class="mb-5 grid grid-cols-1 gap-4 md:grid-cols-3">
             {{-- Total Kas Masuk --}}
-            <article class="pakai-card flex flex-col justify-between gap-2.5 rounded-2xl border border-border-subtle bg-surface p-5">
+            <article class="serbai-card flex flex-col justify-between gap-2.5 rounded-2xl border border-border-subtle bg-surface p-5">
                 <div class="flex items-start justify-between gap-3">
                     <p class="text-sm font-medium text-ink-muted">Total Kas Masuk</p>
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-ink">
@@ -66,7 +66,7 @@
             </article>
 
             {{-- Total Kas Keluar --}}
-            <article class="pakai-card flex flex-col justify-between gap-2.5 rounded-2xl border border-border-subtle bg-surface p-5">
+            <article class="serbai-card flex flex-col justify-between gap-2.5 rounded-2xl border border-border-subtle bg-surface p-5">
                 <div class="flex items-start justify-between gap-3">
                     <p class="text-sm font-medium text-ink-muted">Total Kas Keluar</p>
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-danger-soft text-danger-ink">
@@ -82,7 +82,7 @@
             </article>
 
             {{-- Saldo Kas Bersih (Highlighted Emerald Card) --}}
-            <article class="pakai-card flex flex-col justify-between gap-2.5 rounded-2xl border border-brand/55 bg-brand-soft/75 p-5">
+            <article class="serbai-card flex flex-col justify-between gap-2.5 rounded-2xl border border-brand/55 bg-brand-soft/75 p-5">
                 <div class="flex items-start justify-between gap-3">
                     <p class="text-sm font-semibold text-brand-ink">Saldo Kas Bersih</p>
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
@@ -157,7 +157,7 @@
                             id="cf-date-popover"
                             role="region"
                             aria-label="Filter rentang tanggal buku kas"
-                            class="pakai-popover-shadow absolute top-full left-0 z-30 mt-2 hidden w-72 rounded-2xl border border-border-subtle bg-surface p-4"
+                            class="serbai-popover-shadow absolute top-full left-0 z-30 mt-2 hidden w-72 rounded-2xl border border-border-subtle bg-surface p-4"
                         >
                             <p class="mb-3 text-xs font-bold text-ink">Rentang Tanggal</p>
                             <div class="space-y-3">
@@ -375,7 +375,7 @@
             </button>
         </div>
 
-        <form method="POST" action="{{ route('cashflow.store') }}" class="pakai-scroll max-h-[78vh] space-y-4 overflow-y-auto px-6 py-5">
+        <form method="POST" action="{{ route('cashflow.store') }}" class="serbai-scroll max-h-[78vh] space-y-4 overflow-y-auto px-6 py-5">
             @csrf
 
             @if ($errors->any())

@@ -972,7 +972,7 @@ class AgentToolRegistry
 
         return [
             'status' => 'calculated',
-            'note' => 'PAK-AI gratis Rp 0 dan tidak memotong penjualan POS. Simulasi ini khusus untuk aplikasi ojol pihak ketiga.',
+            'note' => 'SERBAI gratis Rp 0 dan tidak memotong penjualan POS. Simulasi ini khusus untuk aplikasi ojol pihak ketiga.',
             'target_net_per_portion' => round($targetNet, 2),
             'packaging_extra' => round($packagingExtra, 2),
             'target_net_with_packaging' => round($targetNetWithPackaging, 2),
@@ -1086,7 +1086,7 @@ class AgentToolRegistry
      */
     private function proposeBundlingPromo(Restaurant $restaurant, User $user, array $args): array
     {
-        $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+        $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
         $pendingCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
 
         if ($pendingCount >= $maxSlots) {
@@ -1221,7 +1221,7 @@ class AgentToolRegistry
             }
         }
 
-        $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+        $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
         $pendingRecs = AiRecommendation::forRestaurant($restaurant)
             ->pendingPromoQueue()
             ->latest('created_at')

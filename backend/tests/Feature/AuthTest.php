@@ -19,8 +19,8 @@ class AuthTest extends TestCase
 
     public function test_halaman_login_dan_register_dapat_diakses(): void
     {
-        $this->get('/login')->assertStatus(200)->assertSee('Masuk ke PAK-AI');
-        $this->get('/register')->assertStatus(200)->assertSee('Daftar Akun PAK-AI');
+        $this->get('/login')->assertStatus(200)->assertSee('Masuk ke SERBAI');
+        $this->get('/register')->assertStatus(200)->assertSee('Daftar Akun SERBAI');
     }
 
     public function test_login_berhasil_mengarahkan_ke_dashboard(): void

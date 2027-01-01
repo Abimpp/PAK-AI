@@ -134,7 +134,7 @@ class HppCalculatorService
         $margin = round(self::margin($sellingPrice, $hpp), 4);
         $markup = round(self::markup($sellingPrice, $hpp), 4);
         $targetMargin = (float) $product->target_margin;
-        $roundingStep = (int) config('pakai.business.price_rounding_step', 500);
+        $roundingStep = (int) config('serbai.business.price_rounding_step', 500);
 
         return [
             'product_id' => $product->id,

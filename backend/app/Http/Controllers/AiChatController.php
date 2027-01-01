@@ -92,7 +92,7 @@ class AiChatController extends Controller
             ->count();
 
         $pendingCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
-        $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+        $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
 
         return view('ai.chat', [
             'restaurant' => $restaurant,
@@ -146,7 +146,7 @@ class AiChatController extends Controller
 
         if ($request->expectsJson()) {
             $pendingCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
-            $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+            $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
 
             return response()->json([
                 'session_title' => $session->refresh()->title,

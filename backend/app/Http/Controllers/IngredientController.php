@@ -268,7 +268,7 @@ class IngredientController extends Controller
             ? round(((float) $ing->current_price - $previousPrice) / $previousPrice, 4)
             : 0.0;
 
-        $spikeThreshold = (float) config('pakai.ai.price_spike_threshold', 0.15);
+        $spikeThreshold = (float) config('serbai.ai.price_spike_threshold', 0.15);
         $isPriceSpike = $changeRatio >= $spikeThreshold;
 
         $chronological = $ing->priceHistories->sortBy('recorded_at')->values();

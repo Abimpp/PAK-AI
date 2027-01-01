@@ -31,7 +31,7 @@
         </button>
     </div>
 
-    <div class="pakai-scroll max-h-[72vh] space-y-4 overflow-y-auto p-5">
+    <div class="serbai-scroll max-h-[72vh] space-y-4 overflow-y-auto p-5">
         <div class="rounded-2xl border border-border-subtle bg-canvas px-4 py-3 text-center">
             <p class="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Total Tagihan</p>
             <p data-qris-amount class="mt-0.5 text-2xl font-extrabold tracking-tight text-ink tabular-nums">Rp 0</p>

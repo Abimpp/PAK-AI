@@ -51,7 +51,7 @@
   <rect x="30" y="96" width="268" height="48" rx="8" fill="#0F766E"/>
   <rect x="30" y="130" width="268" height="14" fill="#0F766E"/>
   <text x="164" y="117" text-anchor="middle" class="lane-title" fill="#FFFFFF">1. Pemilik UMKM (Owner)</text>
-  <text x="164" y="134" text-anchor="middle" class="lane-sub" fill="#CCFBF1">Antarmuka Web PAK-AI</text>
+  <text x="164" y="134" text-anchor="middle" class="lane-sub" fill="#CCFBF1">Antarmuka Web SERBAI</text>
 
   <!-- Lane 2: Orchestrator (x=312..588, w=276) -->
   <rect x="312" y="96" width="276" height="712" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>

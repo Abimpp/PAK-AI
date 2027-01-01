@@ -1,23 +1,23 @@
-# PAK-AI — Daftar Alur Pengerjaan Aplikasi (Menuju Tech League 2026)
+# SERBAI — Daftar Alur Pengerjaan Aplikasi (Menuju Tech League 2026)
 
 > **Tanggal Pembaruan:** 26 Desember 2026  
 > **Deadline Penguncian Karya (Preliminary Tech League 2026):** **6 Januari 2027, 23.59 WIB** *(11 hari tersisa)*  
 > **Strategi Eksekusi:** **Laravel 13 (Web + REST API v1) Tuntas Dulu** (bertahap per fitur/per halaman di lokal Laragon) → **Flutter Mobile (APK)** → **Live Deployment & Berkas Kompetisi**.  
-> **Acuan Utama:** [docs/prd.md](prd.md) • [docs/erd.md](erd.md) • [docs/figma-prompt-website.md](figma-prompt-website.md) • [docs/Laporan_Audit_AI_PAK-AI_UMKM_Kuliner.md](Laporan_Audit_AI_PAK-AI_UMKM_Kuliner.md) • [GEMINI.md](../GEMINI.md)
+> **Acuan Utama:** [docs/prd.md](prd.md) • [docs/erd.md](erd.md) • [docs/figma-prompt-website.md](figma-prompt-website.md) • [docs/Laporan_Audit_AI_SERBAI_UMKM_Kuliner.md](Laporan_Audit_AI_SERBAI_UMKM_Kuliner.md) • [GEMINI.md](../GEMINI.md)
 
 ---
 
 ## 1. Snapshot Kondisi Aktual Proyek (Hasil Audit Seluruh File)
 
-Berdasarkan pemeriksaan langsung pada `docs/`, `backend/`, `frontend/`, dan database MySQL `pak-ai`:
+Berdasarkan pemeriksaan langsung pada `docs/`, `backend/`, `frontend/`, dan database MySQL `SERBAI`:
 
 | Layer / Komponen | Status Aktual | Progres | Rincian File & Kondisi |
 | :--- | :---: | :---: | :--- |
-| **Perencanaan & Audit** | Selesai | **100%** | `docs/prd.md`, `docs/erd.md` (18 tabel), `docs/figma-prompt-website.md` (10 layar), `docs/laravel-plan-checklist.md`, dan `docs/Laporan_Audit_AI_PAK-AI_UMKM_Kuliner.md` (audit 100 pertanyaan AI). |
-| **Fondasi Laravel & Database 18 Tabel** | **Selesai** | **100%** | `config/pakai.php`, `Asia/Jakarta` + locale `id`, `Format`, `ActiveRestaurantContext`, 6 migrasi **18 tabel domain UUID**, 13 Enums, 18 Models (`HasUuids` + `BelongsToRestaurant`), 8 Factories, `PakAiSeeder` (**Beni — Ayam Geprek Mas Beni**), sudah termigrasi di MySQL `pak-ai`, **16/16 PHPUnit lulus**. |
+| **Perencanaan & Audit** | Selesai | **100%** | `docs/prd.md`, `docs/erd.md` (18 tabel), `docs/figma-prompt-website.md` (10 layar), `docs/laravel-plan-checklist.md`, dan `docs/Laporan_Audit_AI_SERBAI_UMKM_Kuliner.md` (audit 100 pertanyaan AI). |
+| **Fondasi Laravel & Database 18 Tabel** | **Selesai** | **100%** | `config/serbai.php`, `Asia/Jakarta` + locale `id`, `Format`, `ActiveRestaurantContext`, 6 migrasi **18 tabel domain UUID**, 13 Enums, 18 Models (`HasUuids` + `BelongsToRestaurant`), 8 Factories, `SerbaiSeeder` (**Beni — Ayam Geprek Mas Beni**), sudah termigrasi di MySQL `SERBAI`, **16/16 PHPUnit lulus**. |
 | **Core Domain Services (Pilar 1)** | Belum | **0%** | Belum dibuat di `app/Services/*`. Rumus lama masih tersimpan sebagai referensi di `app/Services/CuanJujur/{BusinessCalculator,MarginCalculator}.php`. |
-| **Agentic AI Engine (Pilar 2)** | Belum | **0%** | Belum dibangun di atas 18 tabel PAK-AI. Referensi `CuanJujur/Agent.php` masih ada, namun berdasarkan audit 100 pertanyaan, AI lama masih buta terhadap POS, arus kas, target profit, stok, dan riwayat harga. |
-| **Website UI (Blade + Tailwind v4)** | Awal | **5%** | Baru ada `login.blade.php` & `register.blade.php` dengan CSS dasar dan route placeholder `/dashboard`. `resources/css/app.css` belum memiliki token PAK-AI, belum ada App Shell dan 10 layar utama. |
+| **Agentic AI Engine (Pilar 2)** | Belum | **0%** | Belum dibangun di atas 18 tabel SERBAI. Referensi `CuanJujur/Agent.php` masih ada, namun berdasarkan audit 100 pertanyaan, AI lama masih buta terhadap POS, arus kas, target profit, stok, dan riwayat harga. |
+| **Website UI (Blade + Tailwind v4)** | Awal | **5%** | Baru ada `login.blade.php` & `register.blade.php` dengan CSS dasar dan route placeholder `/dashboard`. `resources/css/app.css` belum memiliki token SERBAI, belum ada App Shell dan 10 layar utama. |
 | **REST API v1 + Laravel Sanctum** | Belum | **0%** | `laravel/sanctum` belum dipasang, `routes/api.php` belum dibuat. |
 | **Aplikasi Mobile Flutter (`frontend/`)** | Belum | **2%** | `frontend/lib/main.dart` masih template bawaan (*Counter App*), belum ada package HTTP/router/chart. |
 | **Deployment & Berkas Lomba** | Belum | **10%** | Belum di-deploy live, `README.md` belum lengkap 9 poin Guidebook, Video 1-take, Proposal PDF, Poster 4:5, dan Surat Orisinalitas belum dibuat. |
@@ -28,7 +28,7 @@ Berdasarkan pemeriksaan langsung pada `docs/`, `backend/`, `frontend/`, dan data
 
 ---
 
-## 2. Integrasi Temuan Kritis dari `Laporan_Audit_AI_PAK-AI_UMKM_Kuliner.md`
+## 2. Integrasi Temuan Kritis dari `Laporan_Audit_AI_SERBAI_UMKM_Kuliner.md`
 
 Audit 100 pertanyaan UMKM terhadap prototipe AI lama menunjukkan kesiapan hanya **26% Siap / 41% Sebagian / 33% Belum**. Alur pengerjaan di bawah ini **secara langsung menyelesaikan seluruh temuan P0 & P1** tersebut:
 
@@ -36,7 +36,7 @@ Audit 100 pertanyaan UMKM terhadap prototipe AI lama menunjukkan kesiapan hanya 
 - **Wajib Ditutup pada Tahap 5 (Agentic AI Orchestrator):**
   1. **4+ Tool Analitik Nyata:** `query_sales_performance` (*Best/Worst Seller*, omzet, AOV, jam ramai/sepi, void), `query_cashflow_and_target` (kas, margin kas, kategori pengeluaran terbesar, progres target profit), `detect_ingredient_anomalies` + baca `ingredient_price_histories`, dan `analyze_bundle_pairs` (*Support & Lift* + promo aktif).
   2. **Konteks Data Lengkap (Hilangkan Selisih HPP):** Sertakan `waste_rate`, `quality_score`, `batch_portions`, `labor_cost`, `overhead_cost`, `fixed_cost_monthly`, `markup`, dan `break_even` pada output *tool* agar angka HPP di chat 100% identik dengan `HppCalculatorService`.
-  3. **Pisahkan Aturan Komisi Platform:** Tegaskan di *system prompt* bahwa **PAK-AI gratis Rp 0** (tidak memotong harga POS), tetapi jika *Owner* bertanya simulasi harga **GoFood/GrabFood/ShopeeFood**, AI membantu menghitung dengan rumus $\text{Harga Tayang} = \text{Target Penerimaan} \div ((1 - \text{komisi}) \times (1 - \text{diskon}))$ menggunakan persentase komisi dari *Owner*.
+  3. **Pisahkan Aturan Komisi Platform:** Tegaskan di *system prompt* bahwa **SERBAI gratis Rp 0** (tidak memotong harga POS), tetapi jika *Owner* bertanya simulasi harga **GoFood/GrabFood/ShopeeFood**, AI membantu menghitung dengan rumus $\text{Harga Tayang} = \text{Target Penerimaan} \div ((1 - \text{komisi}) \times (1 - \text{diskon}))$ menggunakan persentase komisi dari *Owner*.
   4. **Keamanan & *Human-in-the-Loop* Server-Side:** Tidak mengandalkan *regex* semata untuk *prompt injection* — kunci rahasia disimpan di luar konteks model, **tidak ada *tool* mutasi permanen langsung**, dan seluruh perubahan (promo, resep, harga) wajib lewat gerbang *approval* *Owner*.
   5. **Routing Cerdas & Panjang Output Adaptif:** Perbaiki *routing* *chat* agar pertanyaan omzet/kas/menu sepi selalu mengakses *tool* (tidak lolos ke SSE tanpa *tool*), dan gunakan `maxOutputTokens` adaptif (`2048`) untuk strategi *Decoy Pricing* / *Menu Engineering*.
 
@@ -46,13 +46,13 @@ Audit 100 pertanyaan UMKM terhadap prototipe AI lama menunjukkan kesiapan hanya 
 
 ```mermaid
 flowchart TD
-    T1["Tahap 1: SELESAI - Fondasi & 18 Tabel UUID + PakAiSeeder"] --> T2["Tahap 2: Core Domain Services Pilar 1 + PHPUnit"]
+    T1["Tahap 1: SELESAI - Fondasi & 18 Tabel UUID + SerbaiSeeder"] --> T2["Tahap 2: Core Domain Services Pilar 1 + PHPUnit"]
     T2 --> T3["Tahap 3: Design System Tailwind v4 + App Shell + Auth UI"]
     T3 --> T4["Tahap 4: 6 Layar Web Pilar 1 - Per Halaman"]
     T4 --> T5["Tahap 5: Agentic AI Orchestrator + 4 Layar Web Pilar 2"]
     T5 --> T6["Tahap 6: REST API v1 + Laravel Sanctum"]
     T6 --> T7{"GATE LARAVEL SELESAI - Pint + PHPUnit + Vite Build + Audit AI"}
-    T7 --> T8["Tahap 8: Fondasi Flutter + Theme PAK-AI + Auth Sanctum"]
+    T7 --> T8["Tahap 8: Fondasi Flutter + Theme SERBAI + Auth Sanctum"]
     T8 --> T9["Tahap 9: Layar Flutter Pilar 1 - 4 Tab Operasional"]
     T9 --> T10["Tahap 10: Layar Flutter Pilar 2 + Build APK Release"]
     T10 --> T11["Tahap 11: Live Hosting + Video 1-Take + Proposal + Poster + Submit 6 Jan"]
@@ -65,9 +65,9 @@ flowchart TD
 ### BAGIAN A — TUNTASKAN LARAVEL 13 TERLEBIH DAHULU (`backend/`)
 
 #### ✅ Tahap 1 — Fondasi, Konfigurasi & Database 18 Tabel *(SELESAI — 26 Des 2026)*
-- [x] Konfigurasi `Asia/Jakarta`, locale `id`, `config/pakai.php`, `Format`, dan `ActiveRestaurantContext`.
+- [x] Konfigurasi `Asia/Jakarta`, locale `id`, `config/serbai.php`, `Format`, dan `ActiveRestaurantContext`.
 - [x] 6 migrasi **18 tabel domain UUID**, 13 PHP Backed Enums, 18 Eloquent Models (`HasUuids` + `BelongsToRestaurant`), 8 Factories.
-- [x] `PakAiSeeder` (**Beni — Ayam Geprek Mas Beni**) berhasil dijalankan di MySQL `pak-ai` dan lulus 16/16 PHPUnit + Pint.
+- [x] `SerbaiSeeder` (**Beni — Ayam Geprek Mas Beni**) berhasil dijalankan di MySQL `SERBAI` dan lulus 16/16 PHPUnit + Pint.
 - [ ] *(Tindakan lokal Anda)* Aktifkan `extension=gd` dan `extension=intl` di `php.ini` Laragon.
 
 ---
@@ -88,11 +88,11 @@ Pindahkan dan sempurnakan 5 rumus bisnis ke lapisan *Service* yang dipakai bersa
 
 #### Tahap 3 — Design System Tailwind CSS v4, App Shell & Auth UI *(Target: 28 Des 2026)*
 *Gunakan skill `laravel-ui-anti-slop`, `impeccable`, dan `tailwindcss-development`.*
-- [ ] Kunci token warna PAK-AI di `backend/resources/css/app.css` menggunakan `@theme` (Light Mode 60-30-10 & WCAG 2.1 AA: Emerald `#0F766E`, AI Indigo `#4F46E5`/`#6366F1`, Warm Amber `#B45309`/`#F59E0B`, Danger `#B91C1C`, Canvas `#F8FAFC`, Border dekoratif `#E2E8F0`, Border input **`#64748B`**, font `Plus Jakarta Sans` + `tabular-nums`).
+- [ ] Kunci token warna SERBAI di `backend/resources/css/app.css` menggunakan `@theme` (Light Mode 60-30-10 & WCAG 2.1 AA: Emerald `#0F766E`, AI Indigo `#4F46E5`/`#6366F1`, Warm Amber `#B45309`/`#F59E0B`, Danger `#B91C1C`, Canvas `#F8FAFC`, Border dekoratif `#E2E8F0`, Border input **`#64748B`**, font `Plus Jakarta Sans` + `tabular-nums`).
 - [ ] Pasang `chart.js` (via npm) dan komponen ikon Lucide SVG ringan.
 - [ ] Bangun master layout `<x-layouts.app>` (Sidebar 256px responsif + Topbar 68px + badge `X` pending AI + profil **Beni — Ayam Geprek Mas Beni**) dan `<x-layouts.pos>` (Sidebar *collapsed* 72px untuk layar Kasir).
 - [ ] Ekstrak komponen Blade reusable: `<x-kpi-card>`, `<x-card>`, `<x-status-badge>`, `<x-ai-badge>`, `<x-modal>`, `<x-slide-over>`, `<x-alert-banner>`, `<x-empty-state>`.
-- [ ] Poles halaman **Login (`/login`)** dan **Register + Onboarding Restoran (`/register`)** sesuai gaya split-screen PAK-AI (manual auth tanpa 1-klik bypass).
+- [ ] Poles halaman **Login (`/login`)** dan **Register + Onboarding Restoran (`/register`)** sesuai gaya split-screen SERBAI (manual auth tanpa 1-klik bypass).
 - [ ] Verifikasi `npm run build` berjalan bersih tanpa error/warning.
 
 ---
@@ -142,7 +142,7 @@ Fokus utama untuk memaksimalkan bobot **25% Preliminary & 30% Final** Tech Leagu
 
 #### Tahap 7 — GATE VERIFIKASI LARAVEL *(Target: 2 Jan 2027 Malam — Wajib Lulus Sebelum Flutter)*
 - [ ] Hapus folder referensi lama `backend/app/Services/CuanJujur/` dan `backend/config/cuanjujur.php` (serta unit test lamanya yang sudah tergantikan oleh test *Services* baru).
-- [ ] Jalankan pembersihan kode (`deslop`) dan seluruh rangkaian verifikasi (`pak-ai-verify`):
+- [ ] Jalankan pembersihan kode (`deslop`) dan seluruh rangkaian verifikasi (`SERBAI-verify`):
   - `.\vendor\bin\pint --format agent` (bersih)
   - `php artisan test` (**100% lulus**, termasuk pengujian sampel pertanyaan kritis dari Audit AI: omzet, best/worst seller, kas, stok kritis, cap-5 pending, dan *fallback* offline)
   - `npm run build` (bersih tanpa warning)
@@ -156,7 +156,7 @@ Fokus utama untuk memaksimalkan bobot **25% Preliminary & 30% Final** Tech Leagu
 
 #### Tahap 8 — Fondasi Flutter & Auth Sanctum *(Target: 3 Jan 2027)*
 - [ ] Tambahkan dependency di `frontend/pubspec.yaml`: `dio` (atau `http`), `go_router`, `google_fonts`, `intl`, `fl_chart`, `flutter_secure_storage`, dan state management ringan (`provider` atau `flutter_riverpod`).
-- [ ] Susun arsitektur berlapis (`lib/core/`, `lib/data/`, `lib/features/`) dan kunci `AppTheme` PAK-AI sesuai skill `flutter-ui-anti-slop` (Light Mode 60-30-10, WCAG AA, `Plus Jakarta Sans` + `FontFeature.tabularFigures()`, target sentuh `≥48dp`).
+- [ ] Susun arsitektur berlapis (`lib/core/`, `lib/data/`, `lib/features/`) dan kunci `AppTheme` SERBAI sesuai skill `flutter-ui-anti-slop` (Light Mode 60-30-10, WCAG AA, `Plus Jakarta Sans` + `FontFeature.tabularFigures()`, target sentuh `≥48dp`).
 - [ ] Implementasi layar **Login & Register (Sanctum)** + `ApiClient` ber-Bearer token + **Bottom Navigation Bar 5 Tab** (`Dashboard`, `Kasir`, `Arus Kas`, `Produk`, `Asisten AI`).
 
 #### Tahap 9 — Layar Mobile Pilar 1 *(Target: 4 Jan 2027)*
@@ -174,7 +174,7 @@ Fokus utama untuk memaksimalkan bobot **25% Preliminary & 30% Final** Tech Leagu
 ### BAGIAN C — LIVE DEPLOYMENT & SUBMISSION TECH LEAGUE 2026
 
 #### Tahap 11 — Deployment, Code Freeze & Pengumpulan Berkas *(Target: 5 Jan Siang – 6 Jan 2027, maks. 23.59 WIB)*
-- [ ] **Live Hosting Web & API Laravel:** Deploy ke Cloud PaaS (Railway / Render / Laravel Cloud) atau VPS dengan MySQL/PostgreSQL, jalankan `migrate --force` + `PakAiSeeder`, dan uji *smoke test* dari browser publik (aktif minimal **6–19 Jan 2027**, jaga s.d. **30 Jan 2027**).
+- [ ] **Live Hosting Web & API Laravel:** Deploy ke Cloud PaaS (Railway / Render / Laravel Cloud) atau VPS dengan MySQL/PostgreSQL, jalankan `migrate --force` + `SerbaiSeeder`, dan uji *smoke test* dari browser publik (aktif minimal **6–19 Jan 2027**, jaga s.d. **30 Jan 2027**).
 - [ ] **Rilis APK Android:** Unggah berkas APK release (terhubung ke URL Live API) di **GitHub Releases** repositori publik.
 - [ ] **Lengkapi `README.md` (9 Butir Wajib Guidebook):** (1) Project header, (2) Key features, (3) Tech stack, (4) System prerequisites, (5) Environment variables, (6) Getting started, (7) Usage example, (8) Demo credentials (`beni@ayamgeprekmasbeni.id` / `password123`), (9) License & acknowledgments.
 - [ ] **Video Demonstrasi (1-Take, 90 detik – 3 menit, ≥720p):** Rekam dari aplikasi live versi *freeze* — wajib memperlihatkan: Login → POS Multi-Item & Auto Kas → Update Harga Bahan → **Eksekusi Agen AI nyata (Panel Jejak *Tool Calling* terlihat!)** → **Gerbang *Human-in-the-Loop* (Setujui Promo / Alternatif Bahan)** → Promo aktif di POS. Unggah ke YouTube (*Unlisted*) atau Google Drive (*Anyone with the link*).

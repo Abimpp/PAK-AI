@@ -36,7 +36,7 @@ class AiIngredientController extends Controller
             ->get(['id', 'name']);
 
         $pendingPromoCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
-        $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+        $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
 
         $rawRecs = AiRecommendation::forRestaurant($restaurant)
             ->where('type', AiRecommendationType::Ingredient)

@@ -1,4 +1,4 @@
-# Rencana Implementasi — PAK-AI Fase 6 (REST API v1 & Sanctum) + Fase 7 (Cleanup & Verifikasi Akhir)
+# Rencana Implementasi — SERBAI Fase 6 (REST API v1 & Sanctum) + Fase 7 (Cleanup & Verifikasi Akhir)
 
 > **Tanggal:** 29 Desember 2026  
 > **Status:** ✅ Selesai Dieksekusi & Terverifikasi (84/84 tests, 858 assertions lulus; Pint passed; `npm run build` 450ms exit 0)  
@@ -13,7 +13,7 @@ Menyelesaikan dua fase terakhir pada [laravel-plan-checklist.md](laravel-plan-ch
 
 1. **Fase 6 — REST API v1 (`/api/v1`) + Laravel Sanctum:** Membangun lapisan REST API v1 dengan paritas penuh terhadap seluruh aksi interaktif Web (tanpa ekspor CSV) dengan memanggil ulang Domain & Agentic AI Services yang sudah teruji dari Fase 2 & Fase 5.
 2. **Dokumentasi Kontrak API & Sinkronisasi Checklist:** Membuat `docs/api-v1.md` sebagai acuan integrasi Flutter Mobile dan memperbarui status akhir [laravel-plan-checklist.md](laravel-plan-checklist.md).
-3. **Fase 7 — Cleanup Warisan & Verifikasi Akhir:** Menghapus seluruh kode/test/view warisan `CuanJujur` dan `coming-soon.blade.php`, menjalankan `deslop`, serta membuktikan kelulusan penuh via `pak-ai-verify`.
+3. **Fase 7 — Cleanup Warisan & Verifikasi Akhir:** Menghapus seluruh kode/test/view warisan `CuanJujur` dan `coming-soon.blade.php`, menjalankan `deslop`, serta membuktikan kelulusan penuh via `SERBAI-verify`.
 
 ---
 
@@ -29,7 +29,7 @@ Menyelesaikan dua fase terakhir pada [laravel-plan-checklist.md](laravel-plan-ch
 > **Hasil Audit Referensi Warisan:** Pemindaian codebase memastikan tidak ada controller, view, maupun route aktif yang mereferensikan `CuanJujur` atau `coming-soon.blade.php` (hanya 2 unit test warisannya sendiri: `BusinessCalculatorTest.php` dan `MarginCalculatorTest.php`).
 
 **Keputusan yang Sudah Disepakati:**
-- **Cakupan:** Fase 6 (REST API v1 + Sanctum + Feature Tests) sekaligus Fase 7 (cleanup arsip `CuanJujur` & `coming-soon.blade.php`, `deslop`, dan `pak-ai-verify`).
+- **Cakupan:** Fase 6 (REST API v1 + Sanctum + Feature Tests) sekaligus Fase 7 (cleanup arsip `CuanJujur` & `coming-soon.blade.php`, `deslop`, dan `SERBAI-verify`).
 - **Paritas Endpoint:** Penuh terhadap seluruh aksi interaktif Web (termasuk upload foto produk, toggle aktif, hapus sesi chat, apply rekomendasi bahan/harga/strategi, queue bundle dari chat, dan edit profil/password) **tanpa** ekspor CSV.
 - **Token Sanctum:** Multi-device per `device_name`, token persisten sampai `logout` (`currentAccessToken()->delete()`).
 - **Envelope JSON Konsisten:** `{ "message": "...", "data": ..., "meta": ... }` (+ `"links"` untuk paginasi), angka mentah (`int`/`float`), tanggal **ISO-8601 (`Asia/Jakarta`)**, dan `image_url` berupa **URL absolut** siap pakai oleh Flutter `Image.network`.
@@ -246,29 +246,29 @@ Mengikuti konvensi [testing-best-practices](../backend/.agents/skills/testing-be
 
 ## Verification Plan
 
-### Automated Tests & Quality Gates (`pak-ai-verify`)
+### Automated Tests & Quality Gates (`SERBAI-verify`)
 
 1. **Verifikasi Daftar Route API v1:**
    ```powershell
-   Push-Location d:\laragon\www\PAK-AI\backend; php artisan route:list --path=api/v1; Pop-Location
+   Push-Location d:\laragon\www\SERBAI\backend; php artisan route:list --path=api/v1; Pop-Location
    ```
    *Ekspektasi:* Seluruh endpoint `/api/v1/*` terdaftar dengan middleware `auth:sanctum` & `throttle:*` yang sesuai.
 
 2. **Formatting Code (Laravel Pint):**
    ```powershell
-   Push-Location d:\laragon\www\PAK-AI\backend; .\vendor\bin\pint --format agent; .\vendor\bin\pint --test; Pop-Location
+   Push-Location d:\laragon\www\SERBAI\backend; .\vendor\bin\pint --format agent; .\vendor\bin\pint --test; Pop-Location
    ```
    *Ekspektasi:* `PASS` (0 style issues).
 
 3. **Full PHPUnit Test Suite (Web + Unit + API v1):**
    ```powershell
-   Push-Location d:\laragon\www\PAK-AI\backend; php -d extension=pdo_sqlite vendor/bin/phpunit; Pop-Location
+   Push-Location d:\laragon\www\SERBAI\backend; php -d extension=pdo_sqlite vendor/bin/phpunit; Pop-Location
    ```
    *Ekspektasi:* 100% test lulus (0 failures, 0 errors), termasuk seluruh test Web lama & 5 suite baru API v1, sementara `BusinessCalculatorTest` & `MarginCalculatorTest` warisan sudah tidak ada.
 
 4. **Frontend Web Asset Build (sanity check tidak ada regresi):**
    ```powershell
-   Push-Location d:\laragon\www\PAK-AI\backend; npm run build; Pop-Location
+   Push-Location d:\laragon\www\SERBAI\backend; npm run build; Pop-Location
    ```
    *Ekspektasi:* Build Vite selesai dengan 0 error.
 

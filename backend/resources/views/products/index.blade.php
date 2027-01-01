@@ -309,7 +309,7 @@
             @csrf
             @method('PUT')
 
-            <div class="pakai-scroll flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            <div class="serbai-scroll flex-1 space-y-5 overflow-y-auto px-6 py-5">
                 {{-- Live Cost Summary Strip --}}
                 <div class="rounded-2xl border border-border-subtle bg-canvas p-4">
                     <div class="grid grid-cols-2 gap-3">
@@ -386,7 +386,7 @@
             </button>
         </div>
 
-        <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" class="pakai-scroll max-h-[78vh] space-y-4 overflow-y-auto px-6 py-5">
+        <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" class="serbai-scroll max-h-[78vh] space-y-4 overflow-y-auto px-6 py-5">
             @csrf
             <input type="hidden" name="_modal" value="create_product">
 
@@ -469,7 +469,7 @@
             </button>
         </div>
 
-        <div class="pakai-scroll max-h-[78vh] space-y-4 overflow-y-auto px-6 py-5">
+        <div class="serbai-scroll max-h-[78vh] space-y-4 overflow-y-auto px-6 py-5">
             <form method="POST" action="#" enctype="multipart/form-data" data-pe-form class="space-y-4">
                 @csrf
                 @method('PUT')
@@ -567,7 +567,7 @@
             </button>
         </div>
 
-        <div class="pakai-scroll max-h-[75vh] space-y-5 overflow-y-auto px-6 py-5">
+        <div class="serbai-scroll max-h-[75vh] space-y-5 overflow-y-auto px-6 py-5">
             <form method="POST" action="{{ route('categories.store') }}" class="flex gap-2">
                 @csrf
                 <div class="flex-1">

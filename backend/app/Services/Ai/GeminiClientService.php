@@ -10,7 +10,7 @@ class GeminiClientService
 {
     public function isConfigured(): bool
     {
-        return trim((string) config('pakai.gemini.api_key', '')) !== '';
+        return trim((string) config('serbai.gemini.api_key', '')) !== '';
     }
 
     /**
@@ -35,13 +35,13 @@ class GeminiClientService
         int $maxOutputTokens = 1536,
         ?string $thinkingLevel = null
     ): array {
-        $apiKey = trim((string) config('pakai.gemini.api_key', ''));
+        $apiKey = trim((string) config('serbai.gemini.api_key', ''));
         if ($apiKey === '') {
             return $this->failedResult('GEMINI_API_KEY belum dikonfigurasi.');
         }
 
         $models = $this->resolveModelChain();
-        $timeout = max(5, (int) config('pakai.gemini.timeout_seconds', 40));
+        $timeout = max(5, (int) config('serbai.gemini.timeout_seconds', 40));
         $lastError = 'Gagal menghubungi layanan Gemini.';
 
         foreach ($models as $model) {
@@ -96,7 +96,7 @@ class GeminiClientService
         ?string $systemInstruction = null,
         int $maxOutputTokens = 1024
     ): array {
-        $apiKey = trim((string) config('pakai.gemini.api_key', ''));
+        $apiKey = trim((string) config('serbai.gemini.api_key', ''));
         if ($apiKey === '') {
             return [
                 'ok' => false,
@@ -109,7 +109,7 @@ class GeminiClientService
         }
 
         $models = $this->resolveModelChain();
-        $timeout = max(5, (int) config('pakai.gemini.timeout_seconds', 40));
+        $timeout = max(5, (int) config('serbai.gemini.timeout_seconds', 40));
         $lastError = 'Gagal menghubungi layanan pencarian Gemini.';
         $instruction = $systemInstruction ?? 'Kamu adalah analis riset pasar kuliner UMKM Indonesia. Jawab ringkas dalam Bahasa Indonesia dengan data harga/tren yang ditemukan dari penelusuran web.';
 
@@ -213,8 +213,8 @@ class GeminiClientService
      */
     private function resolveModelChain(): array
     {
-        $primary = trim((string) config('pakai.gemini.model', ''));
-        $fallbacks = (array) config('pakai.gemini.fallback_models', [
+        $primary = trim((string) config('serbai.gemini.model', ''));
+        $fallbacks = (array) config('serbai.gemini.fallback_models', [
             'gemini-3.5-flash-lite',
             'gemini-flash-lite-latest',
             'gemini-flash-latest',

@@ -245,7 +245,7 @@ class BundleAnalyzerService
             return null;
         }
 
-        $roundingStep = (int) config('pakai.business.price_rounding_step', 500);
+        $roundingStep = (int) config('serbai.business.price_rounding_step', 500);
         // Hitung batas harga minimum aman agar margin >= minMargin
         $minSafePrice = $totalHpp > 0 ? ceil(($totalHpp / (1.0 - $minMargin)) / $roundingStep) * $roundingStep : $roundingStep;
         // Target diskon awal 12% dibulatkan ke Rp 500

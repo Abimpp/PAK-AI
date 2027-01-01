@@ -9,7 +9,7 @@ use App\Models\Promotion;
 use App\Models\Restaurant;
 use App\Models\User;
 use App\Services\Catalog\HppCalculatorService;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,7 +19,7 @@ class AiStrategyScreenTest extends TestCase
 
     public function test_owner_sees_profit_target_decoy_happy_hour_and_price_evaluations(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $this->actingAs($owner)->get('/ai/strategy')
@@ -34,7 +34,7 @@ class AiStrategyScreenTest extends TestCase
 
     public function test_owner_can_update_target_apply_decoy_bundle_and_stale_checked_price(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 

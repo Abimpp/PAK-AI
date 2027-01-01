@@ -13,6 +13,6 @@
     };
 @endphp
 
-<span {{ $attributes->merge(['class' => "pakai-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold leading-none whitespace-nowrap {$styles}"]) }}>
+<span {{ $attributes->merge(['class' => "serbai-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold leading-none whitespace-nowrap {$styles}"]) }}>
     {{ $slot }}
 </span>

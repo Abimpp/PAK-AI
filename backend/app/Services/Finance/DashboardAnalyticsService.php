@@ -85,7 +85,7 @@ class DashboardAnalyticsService
             ->latest('created_at')
             ->get();
 
-        $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+        $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
 
         $recentSales = Sale::forRestaurant($restaurant)
             ->withCount('details')

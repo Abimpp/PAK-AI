@@ -69,7 +69,7 @@
                 </div>
 
                 {{-- Category & Promo Filter Pill Bar --}}
-                <div class="pakai-scroll mt-3.5 flex items-center gap-2 overflow-x-auto pb-0.5" role="group" aria-label="Filter kategori menu">
+                <div class="serbai-scroll mt-3.5 flex items-center gap-2 overflow-x-auto pb-0.5" role="group" aria-label="Filter kategori menu">
                     <button
                         type="button"
                         data-pos-filter="all"
@@ -105,7 +105,7 @@
             </header>
 
             {{-- Scrollable 3-Column Product & Promo Card Grid --}}
-            <div class="pakai-scroll flex-1 overflow-y-auto p-4 sm:p-6">
+            <div class="serbai-scroll flex-1 overflow-y-auto p-4 sm:p-6">
                 @if (count($products) === 0 && count($promotions) === 0)
                     <x-empty-state
                         icon="products"
@@ -287,7 +287,7 @@
             </div>
 
             {{-- Scrollable Cart Items + Promo/Discount Bar --}}
-            <div class="pakai-scroll flex-1 space-y-3 overflow-y-auto px-5 py-4">
+            <div class="serbai-scroll flex-1 space-y-3 overflow-y-auto px-5 py-4">
                 <div
                     data-pos-cart-empty
                     class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-canvas px-5 py-10 text-center"
@@ -540,7 +540,7 @@
             </button>
         </div>
 
-        <div class="pakai-scroll max-h-[70vh] space-y-4 overflow-y-auto p-5">
+        <div class="serbai-scroll max-h-[70vh] space-y-4 overflow-y-auto p-5">
             {{-- Non-blocking Low Stock Warnings --}}
             <div
                 data-receipt-warnings

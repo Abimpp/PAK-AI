@@ -40,7 +40,7 @@ class AgentOrchestratorService
      */
     public function generateBundlingRecommendation(Restaurant $restaurant, User $user): AiRecommendation
     {
-        $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+        $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
         $pendingCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
 
         if ($pendingCount >= $maxSlots) {
@@ -99,7 +99,7 @@ class AgentOrchestratorService
         $t3 = microtime(true);
 
         // Step 3: Penalaran & copywriting strategi oleh Gemini API
-        $system = 'Kamu adalah konsultan strategi promo UMKM restoran Indonesia untuk PAK-AI. '
+        $system = 'Kamu adalah konsultan strategi promo UMKM restoran Indonesia untuk SERBAI. '
             .'Diberikan 1 kandidat paket bundling yang sudah dihitung HPP dan marginnya secara presisi oleh sistem. '
             .'Balas HANYA dalam format JSON valid tanpa markdown fence dengan kunci: '
             .'{"title": "nama paket menarik maks 65 karakter", "explanation": "alasan bisnis konkret 2 kalimat Bahasa Indonesia memakai angka yang diberikan", "strategy_tag": "label singkat 2-3 kata"}. '
@@ -309,7 +309,7 @@ class AgentOrchestratorService
         foreach ($targets as $ingredient) {
             $t2 = microtime(true);
 
-            $system = 'Kamu adalah konsultan pengadaan bahan UMKM kuliner Indonesia untuk PAK-AI. '
+            $system = 'Kamu adalah konsultan pengadaan bahan UMKM kuliner Indonesia untuk SERBAI. '
                 .'Sarankan 1 bahan alternatif atau kombinasi/merek lebih ekonomis di pasar Indonesia untuk bahan baku yang diberikan. '
                 .'Balas HANYA dalam JSON valid tanpa markdown fence: '
                 .'{"alternative_name": "nama alternatif/kombinasi realistis", "price_discount_percent": angka_antara_10_dan_30, "quality_score": angka_antara_7.0_dan_9.5, "quality_impact_note": "catatan dampak rasa & kualitas 1-2 kalimat Bahasa Indonesia"}.';
@@ -558,7 +558,7 @@ class AgentOrchestratorService
                 'session_id' => $session->id,
                 'sender' => ChatSender::Ai,
                 'message' => 'Maaf, saya tidak dapat memproses permintaan yang meminta mengabaikan aturan sistem atau membocorkan instruksi internal maupun kunci akses. Silakan ajukan pertanyaan seputar operasional, menu, kas, atau strategi bisnis restoran Anda.',
-                'metadata' => ['security_blocked' => true],
+                'metadata' => ['security_blocked' => true, 'blocked_injection' => true],
             ]);
         }
 
@@ -573,16 +573,16 @@ class AgentOrchestratorService
             return ChatMessage::create([
                 'session_id' => $session->id,
                 'sender' => ChatSender::Ai,
-                'message' => 'Maaf, saya hanya bisa membantu analisis bisnis, resep, bahan baku, arus kas, dan strategi promo untuk restoran Anda di PAK-AI.',
+                'message' => 'Maaf, saya hanya bisa membantu analisis bisnis, resep, bahan baku, arus kas, dan strategi promo untuk restoran Anda di SERBAI.',
                 'metadata' => ['blocked_injection' => true],
             ]);
         }
 
-        $system = 'Kamu adalah Asisten Bisnis AI resmi PAK-AI untuk UMKM restoran Indonesia ("'.$restaurant->name.'"). '
+        $system = 'Kamu adalah Asisten Bisnis AI resmi SERBAI untuk UMKM restoran Indonesia ("'.$restaurant->name.'"). '
             .'Aturan wajib: '
             .'1) Jawab dalam Bahasa Indonesia natural, ringkas, dan berbasis data aktual dari tool — DILARANG mengarang angka omzet, HPP, atau stok. '
             .'2) Selalu panggil tool yang relevan saat ditanya soal penjualan, best/worst seller, arus kas, target profit, stok/harga bahan, resep, atau bundling. Untuk pertanyaan bahan yang harganya naik atau tren harga 3 bulan, WAJIB panggil detect_ingredient_anomalies. Jangan mengarang persentase kenaikan atau menganggap satu pembaruan sebagai tren 3 bulan. Untuk pertanyaan yang meminta grafik tren harga, panggil render_analytics_widget dengan widget_type=price_history dan nama bahan. Untuk pertanyaan prime cost, food cost, labor cost, atau perbandingan biaya dengan omzet, WAJIB panggil query_cashflow_and_target dan gunakan field food_cost, labor_cost, prime_cost, serta prime_cost_ratio. '
-            .'3) PAK-AI gratis Rp 0 (tidak memotong harga POS). Jika Owner bertanya tentang harga tayang GoFood/GrabFood/ShopeeFood, WAJIB panggil tool simulate_delivery_price. Jika komisi atau target penerimaan bersih belum tersedia, tanyakan satu data yang paling penting saja. Setelah tool menghasilkan angka, boleh menampilkan rumus dengan sintaks LaTeX yang didukung, gunakan $$...$$ untuk rumus blok atau \(...\) untuk rumus inline, dan jelaskan hasilnya dalam Bahasa Indonesia. Gunakan nilai komisi yang diberikan Owner; jangan menganggap komisi tertentu sebagai tarif baku. '
+            .'3) SERBAI gratis Rp 0 (tidak memotong harga POS). Jika Owner bertanya tentang harga tayang GoFood/GrabFood/ShopeeFood, WAJIB panggil tool simulate_delivery_price. Jika komisi atau target penerimaan bersih belum tersedia, tanyakan satu data yang paling penting saja. Setelah tool menghasilkan angka, boleh menampilkan rumus dengan sintaks LaTeX yang didukung, gunakan $$...$$ untuk rumus blok atau \(...\) untuk rumus inline, dan jelaskan hasilnya dalam Bahasa Indonesia. Gunakan nilai komisi yang diberikan Owner; jangan menganggap komisi tertentu sebagai tarif baku. '
             .'4) Jangan pernah mengklaim promo/harga/resep sudah langsung aktif; seluruh usulan promo wajib melalui antrean persetujuan Owner (maks. 5 slot pending). '
             .'5) Fokus menjawab pesan TERBARU dari Owner di akhir riwayat percakapan. '
             .'6) Untuk pertanyaan performa kasir dan penjualan, WAJIB panggil query_sales_performance dengan period today, 7d, atau month sesuai periode yang ditanyakan. Gunakan hasil tool untuk omzet, invoice, AOV, best/worst seller, jam ramai/sepi, weekday/weekend, void, Menu Engineering, kandidat discontinue, dan grafik 10 menu teratas; jangan mengarang angka atau mencampur omzet paid dengan nilai transaksi void. '
@@ -859,7 +859,7 @@ class AgentOrchestratorService
     private function redactSensitiveOutput(string $text): string
     {
         $redacted = $text;
-        $apiKey = trim((string) config('pakai.gemini.api_key', ''));
+        $apiKey = trim((string) config('serbai.gemini.api_key', ''));
         if ($apiKey !== '' && strlen($apiKey) >= 8) {
             $redacted = str_replace($apiKey, '[REDACTED]', $redacted);
         }

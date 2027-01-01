@@ -218,13 +218,13 @@ class QrisPayloadService
             throw new InvalidArgumentException('Nominal demo QRIS harus lebih dari Rp 0.');
         }
 
-        $cleanName = preg_replace('/[^\x20-\x7E]/', '', trim($merchantName)) ?: 'PAK-AI DEMO';
+        $cleanName = preg_replace('/[^\x20-\x7E]/', '', trim($merchantName)) ?: 'SERBAI DEMO';
         $cleanName = substr($cleanName, 0, 25);
 
         $cleanRef = preg_replace('/[^A-Za-z0-9\-]/', '', trim($reference)) ?: 'DEMO';
         $cleanRef = substr($cleanRef, 0, 25);
 
-        $merchantAccount = $this->encodeTlv('00', 'ID.CO.PAKAI.SANDBOX')
+        $merchantAccount = $this->encodeTlv('00', 'ID.CO.SERBAI.SANDBOX')
             .$this->encodeTlv('01', '936009990000000001')
             .$this->encodeTlv('02', 'ID1020000000001')
             .$this->encodeTlv('03', 'UMI');

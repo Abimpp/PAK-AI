@@ -1,4 +1,4 @@
-# Panduan Penyelesaian Proposal Teknis — PAK-AI (Tech League 2026)
+# Panduan Penyelesaian Proposal Teknis — SERBAI (Tech League 2026)
 
 Panduan ini membantu tim 4 orang memindahkan dan memfinalisasi **master referensi Microsoft Word (`SoftDev_NamaTim_NamaKetua_Proposal_Draft.docx`)** ke **Google Docs** serta menggabungkannya dengan seluruh gambar terpisah di folder **`gambar/`** sebelum tenggat **6 Januari 2027, 23.59 WIB**.
 

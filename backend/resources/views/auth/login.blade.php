@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Masuk · PAK-AI</title>
+    <title>Masuk · SERBAI</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -14,7 +14,7 @@
     <div class="grid min-h-screen grid-cols-1 lg:grid-cols-12">
         {{-- Left Brand & Value Panel (matches Stitch AI Login comp) --}}
         <section
-            aria-label="Keunggulan platform PAK-AI"
+            aria-label="Keunggulan platform SERBAI"
             class="flex flex-col justify-between bg-gradient-to-br from-teal-50/90 via-cyan-50/45 to-indigo-50/60 px-6 py-8 sm:px-10 lg:col-span-6 lg:px-14 lg:py-10"
         >
             {{-- Top Brand Row --}}
@@ -26,11 +26,11 @@
                             <x-icon name="sparkles" class="h-2.5 w-2.5" />
                         </span>
                     </span>
-                    <span class="text-xl font-extrabold tracking-tight text-ink">PAK-AI</span>
+                    <span class="text-xl font-extrabold tracking-tight text-ink">SERBAI</span>
                 </a>
 
                 <span class="rounded-full border border-teal-200/80 bg-surface/90 px-3.5 py-1.5 text-xs font-semibold text-brand-ink">
-                    Kasir POS &amp; Asisten AI Bisnis UMKM
+                    Sistem Informasi Restoran Berbasis AI
                 </span>
             </div>
 
@@ -118,7 +118,7 @@
                         Selamat Datang Kembali
                     </h2>
                     <p class="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                        Masuk ke PAK-AI untuk melanjutkan operasional kasir dan memantau performa usaha Anda.
+                        Masuk ke SERBAI untuk melanjutkan operasional kasir dan memantau performa usaha Anda.
                     </p>
 
                     @if ($errors->any())

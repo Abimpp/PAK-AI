@@ -144,7 +144,7 @@ class PaymentSettingsTest extends TestCase
 
         // 404 from Midtrans ping means auth valid
         Http::fake([
-            'api.sandbox.midtrans.com/v2/pakai-ping-check/status' => Http::sequence()
+            'api.sandbox.midtrans.com/v2/serbai-ping-check/status' => Http::sequence()
                 ->push(['status_code' => '404', 'status_message' => "Transaction doesn't exist."], 404)
                 ->push(['status_code' => '401', 'status_message' => 'Unknown Merchant server_key'], 401),
         ]);

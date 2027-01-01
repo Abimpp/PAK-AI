@@ -9,7 +9,7 @@ use App\Models\Ingredient;
 use App\Models\Restaurant;
 use App\Models\Sale;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,7 +19,7 @@ class TransactionScreenTest extends TestCase
 
     public function test_owner_sees_sales_history_table_and_filters(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $response = $this->actingAs($owner)->get('/transactions');
@@ -52,7 +52,7 @@ class TransactionScreenTest extends TestCase
 
     public function test_owner_can_void_paid_sale_and_restore_stock_while_other_tenant_is_forbidden(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -91,7 +91,7 @@ class TransactionScreenTest extends TestCase
 
     public function test_owner_can_export_filtered_transactions_to_csv(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $response = $this->actingAs($owner)->get('/transactions/export');

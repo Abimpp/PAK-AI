@@ -119,7 +119,7 @@ class ChatSessionController extends ApiController
      */
     private function quotaMeta(Restaurant $restaurant): array
     {
-        $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+        $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
         $pendingCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
 
         return [

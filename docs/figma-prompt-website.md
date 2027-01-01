@@ -1,6 +1,6 @@
-# Prompt Stitch AI → Figma — PAK-AI (Versi Website)
+# Prompt Stitch AI → Figma — SERBAI (Versi Website)
 
-Dokumen ini berisi kumpulan prompt **siap langsung tempel (*1-click copy-paste*)** yang dioptimalkan khusus untuk **Google Stitch AI** (mode **Web / Desktop**) untuk proyek lomba IT Software Development **PAK-AI**.
+Dokumen ini berisi kumpulan prompt **siap langsung tempel (*1-click copy-paste*)** yang dioptimalkan khusus untuk **Google Stitch AI** (mode **Web / Desktop**) untuk proyek lomba IT Software Development **SERBAI**.
 
 > [!IMPORTANT]
 > **Ruang Lingkup & Planning Terkini (Berlaku untuk Website & Mobile):**
@@ -20,7 +20,7 @@ Dokumen ini berisi kumpulan prompt **siap langsung tempel (*1-click copy-paste*)
 ## Screen 1 — Main Dashboard (Owner & POS Overview)
 
 ```text
-Design a polished, competition-grade desktop web app Dashboard screen (1440px wide, Light Mode) for "PAK-AI", an AI-powered POS, cashflow, and business intelligence web platform built for Indonesian restaurant SMEs (UMKM Restoran), where each restaurant Owner manages their own dynamic menus, recipes, sales, and AI insights.
+Design a polished, competition-grade desktop web app Dashboard screen (1440px wide, Light Mode) for "SERBAI", an AI-powered POS, cashflow, and business intelligence web platform built for Indonesian restaurant SMEs (UMKM Restoran), where each restaurant Owner manages their own dynamic menus, recipes, sales, and AI insights.
 
 CRITICAL LANGUAGE RULE: All visible text, navigation links, KPI labels, chart labels, table headers, badges, and realistic Indonesian restaurant sample data MUST be in natural Bahasa Indonesia with Indonesian Rupiah ("Rp") formatting. Do not render English UI labels.
 
@@ -28,7 +28,7 @@ CONSISTENT WEB APP SHELL (SINGLE UNIFIED OWNER ROLE):
 - Colors: Primary Emerald Teal (#0F766E), Warm Amber (#F59E0B), AI Accent Indigo (#6366F1), Canvas (#F8FAFC), Pure White cards (#FFFFFF), Border (#E2E8F0), Text (#0F172A & #475569), Semantic Green (#16A34A), Red (#DC2626), Warning (#D97706).
 - Typography: Plus Jakarta Sans with tabular numerals for all currency figures.
 - Fixed Left Sidebar (256px wide, white background, right border #E2E8F0):
-  • Top Brand Header: "PAK-AI" logo with sparkle mark + clean active restaurant card displaying the logged-in owner's restaurant name "Ayam Geprek Mas Beni" (sample UMKM profile, editable in settings).
+  • Top Brand Header: "SERBAI" logo with sparkle mark + clean active restaurant card displaying the logged-in owner's restaurant name "Ayam Geprek Mas Beni" (sample UMKM profile, editable in settings).
   • Primary Navigation List with outline Lucide icons:
     - "Dashboard" (ACTIVE — soft teal pill #F0FDFA, #0F766E text & left accent)
     - "Kasir (POS)"
@@ -72,7 +72,7 @@ MAIN CONTENT AREA (12-column responsive grid, 24px gap):
 ## Screen 2 — Point of Sale / Kasir (Multi-Item Transaction)
 
 ```text
-Design a fast, ergonomic desktop Point of Sale (POS / Kasir) screen (1440px x 900px, Light Mode) for "PAK-AI", an AI-powered platform for Indonesian restaurant SMEs, operated directly by Owner "Beni" ("Ayam Geprek Mas Beni") to record multi-item customer purchases in a single transaction.
+Design a fast, ergonomic desktop Point of Sale (POS / Kasir) screen (1440px x 900px, Light Mode) for "SERBAI", an AI-powered platform for Indonesian restaurant SMEs, operated directly by Owner "Beni" ("Ayam Geprek Mas Beni") to record multi-item customer purchases in a single transaction.
 
 CRITICAL LANGUAGE RULE: All visible text, categories, menu items, buttons, receipt labels, and Rupiah prices MUST be in natural Bahasa Indonesia. Do not render English UI labels.
 
@@ -120,12 +120,12 @@ MAIN WORKSPACE (FULL-HEIGHT 68% / 32% SPLIT SCREEN):
 ## Screen 3A — Transaction History (`SALES` & `SALE_DETAILS`)
 
 ```text
-Design a clean desktop Transaction History screen (1440px wide, Light Mode) for "PAK-AI", an AI-powered restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), including an open right-side slide-over drawer displaying itemized multi-product purchase details.
+Design a clean desktop Transaction History screen (1440px wide, Light Mode) for "SERBAI", an AI-powered restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), including an open right-side slide-over drawer displaying itemized multi-product purchase details.
 
 CRITICAL LANGUAGE RULE: All visible text, tabs, filters, table columns, invoice details, and Indonesian Rupiah values MUST be in natural Bahasa Indonesia. Do not render English UI labels.
 
 VISUAL STYLE & SHELL:
-- Same PAK-AI Web App Shell: Fixed 256px left sidebar ("PAK-AI • Ayam Geprek Mas Beni", "Riwayat & Arus Kas" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "Riwayat Transaksi & Arus Kas" and right CTA "+ Catat Kas Baru".
+- Same SERBAI Web App Shell: Fixed 256px left sidebar ("SERBAI • Ayam Geprek Mas Beni", "Riwayat & Arus Kas" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "Riwayat Transaksi & Arus Kas" and right CTA "+ Catat Kas Baru".
 - Single Unified Owner Role: Do NOT include a cashier filter dropdown or cashier staff column.
 - Colors: Primary Emerald (#0F766E), Warm Amber (#F59E0B), Indigo AI (#6366F1), Canvas (#F8FAFC), White cards (#FFFFFF), Border (#E2E8F0). Font: Plus Jakarta Sans with tabular numerals.
 
@@ -164,12 +164,12 @@ MAIN CONTENT AREA:
 ## Screen 3B — Cashflow Ledger: Cash In & Cash Out (`CASH_TRANSACTIONS`)
 
 ```text
-Design a clean desktop Cashflow Ledger screen ("Buku Arus Kas Masuk & Keluar", 1440px wide, Light Mode) for "PAK-AI", an Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), tracking both automated POS income and manual cash expenses/incomes.
+Design a clean desktop Cashflow Ledger screen ("Buku Arus Kas Masuk & Keluar", 1440px wide, Light Mode) for "SERBAI", an Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), tracking both automated POS income and manual cash expenses/incomes.
 
 CRITICAL LANGUAGE RULE: All visible text, tabs, summary cards, filters, table rows, badges, and modal form fields MUST be in natural Bahasa Indonesia with Indonesian Rupiah ("Rp") formatting. Do not render English UI labels.
 
 VISUAL STYLE & SHELL:
-- Same PAK-AI Web App Shell: Fixed 256px left sidebar ("PAK-AI • Ayam Geprek Mas Beni", "Riwayat & Arus Kas" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "Riwayat Transaksi & Arus Kas" and prominent primary button "+ Catat Kas Baru".
+- Same SERBAI Web App Shell: Fixed 256px left sidebar ("SERBAI • Ayam Geprek Mas Beni", "Riwayat & Arus Kas" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "Riwayat Transaksi & Arus Kas" and prominent primary button "+ Catat Kas Baru".
 - Single Unified Owner Role: Do NOT show a "Dicatat Oleh" multi-staff column; instead show a clear "Sumber" badge ("Kasir Otomatis" vs "Input Manual").
 - Colors: Primary Emerald (#0F766E), Semantic Green (#16A34A) for Kas Masuk, Semantic Red (#DC2626) for Kas Keluar, Canvas (#F8FAFC), White cards (#FFFFFF), Border (#E2E8F0). Font: Plus Jakarta Sans with tabular numerals.
 
@@ -209,12 +209,12 @@ MAIN CONTENT AREA:
 ## Screen 4A — Products, Categories & Recipes (`PRODUCTS`, `CATEGORIES`, `RECIPES`)
 
 ```text
-Design a clean desktop Menu Products & Recipe Management screen (1440px wide, Light Mode) for "PAK-AI", an Indonesian restaurant SME platform where every restaurant Owner defines their own custom menu items and recipes (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), featuring calculated COGS (HPP)/margin and an open right recipe drawer.
+Design a clean desktop Menu Products & Recipe Management screen (1440px wide, Light Mode) for "SERBAI", an Indonesian restaurant SME platform where every restaurant Owner defines their own custom menu items and recipes (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), featuring calculated COGS (HPP)/margin and an open right recipe drawer.
 
 CRITICAL LANGUAGE RULE: All visible text, tabs, table headers, food items, recipe ingredients, and Rupiah prices MUST be in natural Bahasa Indonesia. Do not render English UI labels.
 
 VISUAL STYLE & SHELL:
-- Same PAK-AI Web App Shell: Fixed 256px left sidebar ("PAK-AI • Ayam Geprek Mas Beni", "Produk & Bahan" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "Produk, Resep & Bahan Baku" and primary button "+ Tambah Produk".
+- Same SERBAI Web App Shell: Fixed 256px left sidebar ("SERBAI • Ayam Geprek Mas Beni", "Produk & Bahan" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "Produk, Resep & Bahan Baku" and primary button "+ Tambah Produk".
 - Colors: Primary Emerald (#0F766E), Warm Amber (#F59E0B), Indigo AI (#6366F1), Canvas (#F8FAFC), White cards (#FFFFFF), Border (#E2E8F0). Font: Plus Jakarta Sans with tabular numerals.
 
 MAIN CONTENT AREA:
@@ -251,12 +251,12 @@ MAIN CONTENT AREA:
 ## Screen 4B — Ingredients Inventory & Price History (`INGREDIENTS`, `INGREDIENT_PRICE_HISTORY`)
 
 ```text
-Design a clean desktop Ingredients Stock & Price History screen (1440px wide, Light Mode) for "PAK-AI", an Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni").
+Design a clean desktop Ingredients Stock & Price History screen (1440px wide, Light Mode) for "SERBAI", an Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni").
 
 CRITICAL LANGUAGE RULE: All visible text, alerts, table headers, units, chart labels, and Rupiah prices MUST be in natural Bahasa Indonesia. Do not render English UI labels.
 
 VISUAL STYLE & SHELL:
-- Same PAK-AI Web App Shell: Fixed 256px left sidebar ("PAK-AI • Ayam Geprek Mas Beni", "Produk & Bahan" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "Produk, Resep & Bahan Baku" and primary button "+ Tambah Bahan Baku".
+- Same SERBAI Web App Shell: Fixed 256px left sidebar ("SERBAI • Ayam Geprek Mas Beni", "Produk & Bahan" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "Produk, Resep & Bahan Baku" and primary button "+ Tambah Bahan Baku".
 - Colors: Primary Emerald (#0F766E), Indigo AI (#6366F1), Semantic Red (#DC2626), Amber (#D97706), Green (#16A34A), Canvas (#F8FAFC), White cards (#FFFFFF), Border (#E2E8F0). Font: Plus Jakarta Sans.
 
 MAIN CONTENT AREA:
@@ -288,12 +288,12 @@ MAIN CONTENT AREA:
 ## Screen 5A — AI Assistant: Auto Bundling Recommendations & Approval (Max 5) (`AI_RECOMMENDATIONS`)
 
 ```text
-Design the flagship desktop AI Assistant screen — "Rekomendasi Bundling Otomatis (Approval)" (1440px wide, Light Mode) for "PAK-AI", an intelligent Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), showcasing human-in-the-loop AI bundling recommendations limited to a maximum of 5 pending promos requiring Owner approval.
+Design the flagship desktop AI Assistant screen — "Rekomendasi Bundling Otomatis (Approval)" (1440px wide, Light Mode) for "SERBAI", an intelligent Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), showcasing human-in-the-loop AI bundling recommendations limited to a maximum of 5 pending promos requiring Owner approval.
 
 CRITICAL LANGUAGE RULE: All visible text, tabs, quota badges, AI explanations, bundle items, margin numbers, and action buttons MUST be in natural Bahasa Indonesia with Indonesian Rupiah ("Rp") formatting. Do not render English UI labels.
 
 VISUAL STYLE & SHELL:
-- Same PAK-AI Web App Shell: Fixed 256px left sidebar ("PAK-AI • Ayam Geprek Mas Beni", "Asisten AI" ACTIVE with Indigo-Emerald highlight, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "✨ Asisten Cerdas PAK-AI".
+- Same SERBAI Web App Shell: Fixed 256px left sidebar ("SERBAI • Ayam Geprek Mas Beni", "Asisten AI" ACTIVE with Indigo-Emerald highlight, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "✨ Asisten Cerdas SERBAI".
 - Colors: Primary Emerald (#0F766E), AI Intelligence Indigo Violet (#6366F1) with refined subtle #0F766E-to-#6366F1 gradients, Warm Amber (#F59E0B) for promo tags, Canvas (#F8FAFC), White cards (#FFFFFF), Border (#E2E8F0). Font: Plus Jakarta Sans with tabular numerals.
 
 MAIN CONTENT AREA:
@@ -343,12 +343,12 @@ MAIN CONTENT AREA:
 ## Screen 5B — AI Assistant: Ingredient Alternatives
 
 ```text
-Design a desktop AI Assistant screen — "Rekomendasi Alternatif Bahan Baku" (1440px wide, Light Mode) for "PAK-AI", an intelligent Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), suggesting smart ingredient substitutions tailored to each owner's recipes to protect profit margins when costs spike or stock runs low.
+Design a desktop AI Assistant screen — "Rekomendasi Alternatif Bahan Baku" (1440px wide, Light Mode) for "SERBAI", an intelligent Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), suggesting smart ingredient substitutions tailored to each owner's recipes to protect profit margins when costs spike or stock runs low.
 
 CRITICAL LANGUAGE RULE: All visible text, tabs, comparison cards, ingredient names, cost metrics, and action buttons MUST be in natural Bahasa Indonesia with Indonesian Rupiah ("Rp") formatting. Do not render English UI labels.
 
 VISUAL STYLE & SHELL:
-- Same PAK-AI Web App Shell: Fixed 256px left sidebar ("PAK-AI • Ayam Geprek Mas Beni", "Asisten AI" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "✨ Asisten Cerdas PAK-AI".
+- Same SERBAI Web App Shell: Fixed 256px left sidebar ("SERBAI • Ayam Geprek Mas Beni", "Asisten AI" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "✨ Asisten Cerdas SERBAI".
 - Colors: Primary Emerald (#0F766E), Indigo AI (#6366F1), Warm Amber (#F59E0B), Red Alert (#DC2626), Green Savings (#16A34A), Canvas (#F8FAFC), White cards (#FFFFFF), Border (#E2E8F0). Font: Plus Jakarta Sans with tabular numerals.
 
 MAIN CONTENT AREA:
@@ -386,12 +386,12 @@ MAIN CONTENT AREA:
 ## Screen 5C — AI Assistant: Sales Strategy, Profit Target & Decoy Product
 
 ```text
-Design a desktop AI Assistant screen — "Strategi Penjualan, Target Profit & Decoy Product" (1440px wide, Light Mode) for "PAK-AI", an intelligent Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni").
+Design a desktop AI Assistant screen — "Strategi Penjualan, Target Profit & Decoy Product" (1440px wide, Light Mode) for "SERBAI", an intelligent Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni").
 
 CRITICAL LANGUAGE RULE: All visible text, tabs, profit tracker labels, decoy pricing tiers, explanations, and buttons MUST be in natural Bahasa Indonesia with Indonesian Rupiah ("Rp") formatting. Do not render English UI labels.
 
 VISUAL STYLE & SHELL:
-- Same PAK-AI Web App Shell: Fixed 256px left sidebar ("PAK-AI • Ayam Geprek Mas Beni", "Asisten AI" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "✨ Asisten Cerdas PAK-AI".
+- Same SERBAI Web App Shell: Fixed 256px left sidebar ("SERBAI • Ayam Geprek Mas Beni", "Asisten AI" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "✨ Asisten Cerdas SERBAI".
 - Colors: Primary Emerald (#0F766E), Indigo AI (#6366F1), Warm Amber (#F59E0B), Canvas (#F8FAFC), White cards (#FFFFFF), Border (#E2E8F0). Font: Plus Jakarta Sans with tabular numerals.
 
 MAIN CONTENT AREA:
@@ -424,12 +424,12 @@ MAIN CONTENT AREA:
 ## Screen 6 — AI Business Chatbot (`CHAT_SESSIONS` & `CHAT_MESSAGES`)
 
 ```text
-Design a sleek desktop AI Business Chatbot screen (1440px x 900px, Light Mode) for "PAK-AI", an intelligent Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), where the restaurant Owner asks natural questions about best sellers, worst sellers, and sales data, then converts AI insights directly into bundling promos.
+Design a sleek desktop AI Business Chatbot screen (1440px x 900px, Light Mode) for "SERBAI", an intelligent Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), where the restaurant Owner asks natural questions about best sellers, worst sellers, and sales data, then converts AI insights directly into bundling promos.
 
 CRITICAL LANGUAGE RULE: All visible text, chat history titles, prompt chips, user messages, AI responses, embedded tables, and action buttons MUST be in natural Bahasa Indonesia with Indonesian Rupiah ("Rp") formatting. Do not render English UI labels.
 
 VISUAL STYLE & SHELL:
-- Same PAK-AI Web App Shell: Fixed 256px left sidebar ("PAK-AI • Ayam Geprek Mas Beni", "AI Chatbot" ACTIVE in Indigo-Emerald tint, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "AI Chatbot Bisnis".
+- Same SERBAI Web App Shell: Fixed 256px left sidebar ("SERBAI • Ayam Geprek Mas Beni", "AI Chatbot" ACTIVE in Indigo-Emerald tint, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "AI Chatbot Bisnis".
 - Colors: Primary Emerald (#0F766E), AI Accent Indigo (#6366F1), Warm Amber (#F59E0B), Canvas (#F8FAFC), White cards (#FFFFFF), Border (#E2E8F0). Font: Plus Jakarta Sans with tabular numerals.
 
 MAIN WORKSPACE (FULL-HEIGHT 2-PANE CHAT LAYOUT):
@@ -476,12 +476,12 @@ MAIN WORKSPACE (FULL-HEIGHT 2-PANE CHAT LAYOUT):
 ## Screen 7 — Promotions & Bundling Manager (`PROMOTIONS` & `PROMOTION_DETAILS`)
 
 ```text
-Design a clean desktop Promotions & Bundling Management screen (1440px wide, Light Mode) for "PAK-AI", an Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), showing active promos created manually by the Owner or approved from AI recommendations, plus a visible "Buat Promo Bundling Baru" modal.
+Design a clean desktop Promotions & Bundling Management screen (1440px wide, Light Mode) for "SERBAI", an Indonesian restaurant SME platform (sample restaurant: "Ayam Geprek Mas Beni", owner "Beni"), showing active promos created manually by the Owner or approved from AI recommendations, plus a visible "Buat Promo Bundling Baru" modal.
 
 CRITICAL LANGUAGE RULE: All visible text, badges, promo cards, product breakdowns, dates, and modal form inputs MUST be in natural Bahasa Indonesia with Indonesian Rupiah ("Rp") formatting. Do not render English UI labels.
 
 VISUAL STYLE & SHELL:
-- Same PAK-AI Web App Shell: Fixed 256px left sidebar ("PAK-AI • Ayam Geprek Mas Beni", "Promo & Bundling" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "Promo & Bundling Produk" and primary Emerald button "+ Buat Promo Baru".
+- Same SERBAI Web App Shell: Fixed 256px left sidebar ("SERBAI • Ayam Geprek Mas Beni", "Promo & Bundling" ACTIVE, bottom Owner profile "Beni • Pemilik"), clean 68px topbar with title "Promo & Bundling Produk" and primary Emerald button "+ Buat Promo Baru".
 - Colors: Primary Emerald (#0F766E), Warm Amber (#F59E0B), AI Indigo (#6366F1), Canvas (#F8FAFC), White cards (#FFFFFF), Border (#E2E8F0). Font: Plus Jakarta Sans with tabular numerals.
 
 MAIN CONTENT AREA:

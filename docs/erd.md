@@ -1,6 +1,6 @@
-# PAK-AI — Entity Relationship Diagram (ERD)
+# SERBAI — Entity Relationship Diagram (ERD)
 
-> **Status:** Final Production Schema (*Single Source of Truth* — **18 Tabel Domain**) untuk platform **PAK-AI** (Backend Laravel 13 Web + REST API v1 & Mobile Flutter).
+> **Status:** Final Production Schema (*Single Source of Truth* — **18 Tabel Domain**) untuk platform **SERBAI** (Backend Laravel 13 Web + REST API v1 & Mobile Flutter).
 >
 > **Optimasi Arsitektur (Tech League 2026):** Dirampingkan dari rancangan awal 19–20 tabel menjadi **18 tabel domain efisien** tanpa menghilangkan 1 pun fitur pada [docs/prd.md](prd.md):
 > - Menghapus `restaurant_users` karena MVP memakai *Single Unified Role (`Owner`)* yang sudah direpresentasikan langsung oleh `restaurants.owner_id`.

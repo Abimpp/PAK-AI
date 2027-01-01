@@ -1,18 +1,18 @@
 ---
 name: laravel-ui-anti-slop
 description: >-
-  Design-engineering and anti-AI-slop guidelines for the PAK-AI Laravel 13 website
+  Design-engineering and anti-AI-slop guidelines for the SERBAI Laravel 13 website
   (Blade + Tailwind CSS v4 in backend/). Use alongside impeccable and
   tailwindcss-development when building, redesigning, or polishing Blade layouts,
   reusable components, Tailwind tokens, tables, POS screens, modals, and web
-  micro-interactions for PAK-AI.
+  micro-interactions for SERBAI.
 ---
 
-# Laravel Blade + Tailwind UI Anti-Slop Guide (PAK-AI Web)
+# Laravel Blade + Tailwind UI Anti-Slop Guide (SERBAI Web)
 
 Apply disciplined web design engineering to every Blade view and Tailwind CSS v4 style inside `backend/resources/`. Pair this skill with `impeccable` (for visual critique/polish) and `tailwindcss-development` (for Tailwind v4 syntax).
 
-## 1. Lock PAK-AI Design Tokens in Tailwind CSS v4 (`@theme`)
+## 1. Lock SERBAI Design Tokens in Tailwind CSS v4 (`@theme`)
 
 Define semantic design tokens once inside `backend/resources/css/app.css` using Tailwind CSS v4 `@theme` instead of scattering arbitrary hex classes (`bg-[#0F766E]`) across every Blade template:
 
@@ -55,4 +55,4 @@ Bring crisp, tactile web craft without heavy SPA frameworks:
 
 1. Run `npm run build` inside `backend/` to verify Tailwind CSS v4 + Vite compiles cleanly with zero errors.
 2. Inspect the rendered page across desktop (`1440px`) and smaller viewports, fixing any alignment, contrast, or overflow issues before moving to the next screen.
-3. Run `deslop` and `pak-ai-verify` (`pint --test`, `php artisan test`, `npm run build`, privacy check).
+3. Run `deslop` and `SERBAI-verify` (`pint --test`, `php artisan test`, `npm run build`, privacy check).

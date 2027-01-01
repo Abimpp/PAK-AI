@@ -33,7 +33,7 @@ class IngredientResource extends JsonResource
             }
         }
 
-        $spikeThreshold = (float) config('pakai.ai.price_spike_threshold', 0.15);
+        $spikeThreshold = (float) config('serbai.ai.price_spike_threshold', 0.15);
 
         return [
             'id' => $this->id,

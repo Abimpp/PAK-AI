@@ -10,7 +10,7 @@ use App\Models\Product;
 use App\Models\Restaurant;
 use App\Models\User;
 use App\Services\Catalog\HppCalculatorService;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -21,19 +21,19 @@ class AgenticAiAndChatApiTest extends TestCase
 
     public function test_bundling_generate_enforces_hard_cap_5_and_reports_gemini_errors(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $token = $owner->createToken('test')->plainTextToken;
 
         // 1) Gemini tidak dikonfigurasi -> 422
-        config()->set('pakai.gemini.api_key', '');
+        config()->set('serbai.gemini.api_key', '');
         $this->withToken($token)->postJson('/api/v1/ai/bundling/generate')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('ai');
 
         // 2) Gemini sukses -> isi slot ke-5 (5/5)
-        config()->set('pakai.gemini.api_key', 'test-fake-key');
+        config()->set('serbai.gemini.api_key', 'test-fake-key');
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
@@ -87,7 +87,7 @@ class AgenticAiAndChatApiTest extends TestCase
 
     public function test_ingredient_recommendations_live_simulation_analyze_and_apply(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $token = $owner->createToken('test')->plainTextToken;
@@ -98,7 +98,7 @@ class AgenticAiAndChatApiTest extends TestCase
             ->assertJsonPath('meta.weights.w_quality', 30)
             ->assertJsonStructure(['data' => [['id', 'type', 'live_simulation']]]);
 
-        config()->set('pakai.gemini.api_key', 'test-fake-key');
+        config()->set('serbai.gemini.api_key', 'test-fake-key');
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
@@ -144,7 +144,7 @@ class AgenticAiAndChatApiTest extends TestCase
 
     public function test_strategy_apply_bundle_and_apply_price_with_hpp_stale_check(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $product = Product::forRestaurant($restaurant)->where('is_active', true)->with('recipes.ingredient')->firstOrFail();
@@ -184,7 +184,7 @@ class AgenticAiAndChatApiTest extends TestCase
 
     public function test_chat_sessions_send_message_and_cross_tenant_isolation(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $token = $owner->createToken('test')->plainTextToken;
@@ -200,7 +200,7 @@ class AgenticAiAndChatApiTest extends TestCase
 
         $sessionId = $created->json('data.id');
 
-        config()->set('pakai.gemini.api_key', 'test-fake-key');
+        config()->set('serbai.gemini.api_key', 'test-fake-key');
         Http::fakeSequence('generativelanguage.googleapis.com/*')
             ->push([
                 'candidates' => [[

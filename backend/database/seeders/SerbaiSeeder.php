@@ -40,7 +40,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
-class PakAiSeeder extends Seeder
+class SerbaiSeeder extends Seeder
 {
     public function run(): void
     {

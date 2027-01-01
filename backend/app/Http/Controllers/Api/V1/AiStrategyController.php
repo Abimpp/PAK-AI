@@ -37,7 +37,7 @@ class AiStrategyController extends ApiController
         $strategy = $this->strategyService->build($restaurant);
 
         $pendingCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
-        $maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+        $maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
 
         $recentLogs = AgentExecutionLog::forRestaurant($restaurant)
             ->whereIn('workflow_type', ['strategy', 'bundling'])

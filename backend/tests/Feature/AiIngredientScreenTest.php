@@ -9,7 +9,7 @@ use App\Models\Ingredient;
 use App\Models\Recipe;
 use App\Models\Restaurant;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -20,7 +20,7 @@ class AiIngredientScreenTest extends TestCase
 
     public function test_owner_sees_ingredient_alternatives_and_simulation_score(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $this->actingAs($owner)->get('/ai/ingredients?w_cost=70')
@@ -33,12 +33,12 @@ class AiIngredientScreenTest extends TestCase
 
     public function test_owner_can_reanalyze_recipes_and_apply_alternative_creating_new_ingredient(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
         // API key kosong wajib mengembalikan error eksplisit tanpa fallback palsu
-        config()->set('pakai.gemini.api_key', '');
+        config()->set('serbai.gemini.api_key', '');
         $this->actingAs($owner)
             ->from('/ai/ingredients')
             ->post('/ai/ingredients/analyze', ['w_cost' => 60])
@@ -46,7 +46,7 @@ class AiIngredientScreenTest extends TestCase
             ->assertSessionHasErrors('ai');
 
         // Dengan respons Gemini valid -> hasil simulasi skor 0-100 tercipta dan bisa diterapkan ke resep
-        config()->set('pakai.gemini.api_key', 'test-fake-key');
+        config()->set('serbai.gemini.api_key', 'test-fake-key');
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::sequence()
                 ->push([
@@ -129,7 +129,7 @@ class AiIngredientScreenTest extends TestCase
 
     public function test_cross_tenant_ingredient_recommendation_actions_are_forbidden(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 

@@ -116,7 +116,7 @@
                             default => 'neutral',
                         };
                     @endphp
-                    <article class="pakai-card flex flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-surface p-5 transition-colors hover:border-slate-300">
+                    <article class="serbai-card flex flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-surface p-5 transition-colors hover:border-slate-300">
                         <div class="space-y-3.5">
                             {{-- Top Badges & Toggle Switch --}}
                             <div class="flex items-start justify-between gap-3">
@@ -260,7 +260,7 @@
             </button>
         </div>
 
-        <div class="pakai-scroll flex-1 overflow-y-auto px-6 py-5">
+        <div class="serbai-scroll flex-1 overflow-y-auto px-6 py-5">
             <form method="POST" action="{{ route('promotions.store') }}" data-promo-form class="space-y-4">
                 @csrf
                 <input type="hidden" name="_method" value="POST" data-promo-method>

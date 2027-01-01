@@ -6,7 +6,7 @@ use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\Restaurant;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,7 +16,7 @@ class PromotionAndProfitTargetApiTest extends TestCase
 
     public function test_owner_can_crud_and_toggle_promotions_with_filters(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $products = Product::forRestaurant($restaurant)->where('is_active', true)->take(2)->get();
@@ -75,7 +75,7 @@ class PromotionAndProfitTargetApiTest extends TestCase
 
     public function test_owner_can_get_and_save_profit_target(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $token = $owner->createToken('test')->plainTextToken;
 
@@ -106,7 +106,7 @@ class PromotionAndProfitTargetApiTest extends TestCase
 
     public function test_cross_tenant_promotion_mutations_return_403(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $promo = Promotion::forRestaurant($restaurant)->firstOrFail();

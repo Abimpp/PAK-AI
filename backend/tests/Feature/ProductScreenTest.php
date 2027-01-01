@@ -8,7 +8,7 @@ use App\Models\Product;
 use App\Models\Recipe;
 use App\Models\Restaurant;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +20,7 @@ class ProductScreenTest extends TestCase
 
     public function test_owner_sees_products_with_hpp_margin_and_category_filter(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $minuman = Category::forRestaurant($restaurant)->where('name', 'Minuman')->firstOrFail();
@@ -42,7 +42,7 @@ class ProductScreenTest extends TestCase
     public function test_owner_can_manage_categories_products_photos_toggle_and_recipes(): void
     {
         Storage::fake('public');
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
 
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
@@ -108,7 +108,7 @@ class ProductScreenTest extends TestCase
 
     public function test_cross_tenant_product_and_recipe_mutations_are_forbidden(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $product = Product::forRestaurant($restaurant)->firstOrFail();

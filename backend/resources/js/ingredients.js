@@ -229,7 +229,7 @@ export function initIngredientsPage() {
                 warning: 'bg-warning-soft text-warning-ink',
                 success: 'bg-success-soft text-success-ink',
             }[ing.stock_status_variant] || 'bg-slate-100 text-slate-700';
-            detailBadgeEl.className = `pakai-pill inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${variantClasses}`;
+            detailBadgeEl.className = `serbai-pill inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${variantClasses}`;
         }
 
         if (detailHistoryEl) {

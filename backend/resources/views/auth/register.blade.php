@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Daftar Akun · PAK-AI</title>
+    <title>Daftar Akun · SERBAI</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -14,7 +14,7 @@
     <div class="grid min-h-screen grid-cols-1 lg:grid-cols-12">
         {{-- Left Onboarding Value Panel (matches Stitch AI Register comp) --}}
         <section
-            aria-label="Fitur utama pendaftaran PAK-AI"
+            aria-label="Fitur utama pendaftaran SERBAI"
             class="flex flex-col justify-between bg-gradient-to-br from-teal-50/90 via-cyan-50/40 to-emerald-50/50 px-6 py-8 sm:px-10 lg:col-span-5 lg:px-12 lg:py-10"
         >
             <div>
@@ -26,11 +26,11 @@
                                 <x-icon name="sparkles" class="h-2.5 w-2.5" />
                             </span>
                         </span>
-                        <span class="text-xl font-extrabold tracking-tight text-ink">PAK-AI</span>
+                        <span class="text-xl font-extrabold tracking-tight text-ink">SERBAI</span>
                     </a>
 
                     <span class="rounded-full border border-teal-200/80 bg-surface/90 px-3.5 py-1.5 text-xs font-semibold text-brand-ink">
-                        Pendaftaran UMKM Restoran
+                        Sistem Informasi Restoran Berbasis AI
                     </span>
                 </div>
 
@@ -81,7 +81,7 @@
             </div>
 
             <p class="mt-8 text-xs font-medium text-ink-muted">
-                Platform PAK-AI • 100% gratis untuk UMKM kuliner Indonesia.
+                Platform SERBAI • Sistem Informasi Restoran Berbasis AI untuk UMKM kuliner Indonesia.
             </p>
         </section>
 
@@ -89,7 +89,7 @@
         <main class="flex items-center justify-center bg-canvas px-5 py-10 sm:px-8 lg:col-span-7">
             <div class="w-full max-w-xl rounded-2xl border border-border-subtle bg-surface p-7 shadow-xs sm:p-8">
                 <h2 id="register-form-heading" tabindex="-1" class="text-2xl font-extrabold tracking-tight text-ink">
-                    Daftar Akun PAK-AI
+                    Daftar Akun SERBAI
                 </h2>
                 <p class="mt-1 text-sm text-ink-muted">
                     Lengkapi data pemilik dan informasi restoran UMKM Anda.
@@ -297,7 +297,7 @@
                 </form>
 
                 <p class="mt-6 border-t border-border-subtle pt-5 text-center text-xs font-medium text-ink-muted">
-                    Sudah punya akun PAK-AI?
+                    Sudah punya akun SERBAI?
                     <a href="{{ route('login') }}" class="font-bold text-brand hover:text-brand-hover hover:underline">
                         Masuk di sini
                     </a>

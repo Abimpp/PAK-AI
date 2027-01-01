@@ -12,7 +12,7 @@ use App\Models\Promotion;
 use App\Models\Restaurant;
 use App\Models\Sale;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -22,7 +22,7 @@ class PosAndCashflowApiTest extends TestCase
 
     public function test_pos_catalog_returns_aggregated_categories_products_promos_and_methods(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $token = $owner->createToken('test')->plainTextToken;
 
@@ -43,7 +43,7 @@ class PosAndCashflowApiTest extends TestCase
 
     public function test_pos_checkout_creates_sale_auto_cashflow_deducts_stock_and_void_reverses_all(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $token = $owner->createToken('test')->plainTextToken;
@@ -112,7 +112,7 @@ class PosAndCashflowApiTest extends TestCase
 
     public function test_manual_cashflow_with_purchase_items_auto_restocks_and_void_guard(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $token = $owner->createToken('test')->plainTextToken;
@@ -164,7 +164,7 @@ class PosAndCashflowApiTest extends TestCase
 
     public function test_cross_tenant_sales_and_cashflow_access_is_forbidden(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -182,7 +182,7 @@ class PosAndCashflowApiTest extends TestCase
 
     public function test_api_v1_qris_checkout_and_sandbox_simulation_lifecycle(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $product = Product::forRestaurant($restaurant)->firstOrFail();

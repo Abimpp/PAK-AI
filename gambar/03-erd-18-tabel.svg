@@ -27,7 +27,7 @@
   <line x1="12" y1="78" x2="1188" y2="78" stroke="#CBD5E1" stroke-width="1.2"/>
   <rect x="30" y="26" width="8" height="38" rx="4" fill="#0F766E"/>
   <text x="48" y="44" class="title">Entity Relationship Diagram (ERD) — 18 Tabel Domain UUID</text>
-  <text x="48" y="63" class="subtitle">Skema Multi-Tenant PAK-AI (Single Source of Truth) • 5 Klaster Domain • Single Unified Role (Owner)</text>
+  <text x="48" y="63" class="subtitle">Skema Multi-Tenant SERBAI (Single Source of Truth) • 5 Klaster Domain • Single Unified Role (Owner)</text>
   <rect x="980" y="31" width="188" height="28" rx="14" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.2"/>
   <text x="1074" y="49" text-anchor="middle" font-size="10" font-weight="800" fill="#0F766E">18 TABEL • UUID PK/FK</text>
 

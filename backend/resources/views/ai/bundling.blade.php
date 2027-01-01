@@ -15,7 +15,7 @@
         : 'Belum ada riwayat rekomendasi pada tab ini.';
 @endphp
 
-<x-layouts.app title="Asisten AI — Rekomendasi Bundling" page-title="Asisten Cerdas PAK-AI" :show-search="false">
+<x-layouts.app title="Asisten AI — Rekomendasi Bundling" page-title="Asisten Cerdas SERBAI" :show-search="false">
     <x-slot:headerAction>
         <span class="inline-flex h-10 items-center gap-2 rounded-full border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink-muted">
             <span class="h-2 w-2 rounded-full bg-brand" aria-hidden="true"></span>
@@ -43,7 +43,7 @@
         {{-- Quota & Action Control Banner --}}
         <section
             aria-label="Kontrol kuota rekomendasi bundling AI"
-            class="pakai-ai-card mb-6 rounded-2xl border border-indigo-300/80 bg-surface p-5 sm:p-6"
+            class="serbai-ai-card mb-6 rounded-2xl border border-indigo-300/80 bg-surface p-5 sm:p-6"
         >
             <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                 <div class="max-w-xl space-y-3">
@@ -144,7 +144,7 @@
                             default => 'warning',
                         };
                     @endphp
-                    <article class="pakai-card flex flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-surface p-6">
+                    <article class="serbai-card flex flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-surface p-6">
                         <div class="space-y-4">
                             {{-- Card Header Row --}}
                             <div class="flex flex-wrap items-center justify-between gap-2">

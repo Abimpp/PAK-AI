@@ -139,11 +139,11 @@ export function initTransactionsPage() {
         if (statusBadgeEl) {
             statusBadgeEl.textContent = sale.status_label;
             if (isPaid) {
-                statusBadgeEl.className = 'pakai-pill inline-flex items-center rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success-ink';
+                statusBadgeEl.className = 'serbai-pill inline-flex items-center rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success-ink';
             } else if (isPending) {
-                statusBadgeEl.className = 'pakai-pill inline-flex items-center rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-ink';
+                statusBadgeEl.className = 'serbai-pill inline-flex items-center rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-ink';
             } else {
-                statusBadgeEl.className = 'pakai-pill inline-flex items-center rounded-full bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger-ink';
+                statusBadgeEl.className = 'serbai-pill inline-flex items-center rounded-full bg-danger-soft px-2.5 py-1 text-xs font-semibold text-danger-ink';
             }
         }
         if (timeEl) timeEl.textContent = sale.transaction_date;

@@ -1,4 +1,4 @@
-# PAK-AI — Plan Checklist Pengembangan Laravel 13 (Web & REST API)
+# SERBAI — Plan Checklist Pengembangan Laravel 13 (Web & REST API)
 
 > **Terakhir Disinkronkan:** 29 Desember 2026 (Fase 6 REST API v1 + Fase 7 Cleanup & Verifikasi selesai)  
 > **Acuan Utama:** [docs/erd.md](erd.md) (18 tabel *Single Source of Truth*), [docs/figma-prompt-website.md](figma-prompt-website.md) (10 layar Website), [docs/report-progress-laravel-website.md](report-progress-laravel-website.md), [GEMINI.md](../GEMINI.md), dan [backend/AGENTS.md](../backend/AGENTS.md).
@@ -23,8 +23,8 @@
 
 ## Fase 0 — Audit, Konfigurasi & Pondasi Proyek (`backend/`) — ✅ SELESAI
 
-- [x] Audit kode prototipe awal (`CuanJujur`) dan adaptasi rumus bisnis (`MarginCalculator`, `BusinessCalculator`, pola pemanggilan Gemini API) ke arsitektur PAK-AI.
-- [x] Buat file konfigurasi `config/pakai.php` (pengaturan `gemini_api_key`, 3-model *fallback chain*, batas maksimal pending AI = `5`, rasio ambang lonjakan harga `15%`, default margin `30%`, pembulatan Rp 500) dan pastikan `.env.example` bersih tanpa secret.
+- [x] Audit kode prototipe awal (`CuanJujur`) dan adaptasi rumus bisnis (`MarginCalculator`, `BusinessCalculator`, pola pemanggilan Gemini API) ke arsitektur SERBAI.
+- [x] Buat file konfigurasi `config/serbai.php` (pengaturan `gemini_api_key`, 3-model *fallback chain*, batas maksimal pending AI = `5`, rasio ambang lonjakan harga `15%`, default margin `30%`, pembulatan Rp 500) dan pastikan `.env.example` bersih tanpa secret.
 - [x] Konfigurasi `config/app.php` untuk locale Bahasa Indonesia (`id`) dan timezone `Asia/Jakarta`.
 - [x] Buat helper `App\Support\Format` (`rupiah`, tanggal Indonesia, dan `quantity` untuk `kg`/`L`/`gr`/`ml`/`pcs`).
 - [x] Bangun `App\Support\ActiveRestaurantContext` yang terhubung langsung ke user Owner terautentikasi (`Auth::user()`).
@@ -49,8 +49,8 @@
 ### 1.3 Model Eloquent, Factory & Seeder Realistis
 - [x] 18 Model Eloquent dengan `HasUuids`, `casts()`, relasi lengkap, dan local scope `forRestaurant()`.
 - [x] 8 Model Factories utama untuk PHPUnit.
-- [x] `PakAiSeeder` lengkap untuk **Beni — Ayam Geprek Mas Beni** (3 kategori, produk + resep BOM, bahan baku + histori harga 3 bulan & lonjakan, transaksi POS & arus kas 30 hari, target profit, 3 promo, 4/5 slot bundling AI `pending`, alternatif bahan, harga saran, 2 sesi AI Chatbot + widget metadata).
-- [x] Verifikasi migrasi & seeder lulus di `PakAiSchemaAndSeederTest`.
+- [x] `SerbaiSeeder` lengkap untuk **Beni — Ayam Geprek Mas Beni** (3 kategori, produk + resep BOM, bahan baku + histori harga 3 bulan & lonjakan, transaksi POS & arus kas 30 hari, target profit, 3 promo, 4/5 slot bundling AI `pending`, alternatif bahan, harga saran, 2 sesi AI Chatbot + widget metadata).
+- [x] Verifikasi migrasi & seeder lulus di `SerbaiSchemaAndSeederTest`.
 
 ---
 
@@ -67,7 +67,7 @@
 
 ## Fase 3 — Design System Web (Tailwind CSS v4), App Shell & Auth UI — ✅ SELESAI
 
-- [x] Design tokens PAK-AI di `backend/resources/css/app.css` via `@theme` (Light Mode 60-30-10 + **WCAG 2.1 AA**: Emerald `#0F766E`, AI Indigo `#4F46E5`, Warm Amber, Danger `#B91C1C`, Canvas `#F8FAFC`, Border input `#64748B`, `Plus Jakarta Sans` + `tabular-nums`, `@media print` 80mm receipt).
+- [x] Design tokens SERBAI di `backend/resources/css/app.css` via `@theme` (Light Mode 60-30-10 + **WCAG 2.1 AA**: Emerald `#0F766E`, AI Indigo `#4F46E5`, Warm Amber, Danger `#B91C1C`, Canvas `#F8FAFC`, Border input `#64748B`, `Plus Jakarta Sans` + `tabular-nums`, `@media print` 80mm receipt).
 - [x] Bundling font `Plus Jakarta Sans` & `chart.js` di Vite 8 (`npm run build` 0 error/warning).
 - [x] Master layout `<x-layouts.app>` & `<x-layouts.pos>` dengan **Unified Adaptive Sidebar (`<x-sidebar />`)** (drawer `<768px`, 72px icon-rail `768–1279px`, 256px full `≥1280px`), Topbar 68px, notifikasi operasional, dan badge pending AI (`AppShellComposer`).
 - [x] Komponen Blade reusable: `<x-sidebar>`, `<x-icon>`, `<x-card>`, `<x-kpi-card>`, `<x-status-badge>`, `<x-empty-state>`, `<x-ai-tabs>`.
@@ -124,13 +124,13 @@
 - [x] **Unit & Feature Tests Website + API v1:** **84/84 test lulus (858 assertions)** via `php -d extension=pdo_sqlite vendor/bin/phpunit` mencakup HPP/margin, checkout multi-item + void, arus kas manual + restock, isolasi multi-tenant, cap-5 AI, `Http::fake()` Gemini Function Calling, dan seluruh endpoint `/api/v1`.
 - [x] **Build, Formatting & Privasi:** `npm run build` (`450ms`, exit `0`, termasuk bundle `katex`), `.\vendor\bin\pint --test` (`passed`), dan 0 kebocoran identitas pribadi.
 - [x] Hapus arsip kode warisan `backend/app/Services/CuanJujur/`, `backend/config/cuanjujur.php`, `tests/Unit/BusinessCalculatorTest.php`, `tests/Unit/MarginCalculatorTest.php`, dan `resources/views/coming-soon.blade.php` (0 referensi tersisa).
-- [x] Audit `deslop` dan seluruh rangkaian `pak-ai-verify` selesai setelah Fase 6 (REST API v1).
+- [x] Audit `deslop` dan seluruh rangkaian `SERBAI-verify` selesai setelah Fase 6 (REST API v1).
 
 ---
 
 ## Backlog Opsional (Di Luar Scope MVP Saat Ini)
 
-- [ ] **Public Landing Page** pemasaran PAK-AI.
+- [ ] **Public Landing Page** pemasaran SERBAI.
 - [ ] Manajemen multi-staf / pemisahan akun **Kasir** bila kelak dibutuhkan pasca-kompetisi.
 
 ---

@@ -10,7 +10,7 @@
     $periodTitle = Format::monthYear(Carbon::parse($pt['end_date'], 'Asia/Jakarta'));
 @endphp
 
-<x-layouts.app title="Asisten AI — Strategi Penjualan & Target Profit" page-title="Asisten Cerdas PAK-AI" :show-search="false">
+<x-layouts.app title="Asisten AI — Strategi Penjualan & Target Profit" page-title="Asisten Cerdas SERBAI" :show-search="false">
     <x-slot:headerAction>
         <span class="inline-flex h-10 items-center gap-2 rounded-full border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink-muted">
             <span class="h-2 w-2 rounded-full bg-brand" aria-hidden="true"></span>
@@ -38,7 +38,7 @@
         {{-- Section 1: Profit Target Tracker Banner --}}
         <section
             aria-labelledby="profit-target-heading"
-            class="pakai-ai-card mb-6 rounded-2xl border border-indigo-300/80 bg-surface p-5 sm:p-6"
+            class="serbai-ai-card mb-6 rounded-2xl border border-indigo-300/80 bg-surface p-5 sm:p-6"
         >
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">

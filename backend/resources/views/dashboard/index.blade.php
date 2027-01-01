@@ -69,7 +69,7 @@
                 id="date-range-popover"
                 role="region"
                 aria-label="Pilih rentang tanggal laporan"
-                class="pakai-popover-shadow absolute top-full right-0 z-30 mt-2 hidden w-72 rounded-2xl border border-border-subtle bg-surface p-4"
+                class="serbai-popover-shadow absolute top-full right-0 z-30 mt-2 hidden w-72 rounded-2xl border border-border-subtle bg-surface p-4"
             >
                 <form method="GET" action="{{ route('dashboard') }}" class="space-y-3">
                     <input type="hidden" name="period" value="custom">
@@ -204,7 +204,7 @@
         {{-- Right (4 cols): Flagship AI Highlight Card --}}
         <section
             aria-labelledby="ai-highlight-heading"
-            class="pakai-ai-card flex flex-col overflow-hidden rounded-2xl border border-ai-accent/75 bg-surface xl:col-span-4"
+            class="serbai-ai-card flex flex-col overflow-hidden rounded-2xl border border-ai-accent/75 bg-surface xl:col-span-4"
         >
             <div class="flex items-start gap-2.5 border-b border-indigo-200/75 bg-ai-soft/85 px-5 py-4">
                 <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/90 text-ai">

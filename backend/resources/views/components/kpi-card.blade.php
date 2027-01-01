@@ -18,7 +18,7 @@
     };
 @endphp
 
-<article {{ $attributes->merge(['class' => 'pakai-card flex flex-col justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-5 transition-colors duration-150 hover:border-slate-300']) }}>
+<article {{ $attributes->merge(['class' => 'serbai-card flex flex-col justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-5 transition-colors duration-150 hover:border-slate-300']) }}>
     <div class="flex items-start justify-between gap-3">
         <p class="text-sm font-medium text-ink-muted">{{ $label }}</p>
         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {{ $iconClasses }}">

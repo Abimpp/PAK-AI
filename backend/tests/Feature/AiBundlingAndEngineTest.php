@@ -2,9 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\CashCategory;
-use App\Enums\CashTransactionStatus;
-use App\Enums\CashTransactionType;
 use App\Enums\CashTransactionStatus;
 use App\Enums\CashTransactionType;
 use App\Enums\PromotionSource;
@@ -20,11 +17,9 @@ use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\User;
 use App\Services\Ai\AgentToolRegistry;
-use App\Services\Ai\GeminiClientService;
 use Carbon\Carbon;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -34,7 +29,7 @@ class AiBundlingAndEngineTest extends TestCase
 
     public function test_owner_sees_ai_bundling_queue_and_hard_cap_5_is_enforced_with_gemini_and_fallback(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -45,7 +40,7 @@ class AiBundlingAndEngineTest extends TestCase
             ->assertSee('Jejak Eksekusi Agen AI');
 
         // Mock Gemini API sukses -> generate rekomendasi ke-5 (5/5)
-        config()->set('pakai.gemini.api_key', 'test-fake-key');
+        config()->set('serbai.gemini.api_key', 'test-fake-key');
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
@@ -84,12 +79,12 @@ class AiBundlingAndEngineTest extends TestCase
 
     public function test_bundling_generation_returns_explicit_error_when_gemini_fails_or_unconfigured(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
         // 1) API key kosong -> error eksplisit tanpa membuat rekomendasi palsu
-        config()->set('pakai.gemini.api_key', '');
+        config()->set('serbai.gemini.api_key', '');
         $this->actingAs($owner)
             ->from('/ai/bundling')
             ->post('/ai/bundling/generate')
@@ -99,7 +94,7 @@ class AiBundlingAndEngineTest extends TestCase
         $this->assertSame(4, AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count());
 
         // 2) Gemini mengembalikan 503 -> error eksplisit tanpa fallback palsu
-        config()->set('pakai.gemini.api_key', 'test-fake-key');
+        config()->set('serbai.gemini.api_key', 'test-fake-key');
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::response(['error' => 'Service Unavailable'], 503),
         ]);
@@ -115,7 +110,7 @@ class AiBundlingAndEngineTest extends TestCase
 
     public function test_owner_can_approve_and_reject_recommendations_while_cross_tenant_is_forbidden(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -156,7 +151,8 @@ class AiBundlingAndEngineTest extends TestCase
 
     public function test_agent_tool_registry_executes_analytics_and_delivery_price_simulation(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->travelTo(Carbon::create(2027, 1, 28, 12, 0, 0, 'Asia/Jakarta'));
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -263,7 +259,8 @@ class AiBundlingAndEngineTest extends TestCase
 
     public function test_agent_tools_cover_category_7_promotions_bundle_margin_decoy_and_effectiveness(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->travelTo(Carbon::create(2027, 1, 28, 12, 0, 0, 'Asia/Jakarta'));
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $registry = app(AgentToolRegistry::class);
@@ -363,7 +360,7 @@ class AiBundlingAndEngineTest extends TestCase
 
     public function test_agent_tools_cover_category_8_inventory_forecast_and_waste_summary(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $registry = app(AgentToolRegistry::class);
@@ -400,7 +397,7 @@ class AiBundlingAndEngineTest extends TestCase
 
     public function test_agent_tools_cover_category_9_menu_comparison_widget_and_grounded_market_research(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $restaurant->update(['address' => 'Jl. Kaliurang KM 5, Sleman, Yogyakarta']);
@@ -417,7 +414,7 @@ class AiBundlingAndEngineTest extends TestCase
         $this->assertArrayHasKey('margin_percent', $comparison['products'][0]);
 
         // 2. Riset pasar dengan Google Search Grounding & sumber tautan terverifikasi
-        config(['pakai.gemini.api_key' => 'test-fake-key']);
+        config(['serbai.gemini.api_key' => 'test-fake-key']);
         Http::fake([
             'generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [[
@@ -447,7 +444,7 @@ class AiBundlingAndEngineTest extends TestCase
 
     public function test_agent_tools_cover_category_10_umkm_tax_and_branch_expansion(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $registry = app(AgentToolRegistry::class);

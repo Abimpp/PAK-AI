@@ -34,8 +34,8 @@ class PaymentGatewayManager
         $provider = $restaurant->payment_gateway_provider ?? PaymentGatewayProvider::Midtrans;
         $environment = $overrideEnv ?? $restaurant->payment_gateway_environment ?? PaymentGatewayEnvironment::Sandbox;
         $baseUrl = $environment === PaymentGatewayEnvironment::Production
-            ? (string) config('pakai.payment.midtrans.production_base_url', 'https://api.midtrans.com')
-            : (string) config('pakai.payment.midtrans.sandbox_base_url', 'https://api.sandbox.midtrans.com');
+            ? (string) config('serbai.payment.midtrans.production_base_url', 'https://api.midtrans.com')
+            : (string) config('serbai.payment.midtrans.sandbox_base_url', 'https://api.sandbox.midtrans.com');
 
         $draftServerKey = $draftServerKey !== null ? trim($draftServerKey) : null;
         if ($draftServerKey !== null && $draftServerKey !== '') {
@@ -59,14 +59,14 @@ class PaymentGatewayManager
         }
 
         if ($preferredSource === 'system_sandbox' && $environment === PaymentGatewayEnvironment::Sandbox) {
-            $sysKey = trim((string) config('pakai.payment.midtrans.sandbox_server_key', ''));
+            $sysKey = trim((string) config('serbai.payment.midtrans.sandbox_server_key', ''));
             if ($sysKey !== '') {
                 return new GatewayCredentials(
                     $provider,
                     $environment,
                     'system_sandbox',
                     $sysKey,
-                    trim((string) config('pakai.payment.midtrans.sandbox_client_key', '')) ?: null,
+                    trim((string) config('serbai.payment.midtrans.sandbox_client_key', '')) ?: null,
                     $baseUrl,
                 );
             }
@@ -81,14 +81,14 @@ class PaymentGatewayManager
         }
 
         if ($environment === PaymentGatewayEnvironment::Sandbox) {
-            $sysSandboxKey = trim((string) config('pakai.payment.midtrans.sandbox_server_key', ''));
+            $sysSandboxKey = trim((string) config('serbai.payment.midtrans.sandbox_server_key', ''));
             if ($sysSandboxKey !== '') {
                 return new GatewayCredentials(
                     $provider,
                     $environment,
                     'system_sandbox',
                     $sysSandboxKey,
-                    trim((string) config('pakai.payment.midtrans.sandbox_client_key', '')) ?: null,
+                    trim((string) config('serbai.payment.midtrans.sandbox_client_key', '')) ?: null,
                     $baseUrl,
                 );
             }
@@ -96,14 +96,14 @@ class PaymentGatewayManager
             return new GatewayCredentials($provider, $environment, 'local_simulator', null, null, $baseUrl);
         }
 
-        $sysProdKey = trim((string) config('pakai.payment.midtrans.production_server_key', ''));
+        $sysProdKey = trim((string) config('serbai.payment.midtrans.production_server_key', ''));
         if ($sysProdKey !== '') {
             return new GatewayCredentials(
                 $provider,
                 $environment,
                 'system_production',
                 $sysProdKey,
-                trim((string) config('pakai.payment.midtrans.production_client_key', '')) ?: null,
+                trim((string) config('serbai.payment.midtrans.production_client_key', '')) ?: null,
                 $baseUrl,
             );
         }
@@ -113,10 +113,10 @@ class PaymentGatewayManager
 
     public function resolvePublicWebhookUrl(): ?string
     {
-        $override = trim((string) config('pakai.payment.midtrans.webhook_override_url', ''));
+        $override = trim((string) config('serbai.payment.midtrans.webhook_override_url', ''));
         $candidate = $override;
 
-        if ($candidate === '' && (bool) config('pakai.payment.midtrans.auto_webhook_override', true)) {
+        if ($candidate === '' && (bool) config('serbai.payment.midtrans.auto_webhook_override', true)) {
             $appUrl = rtrim(trim((string) config('app.url', '')), '/');
             if ($appUrl !== '') {
                 $candidate = $appUrl.'/api/v1/webhooks/midtrans';
@@ -201,9 +201,9 @@ class PaymentGatewayManager
             'has_static_payload' => $hasStaticPayload,
             'has_static_image' => $imageUrl !== null,
             'qris_image_url' => $imageUrl,
-            'mdr_rate' => (float) config('pakai.payment.mdr_rate', 0.007),
-            'poll_interval_ms' => (int) config('pakai.payment.poll_interval_ms', 3000),
-            'sandbox_simulator_url' => (string) config('pakai.payment.midtrans.sandbox_simulator_url', 'https://simulator.sandbox.midtrans.com/qris/index'),
+            'mdr_rate' => (float) config('serbai.payment.mdr_rate', 0.007),
+            'poll_interval_ms' => (int) config('serbai.payment.poll_interval_ms', 3000),
+            'sandbox_simulator_url' => (string) config('serbai.payment.midtrans.sandbox_simulator_url', 'https://simulator.sandbox.midtrans.com/qris/index'),
             'webhook_url' => rtrim((string) config('app.url', ''), '/').'/api/v1/webhooks/midtrans',
             'public_webhook_url' => $this->resolvePublicWebhookUrl(),
         ];

@@ -127,7 +127,7 @@ Seluruh poin kritis berikut telah diverifikasi terhadap **Laravel 13.x docs (`/l
 4. **Kompatibilitas Codebase & Test Eksisting (Hasil Audit Langsung):**
    - `DashboardController::formatRecentSales()` saat ini membuang key `'id'` → wajib meneruskan `'id'`, `'payment_method'`, dan `'payment_status'` agar tautan `/transactions?sale={id}` tidak memicu `Undefined array key "id"`.
    - `PosScreenTest` meng-assert string SSR `'Proses Pembayaran &amp; Simpan Transaksi'` → pertahankan teks SSR default untuk `Tunai`, ubah dinamis ke `'Buat QRIS & Proses Pembayaran'` via JS saat radio `QRIS` dipilih.
-   - `PakAiSchemaAndSeederTest` & `CoreDomainServicesTest` meng-assert eksak **26 `Sale` (25 `Paid`, 1 `Void`)** dan **31 `CashTransaction`** → `PakAiSeeder` wajib mempertahankan jumlah eksak tersebut.
+   - `SerbaiSchemaAndSeederTest` & `CoreDomainServicesTest` meng-assert eksak **26 `Sale` (25 `Paid`, 1 `Void`)** dan **31 `CashTransaction`** → `SerbaiSeeder` wajib mempertahankan jumlah eksak tersebut.
    - `Api\V1\AuthController` merender `RestaurantResource` segera pasca `Restaurant::create()` tanpa `refresh()` → `Restaurant.php` wajib mendefinisikan `$attributes` default (`qris_mode`, `payment_gateway_provider`, `payment_gateway_environment`).
    - SQLite (PHPUnit) menolak `dropColumn()` bila index/unique masih terpasang → `down()` migrasi `sales` wajib menjalankan `dropUnique` & `dropIndex` **sebelum** `dropColumn()`.
 
@@ -178,11 +178,11 @@ Seluruh poin kritis berikut telah diverifikasi terhadap **Laravel 13.x docs (`/l
 - `PaymentGatewayEnvironment.php`: `Sandbox = 'sandbox'` (`'Sandbox (Uji Coba)'`), `Production = 'production'` (`'Live (Produksi)'`).
 - `PaymentStatus.php`: `Pending` (`'Menunggu Pembayaran'`), `Settled` (`'Lunas'`), `Expired` (`'Kedaluwarsa'`), `Cancelled` (`'Dibatalkan'`), `Failed` (`'Gagal'`).
 
-#### [MODIFY] [pakai.php](../backend/config/pakai.php) & [.env.example](../backend/.env.example)
-- Tambah blok `payment` di `config/pakai.php`:
+#### [MODIFY] [serbai.php](../backend/config/serbai.php) & [.env.example](../backend/.env.example)
+- Tambah blok `payment` di `config/serbai.php`:
   - `mdr_rate` (`0.007`), `qris_expiry_minutes` (`15`), `poll_interval_ms` (`3000`).
   - `midtrans`: `default_acquirer` (`'gopay'`), `sandbox_base_url` (`'https://api.sandbox.midtrans.com'`), `production_base_url` (`'https://api.midtrans.com'`), `sandbox_simulator_url` (`'https://simulator.sandbox.midtrans.com/qris/index'`), `sandbox_server_key`, `sandbox_client_key`, `production_server_key`, `production_client_key`, `webhook_override_url`, `auto_webhook_override` (`true`), `timeout_seconds` (`15`).
-- Tambahkan placeholder variabel `PAKAI_QRIS_*` dan `MIDTRANS_*` (kosong, tanpa rahasia) ke `.env.example`.
+- Tambahkan placeholder variabel `SERBAI_QRIS_*` dan `MIDTRANS_*` (kosong, tanpa rahasia) ke `.env.example`.
 
 #### [MODIFY] [Restaurant.php](../backend/app/Models/Restaurant.php) & [Sale.php](../backend/app/Models/Sale.php)
 - `Restaurant.php`:
@@ -194,9 +194,9 @@ Seluruh poin kritis berikut telah diverifikasi terhadap **Laravel 13.x docs (`/l
   - Tambahkan 9 kolom baru ke `#[Fillable([...])]` dan `casts()` (`payment_status => PaymentStatus::class`, `payment_expires_at => 'datetime'`, `paid_at => 'datetime'`, `stock_deducted_at => 'datetime'`, `estimated_mdr_fee => 'decimal:2'`, `payment_metadata => 'array'`).
   - Helper: `isPending()`, `isPaid()`, `isVoid()`, `isQrisExpired()`, `canConfirmManualQris()`, `canSimulatePayment()`, `paymentProviderLabel()`.
 
-#### [MODIFY] `backend/database/factories/RestaurantFactory.php`, `SaleFactory.php`, & [PakAiSeeder.php](../backend/database/seeders/PakAiSeeder.php)
+#### [MODIFY] `backend/database/factories/RestaurantFactory.php`, `SaleFactory.php`, & [SerbaiSeeder.php](../backend/database/seeders/SerbaiSeeder.php)
 - Tambahkan factory states (`withMidtransSandbox()`, `withLocalQrisPayload()`, `pendingQris()`).
-- Di `PakAiSeeder`:
+- Di `SerbaiSeeder`:
   - Set `Ayam Geprek Mas Beni` ke `qris_mode = QrisMode::Gateway`, `payment_gateway_provider = PaymentGatewayProvider::Midtrans`, `payment_gateway_environment = PaymentGatewayEnvironment::Sandbox`.
   - Hapus `PaymentMethod::Transfer` dari `$methods` (`[PaymentMethod::Cash, PaymentMethod::Qris]`).
   - Isi kolom payment baru (`payment_provider`, `payment_status`, `paid_at`, `stock_deducted_at`, `estimated_mdr_fee`) dan **pertahankan eksak 26 `Sale` (25 Paid + 1 Void) & 31 `CashTransaction`**.
@@ -235,7 +235,7 @@ Seluruh poin kritis berikut telah diverifikasi terhadap **Laravel 13.x docs (`/l
   - `checkStatus()`: `GET {baseUrl}/v2/{reference}/status` dengan `retry(2, 250, fn ($e) => $e instanceof ConnectionException, throw: false)`; map `settlement`/`capture` → `Settled`, `pending` → `Pending`, `expire` → `Expired`, `cancel`/`deny` → `Cancelled`.
   - `cancelTransaction()`: `POST {baseUrl}/v2/{reference}/cancel` (best-effort, `412`/`404` dianggap aman).
   - `parseAndVerifyWebhook()`: verifikasi `hash_equals(hash('sha512', $orderId.$statusCode.$rawGrossAmount.$credentials->serverKey), strtolower($signatureKey))` menggunakan nilai `gross_amount` mentah dari payload; lempar `InvalidWebhookSignatureException` jika tidak cocok.
-  - `testConnection()`: `GET {baseUrl}/v2/pakai-ping-check/status` (`status_code === '404'` berarti otentikasi valid; `'401'` berarti Server Key tidak valid).
+  - `testConnection()`: `GET {baseUrl}/v2/serbai-ping-check/status` (`status_code === '404'` berarti otentikasi valid; `'401'` berarti Server Key tidak valid).
 
 #### [NEW] `backend/app/Services/Payment/PaymentGatewayManager.php`
 - `driver(PaymentGatewayProvider $provider): PaymentGatewayInterface` (struktur `match` siap menambah `MayarQrisGateway`).
@@ -371,7 +371,7 @@ Seluruh test menggunakan `Http::preventStrayRequests()`, `Http::fake()`, dan `St
    - Penolakan `payment_method = transfer` (`422`).
    - 3 varian QRIS Warung (EMVCo dinamis, gambar statis, zero-setup) + konfirmasi manual.
    - Integritas stok & arus kas: `Pending` **tidak** memotong stok & **tidak** membuat `CashTransaction`; settlement memotong stok tepat 1x & mencatat kas tepat 1x (idempoten bila dipanggil 2x); estimasi MDR 0,7% tidak mengubah `grand_total`/kas.
-   - Midtrans Core API charge `201` + guard `X-Override-Notification` (tidak terkirim untuk `https://pak-ai.test`, terkirim untuk HTTPS publik).
+   - Midtrans Core API charge `201` + guard `X-Override-Notification` (tidak terkirim untuk `https://SERBAI.test`, terkirim untuk HTTPS publik).
    - Kegagalan charge (HTTP `200` JSON `status_code: "406"` / `"401"`) → `422` & **0 *orphan `Void` invoice***.
    - Polling status `settlement`, `regenerate-qris` (`{inv}-R1` `<= 50` char), tombol simulasi Sandbox vs blokir `403`/`422` di Live/Warung.
    - `switch-cash` (`mdr = 0`, cancel QR, kas masuk `(Tunai)`), `cancel`/`void` pada `Pending` tidak menambah *phantom stock*, void pada `Paid QRIS` memulihkan stok + kas `void` + metadata refund manual, dan isolasi lintas tenant (`403`).
@@ -389,8 +389,8 @@ Seluruh test menggunakan `Http::preventStrayRequests()`, `Http::fake()`, dan `St
 
 ## Verification Plan
 
-### Automated Tests (`pak-ai-verify`)
-Jalankan seluruh perintah berikut di `d:\laragon\www\PAK-AI\backend` setelah implementasi selesai:
+### Automated Tests (`SERBAI-verify`)
+Jalankan seluruh perintah berikut di `d:\laragon\www\SERBAI\backend` setelah implementasi selesai:
 
 ```powershell
 # 1. Code formatting (Laravel Pint)

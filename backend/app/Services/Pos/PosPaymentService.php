@@ -121,7 +121,7 @@ class PosPaymentService
             ]);
         }
 
-        $mdrRate = (float) config('pakai.payment.mdr_rate', 0.007);
+        $mdrRate = (float) config('serbai.payment.mdr_rate', 0.007);
 
         return [
             'payment_provider' => $provider->value,
@@ -718,9 +718,9 @@ class PosPaymentService
             'can_cancel' => $sale->isPending(),
             'can_regenerate' => $sale->isPending() && $sale->payment_method === PaymentMethod::Qris,
             'sandbox_simulator_url' => $sale->canSimulatePayment()
-                ? (string) config('pakai.payment.midtrans.sandbox_simulator_url', 'https://simulator.sandbox.midtrans.com/qris/index')
+                ? (string) config('serbai.payment.midtrans.sandbox_simulator_url', 'https://simulator.sandbox.midtrans.com/qris/index')
                 : null,
-            'poll_interval_ms' => (int) config('pakai.payment.poll_interval_ms', 3000),
+            'poll_interval_ms' => (int) config('serbai.payment.poll_interval_ms', 3000),
             'settled_via' => $meta['settled_via'] ?? null,
             'late_gateway_settlement' => $meta['late_gateway_settlement'] ?? null,
             'internal_void_refund_note' => $meta['internal_void_refund_note'] ?? null,

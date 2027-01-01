@@ -1,4 +1,4 @@
-# PAK-AI — Kontrak REST API v1 (Flutter Mobile Integration Guide)
+# SERBAI — Kontrak REST API v1 (Flutter Mobile Integration Guide)
 
 > **Versi API:** `v1`  
 > **Base URL (Lokal):** `http://localhost:8000/api/v1` (atau `http://10.0.2.2:8000/api/v1` untuk Android Emulator)  

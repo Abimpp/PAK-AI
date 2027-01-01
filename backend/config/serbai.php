@@ -13,19 +13,19 @@ return [
     ],
 
     'ai' => [
-        'max_pending_promo_recommendations' => (int) env('PAKAI_MAX_PENDING_PROMOS', 5),
-        'price_spike_threshold' => (float) env('PAKAI_PRICE_SPIKE_THRESHOLD', 0.15),
+        'max_pending_promo_recommendations' => (int) env('SERBAI_MAX_PENDING_PROMOS', 5),
+        'price_spike_threshold' => (float) env('SERBAI_PRICE_SPIKE_THRESHOLD', 0.15),
     ],
 
     'business' => [
-        'default_target_margin' => (float) env('PAKAI_DEFAULT_TARGET_MARGIN', 0.30),
+        'default_target_margin' => (float) env('SERBAI_DEFAULT_TARGET_MARGIN', 0.30),
         'price_rounding_step' => 500,
     ],
 
     'payment' => [
-        'mdr_rate' => (float) env('PAKAI_QRIS_MDR_RATE', 0.007),
-        'qris_expiry_minutes' => (int) env('PAKAI_QRIS_EXPIRY_MINUTES', 15),
-        'poll_interval_ms' => (int) env('PAKAI_QRIS_POLL_INTERVAL_MS', 3000),
+        'mdr_rate' => (float) env('SERBAI_QRIS_MDR_RATE', 0.007),
+        'qris_expiry_minutes' => (int) env('SERBAI_QRIS_EXPIRY_MINUTES', 15),
+        'poll_interval_ms' => (int) env('SERBAI_QRIS_POLL_INTERVAL_MS', 3000),
         'midtrans' => [
             'default_acquirer' => env('MIDTRANS_QRIS_ACQUIRER', 'gopay'),
             'sandbox_base_url' => env('MIDTRANS_SANDBOX_BASE_URL', 'https://api.sandbox.midtrans.com'),

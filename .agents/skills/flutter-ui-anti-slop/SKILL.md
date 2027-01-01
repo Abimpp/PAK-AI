@@ -1,17 +1,17 @@
 ---
 name: flutter-ui-anti-slop
 description: >-
-  Design-engineering and anti-AI-slop guidelines for the PAK-AI Flutter mobile app
+  Design-engineering and anti-AI-slop guidelines for the SERBAI Flutter mobile app
   (frontend/). Use when building, redesigning, or polishing Flutter screens, widgets,
   themes, typography, and micro-interactions so the app feels crafted, ergonomic for
-  Indonesian UMKM restaurant owners, and visually aligned with PAK-AI's design system.
+  Indonesian UMKM restaurant owners, and visually aligned with SERBAI's design system.
 ---
 
-# Flutter UI Anti-Slop Guide (PAK-AI Mobile)
+# Flutter UI Anti-Slop Guide (SERBAI Mobile)
 
 Apply high-craft mobile design engineering to every screen in `frontend/`. Reject generic Material boilerplate and repetitive AI UI tropes.
 
-## 1. Lock the PAK-AI Visual Identity in `ThemeData`
+## 1. Lock the SERBAI Visual Identity in `ThemeData`
 
 Centralize all colors, text styles, radii, and spacing in a dedicated theme module (never scatter raw hex values across widgets):
 
@@ -52,4 +52,4 @@ The Owner runs the cashier directly on mobile during busy restaurant hours:
 Before considering a Flutter screen complete:
 - Wrap root content properly with `SafeArea` and keyboard-aware scroll views (`SingleChildScrollView` / `CustomScrollView`) so bottom sheets and forms never overflow when the keyboard opens.
 - Guard all text inside `Row`s with `Expanded` or `Flexible` + `TextOverflow.ellipsis` to prevent `RenderFlex overflowed` errors on narrow (`360dp`) screens and larger text scale factors.
-- Run `flutter analyze` and `flutter test` via `pak-ai-verify`.
+- Run `flutter analyze` and `flutter test` via `SERBAI-verify`.

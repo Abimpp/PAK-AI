@@ -1,6 +1,6 @@
-# Product Requirements Document (PRD) — PAK-AI
+# Product Requirements Document (PRD) — SERBAI (Sistem Informasi Restoran Berbasis AI)
 
-> **Nama Produk:** **PAK-AI** (*Platform Asisten Kasir & Analitik AI untuk UMKM Restoran*)  
+> **Nama Produk:** **SERBAI** (*Platform Asisten Kasir & Analitik AI untuk UMKM Restoran*)  
 > **Versi Dokumen:** 1.0 (Competition Final Blueprint)  
 > **Tanggal:** 26 Desember 2026  
 > **Target Kompetisi:** **Tech League 2026** — Google Developer Group on Campus (GDGoC) IPB University, Cabang *Software Development*  
@@ -12,13 +12,13 @@
 
 ## 1. Ringkasan Eksekutif & Konteks Kompetisi
 
-**PAK-AI** adalah platform *Point of Sale* (POS), manajemen arus kas, kalkulasi HPP/inventori bahan baku, dan **Asisten Bisnis Agen AI (*Agentic AI*)** yang dirancang khusus untuk pemilik UMKM restoran di Indonesia. Platform ini dibangun sebagai ekosistem multi-UMKM dengan *single backend* **Laravel 13** (melayani **Website Blade + Tailwind CSS v4** sekaligus **REST API v1**) dan **Aplikasi Mobile Flutter** (Android APK).
+**SERBAI** adalah platform *Point of Sale* (POS), manajemen arus kas, kalkulasi HPP/inventori bahan baku, dan **Asisten Bisnis Agen AI (*Agentic AI*)** yang dirancang khusus untuk pemilik UMKM restoran di Indonesia. Platform ini dibangun sebagai ekosistem multi-UMKM dengan *single backend* **Laravel 13** (melayani **Website Blade + Tailwind CSS v4** sekaligus **REST API v1**) dan **Aplikasi Mobile Flutter** (Android APK).
 
-Selaras dengan tema **Tech League 2026 (*"Agentic Era: Human-AI Collaboration in the Digital Economy"*)**, PAK-AI tidak memosisikan AI sebagai pengganti pemilik usaha maupun sekadar *chatbot* penjawab teks, melainkan sebagai **mitra kerja otonom yang transparan dengan kendali keputusan final tetap di tangan manusia (*human-in-the-loop*)**. Agen AI PAK-AI mampu memecah tujuan bisnis menjadi sub-tugas (*task decomposition*), mengeksekusi *tool calling* ke basis data transaksi/resep/harga bahan secara nyata, menampilkan jejak eksekusinya secara transparan di antarmuka, lalu mengajukan usulan aksi terukur yang **wajib disetujui pemilik (*Owner*)** sebelum berlaku permanen di kasir atau resep.
+Selaras dengan tema **Tech League 2026 (*"Agentic Era: Human-AI Collaboration in the Digital Economy"*)**, SERBAI tidak memosisikan AI sebagai pengganti pemilik usaha maupun sekadar *chatbot* penjawab teks, melainkan sebagai **mitra kerja otonom yang transparan dengan kendali keputusan final tetap di tangan manusia (*human-in-the-loop*)**. Agen AI SERBAI mampu memecah tujuan bisnis menjadi sub-tugas (*task decomposition*), mengeksekusi *tool calling* ke basis data transaksi/resep/harga bahan secara nyata, menampilkan jejak eksekusinya secara transparan di antarmuka, lalu mengajukan usulan aksi terukur yang **wajib disetujui pemilik (*Owner*)** sebelum berlaku permanen di kasir atau resep.
 
 ### Keselarasan Langsung dengan Kriteria Penilaian Tech League 2026
 
-| Kriteria Penilaian Guidebook | Bobot Preliminary / Final | Implementasi Konkret pada PAK-AI |
+| Kriteria Penilaian Guidebook | Bobot Preliminary / Final | Implementasi Konkret pada SERBAI |
 | :--- | :---: | :--- |
 | **Implementasi Agen AI & Kolaborasi Manusia** (*Beyond Text Generation, Tool Calling, Task Decomposition, Human-in-the-Loop*) | **25% / 30%** | 3 gerbang *approval* kritis (Promo Bundling/Decoy maks. 5 *pending*, Substitusi Bahan berbasis Simulasi Skor 0–100, dan Penyesuaian Harga Saran Menu) + panel visual **Jejak Eksekusi Agen AI** (*Agent Execution Trace*) yang memperlihatkan *sub-task* & *tool calling* secara *real-time*. |
 | **Fungsionalitas, Stabilitas & Kualitas Teknis** | **20% / 20%** | Alur *end-to-end* terintegrasi (Resep/Stok → Kasir POS Multi-Item → Arus Kas Otomatis → Analisis & Aksi AI → Void Audit Trail), *Hybrid Gemini API + Deterministic Local Fallback* anti-gagal saat *live demo*, PHPUnit & Flutter tests, serta `README.md` 9 poin lengkap. |
@@ -84,9 +84,9 @@ Sesuai ketentuan privasi repositori dan **ketentuan data sintetis Guidebook hala
 
 ## 5. *Product Scope*, Strategi Multi-Platform & Definisi MVP
 
-### 5.1 *In-Scope* (Ruang Lingkup Produk PAK-AI)
+### 5.1 *In-Scope* (Ruang Lingkup Produk SERBAI)
 
-PAK-AI terdiri dari **2 Pilar Fitur Utama** ditambah **Fondasi Multi-Tenant & Autentikasi**:
+SERBAI terdiri dari **2 Pilar Fitur Utama** ditambah **Fondasi Multi-Tenant & Autentikasi**:
 
 1. **Pilar 1 — Digitalisasi Kasir (POS), Arus Kas, Produk, Resep & Inventori:**
    - **Dashboard Ringkasan:** Filter periode, 4 KPI finansial terpisah (*Penjualan*, *Kas Keluar*, *Laba Operasional / Estimasi Profit*, *Total Transaksi*), grafik dual-area Arus Kas 30 hari, kartu sorotan AI (`X/5 Slot Pending`), ranking *Best Seller / Worst Seller*, peringatan bahan baku (stok kritis & lonjakan harga `>15%`), dan transaksi terbaru.
@@ -121,7 +121,7 @@ Tim menargetkan **kedua platform** sebelum **6 Januari 2027**, dengan strategi e
 Agar pasti lolos seleksi Preliminary dan unggul di Final, MVP dibagi menjadi **3 Tingkatan Prioritas**:
 
 - **MVP Core — Wajib 100% Jalan & Teruji (Laravel Web + REST API v1):**
-  1. Skema database **18 tabel domain efisien** (UUID multi-tenant) + `PakAiSeeder` 30 hari data sintetis realistis (**Ayam Geprek Mas Beni**).
+  1. Skema database **18 tabel domain efisien** (UUID multi-tenant) + `SerbaiSeeder` 30 hari data sintetis realistis (**Ayam Geprek Mas Beni**).
   2. Seluruh 5 rumus bisnis kuantitatif (Arus Kas & Margin Kas, HPP Efektif per Porsi, Margin/Markup/Harga Saran/BEP, Simulasi Skor Bahan 0–100, Bundling `Support & Lift`) teruji unit test.
   3. Seluruh 10 layar Web inti (Dashboard, Kasir POS + Struk, Riwayat Transaksi + Void, Buku Arus Kas + Belanja Bahan, Produk & Resep, Bahan Baku + Riwayat Harga + Koreksi Stok, Asisten AI Bundling/Alternatif/Strategi + **Jejak Eksekusi Agen**, AI Chatbot Multi-Sesi, Promo Manager, Pengaturan Restoran).
   4. 3 gerbang *Human-in-the-Loop* + batas keras **5 slot *pending*** + **Hybrid Gemini API & Deterministic Local Fallback**.
@@ -140,11 +140,11 @@ Fitur-fitur berikut **secara sadar TIDAK dibangun** dalam ruang lingkup MVP Tech
 3. **Integrasi *Payment Gateway* Otomatis (Midtrans/Xendit/QRIS Dinamis):** Metode `QRIS` dan `Transfer` dicatat secara manual oleh kasir setelah verifikasi QRIS statis/mutasi toko, karena UMKM skala mikro umumnya menghindari biaya potongan MDR per transaksi.
 4. **Integrasi *Hardware* Printer Thermal Bluetooth / *Barcode Scanner* Fisik:** Output struk MVP menggunakan **Cetak Struk Browser (CSS Print 58mm/80mm)** dan **Bagikan Ringkasan Struk Digital**.
 5. **Mode *Offline-First* Penuh dengan Sinkronisasi Konflik Lokal (SQLite Sync):** Aplikasi beroperasi dengan arsitektur *Online-First* (dengan *Deterministic Local Fallback* khusus untuk kegagalan API Gemini).
-6. **Integrasi Marketplace Pesan-Antar (GoFood / GrabFood / ShopeeFood API) & Otomasi Pesanan Supplier Eksternal:** Pencatatan pesanan dan belanja bahan dilakukan di dalam aplikasi PAK-AI.
+6. **Integrasi Marketplace Pesan-Antar (GoFood / GrabFood / ShopeeFood API) & Otomasi Pesanan Supplier Eksternal:** Pencatatan pesanan dan belanja bahan dilakukan di dalam aplikasi SERBAI.
 7. **Fitur Prototipe Lama `CuanJujur` yang Dipensiunkan dari UI:**
    - **Impor CSV & Pencarian Dataset Resep Nusantara Kaggle (`cj_recipe_references`)** dikeluarkan dari UI agar fokus pada resep milik masing-masing UMKM.
    - **Kalkulator Belanja Harian Multi-Menu** dikeluarkan dari UI MVP.
-   - Seluruh halaman monolitik lama `/cuanjujur` dan tabel `cj_*` digantikan oleh arsitektur modular PAK-AI *(dengan tetap mendeklarasikan aset rumus & pola guardrail yang diadaptasi dari `CuanJujur` pada Proposal Teknis dan Surat Pernyataan Orisinalitas sesuai aturan halaman 20 Guidebook)*.
+   - Seluruh halaman monolitik lama `/cuanjujur` dan tabel `cj_*` digantikan oleh arsitektur modular SERBAI *(dengan tetap mendeklarasikan aset rumus & pola guardrail yang diadaptasi dari `CuanJujur` pada Proposal Teknis dan Surat Pernyataan Orisinalitas sesuai aturan halaman 20 Guidebook)*.
 8. **Tombol "1-Klik Masuk Demo" (*Auto-Login Bypass*):** Sesuai keputusan tim, akses menggunakan **Login & Register standar manual** dengan kredensial akun demo yang didokumentasikan jelas pada `README.md`.
 
 ---
@@ -183,7 +183,7 @@ Fitur-fitur berikut **secara sadar TIDAK dibangun** dalam ruang lingkup MVP Tech
 
 ## 8. Rumus Bisnis & Mesin Kalkulasi Kuantitatif (Spesifikasi Wajib)
 
-Seluruh kalkulasi keuangan dan analitik PAK-AI dikunci secara deterministik di lapisan *Domain Services* (bukan ditebak oleh LLM) sehingga tahan uji pada sesi tanya jawab dewan juri:
+Seluruh kalkulasi keuangan dan analitik SERBAI dikunci secara deterministik di lapisan *Domain Services* (bukan ditebak oleh LLM) sehingga tahan uji pada sesi tanya jawab dewan juri:
 
 ### 8.1 Arus Kas & Margin Kas (`CashflowService`)
 Mengabaikan seluruh transaksi berstatus `void`:
@@ -359,7 +359,7 @@ Mengacu pada sistem desain [docs/figma-prompt-website.md](figma-prompt-website.m
 
 | Kode | Nama Halaman | Route Web | Layout Shell | Elemen & Interaksi Kunci |
 | :--- | :--- | :--- | :--- | :--- |
-| **W-0A** | **Login *Owner*** | `GET /login` | Split Auth (46/54) | Form email & sandi manual (tanpa 1-klik demo), pratinjau metrik PAK-AI di panel kiri. |
+| **W-0A** | **Login *Owner*** | `GET /login` | Split Auth (46/54) | Form email & sandi manual (tanpa 1-klik demo), pratinjau metrik SERBAI di panel kiri. |
 | **W-0B** | **Register & Onboarding Restoran** | `GET /register` | Split Auth (42/58) | Form 2 bagian (*Informasi Pemilik* + *Profil Restoran UMKM*), otomatis role `Owner`. |
 | **W-01** | **Dashboard Ringkasan** | `GET /dashboard` | App Shell (Sidebar 256px) | Filter periode, 4 KPI, grafik Arus Kas 30 hari, kartu sorotan AI (`X/5 Slot Pending`), *Best/Worst Seller*, peringatan bahan baku, transaksi terbaru. |
 | **W-02** | **Kasir / POS Multi-Item** | `GET /pos` | POS Shell (Sidebar 72px) | Split-screen 68%/32%: katalog kartu + foto + filter kategori & *Promo Bundling*; keranjang *sticky* kanan, diskon, metode bayar, quick cash, kembalian *live*, modal struk cetak. |
@@ -436,7 +436,7 @@ Skema target dirampingkan menjadi **18 tabel domain berbasis UUID dan *multi-ten
    - Enkripsi kata sandi (`bcrypt`), proteksi CSRF (Web), autentikasi Bearer Token Sanctum (Mobile), *rate limiting* pada endpoint Login (`10/menit`) dan AI (`15/menit`), validasi ketat via Laravel *Form Requests*, serta pemisahan mutlak data antar-`restaurant_id`.
    - Tidak ada kredensial, `GEMINI_API_KEY`, atau data pribadi developer yang tersimpan di repositori publik.
 3. **Aksesibilitas & Standar Visual (60-30-10 & WCAG 2.1 AA):**
-   - Konsisten menggunakan sistem visual v1 PAK-AI (*Light Mode*): 60% permukaan netral (`#F8FAFC`, `#FFFFFF`), 30% struktur/teks/tint (`#0F172A`, `#475569`, `#F0FDFA`, border dekoratif `#E2E8F0`, border input interaktif **`#64748B`** `≥ 3:1`), dan maks. 10% aksen fungsional (Emerald Teal `#0F766E`, AI Indigo `#4F46E5`/`#6366F1`, Warm Amber `#B45309`/`#F59E0B` teks gelap, Danger `#B91C1C`/`#DC2626`).
+   - Konsisten menggunakan sistem visual v1 SERBAI (*Light Mode*): 60% permukaan netral (`#F8FAFC`, `#FFFFFF`), 30% struktur/teks/tint (`#0F172A`, `#475569`, `#F0FDFA`, border dekoratif `#E2E8F0`, border input interaktif **`#64748B`** `≥ 3:1`), dan maks. 10% aksen fungsional (Emerald Teal `#0F766E`, AI Indigo `#4F46E5`/`#6366F1`, Warm Amber `#B45309`/`#F59E0B` teks gelap, Danger `#B91C1C`/`#DC2626`).
    - Tipografi `Plus Jakarta Sans` dengan **`tabular-nums`** pada seluruh angka Rupiah dan KPI; kontras teks normal **≥ 4.5:1**; seluruh status tidak hanya mengandalkan warna tetapi disertai ikon & label Bahasa Indonesia.
 4. **Lokalisasi & Privasi Data Sintetis:**
    - **100% Bahasa Indonesia** untuk seluruh label antarmuka, pesan validasi, *empty state*, dan format mata uang (`Rp 22.000`), zona waktu `Asia/Jakarta` (WIB).
@@ -464,7 +464,7 @@ Skema target dirampingkan menjadi **18 tabel domain berbasis UUID dan *multi-ten
 
 | Periode | Target Milestone | Output Terverifikasi |
 | :--- | :--- | :--- |
-| **26–27 Des 2026** | **Fondasi & Skema 18 Tabel Laravel** | Konfigurasi `config/pakai.php` (`Asia/Jakarta`, `id`), migrasi 18 tabel domain UUID, 11 Enum, 18 Model Eloquent, `PakAiSeeder` (*Ayam Geprek Mas Beni*), dan aktifkan PHP `gd` & `intl`. |
+| **26–27 Des 2026** | **Fondasi & Skema 18 Tabel Laravel** | Konfigurasi `config/serbai.php` (`Asia/Jakarta`, `id`), migrasi 18 tabel domain UUID, 11 Enum, 18 Model Eloquent, `SerbaiSeeder` (*Ayam Geprek Mas Beni*), dan aktifkan PHP `gd` & `intl`. |
 | **28–29 Des 2026** | **Core Domain Services + Design System Web** | Seluruh 5 rumus bisnis + POS/Kas/Stok/Void services lulus PHPUnit; token Tailwind v4 (60-30-10 & WCAG AA), `<x-layouts.app>`, dan komponen Blade *reusable*. |
 | **30–31 Des 2026** | **6 Layar Web Pilar 1 (Per Halaman)** | Produk/Resep/HPP → Bahan Baku/Riwayat Harga/Koreksi Stok → Kasir POS + Struk → Riwayat Transaksi + Void → Buku Arus Kas → Dashboard & Pengaturan Restoran. |
 | **1–2 Jan 2027** | **AI Orchestrator + 4 Layar Web Pilar 2 + Auth** | `AgentOrchestratorService` (*Tool Calling*, *Deterministic Fallback*, *Cap-5*), `agent_execution_logs` panel visual, Bundling AI, Alternatif Bahan (Skor 0–100), Strategi/*Decoy*/Harga Saran, AI Chatbot, Promo Manager, serta **Login & Register Multi-UMKM**. |

@@ -6,7 +6,7 @@
 @theme {
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-    /* PAK-AI Semantic Palette (Light Mode 60-30-10 & WCAG 2.1 AA) */
+    /* SERBAI Semantic Palette (Light Mode 60-30-10 & WCAG 2.1 AA) */
     --color-brand: #0F766E;
     --color-brand-hover: #115E59;
     --color-brand-soft: #F0FDFA;
@@ -97,23 +97,23 @@
 }
 
 /* Crisp custom scrollbars matching palette */
-.pakai-scroll {
+.serbai-scroll {
     scrollbar-width: thin;
     scrollbar-color: #CBD5E1 transparent;
 }
 
-.pakai-scroll::-webkit-scrollbar {
+.serbai-scroll::-webkit-scrollbar {
     width: 6px;
     height: 6px;
 }
 
-.pakai-scroll::-webkit-scrollbar-thumb {
+.serbai-scroll::-webkit-scrollbar-thumb {
     background-color: #CBD5E1;
     border-radius: 9999px;
 }
 
 /* Subtle elevation used sparingly on hover/popovers */
-.pakai-popover-shadow {
+.serbai-popover-shadow {
     box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
 }
 
@@ -123,9 +123,9 @@
         outline-offset: 2px;
     }
 
-    .pakai-card,
-    .pakai-ai-card,
-    .pakai-pill {
+    .serbai-card,
+    .serbai-ai-card,
+    .serbai-pill {
         border: 1px solid CanvasText;
     }
 }

@@ -4,7 +4,7 @@ namespace Tests\Feature\Api\V1;
 
 use App\Models\Restaurant;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
@@ -49,7 +49,7 @@ class AuthAndRestaurantApiTest extends TestCase
 
     public function test_login_multi_device_and_logout_only_revokes_current_token(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $this->postJson('/api/v1/auth/login', [
@@ -97,16 +97,16 @@ class AuthAndRestaurantApiTest extends TestCase
 
     public function test_owner_can_update_profile_password_and_restaurant_settings(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $token = $owner->createToken('test-device')->plainTextToken;
 
         $this->withToken($token)->putJson('/api/v1/auth/profile', [
             'name' => 'Beni Pratama',
-            'email' => 'beni.baru@pakai.test',
+            'email' => 'beni.baru@serbai.test',
         ])->assertOk()
             ->assertJsonPath('data.name', 'Beni Pratama')
-            ->assertJsonPath('data.email', 'beni.baru@pakai.test');
+            ->assertJsonPath('data.email', 'beni.baru@serbai.test');
 
         $this->withToken($token)->putJson('/api/v1/auth/password', [
             'current_password' => 'salah-banget',
@@ -146,7 +146,7 @@ class AuthAndRestaurantApiTest extends TestCase
 
     public function test_dashboard_returns_analytics_for_all_period_modes(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $token = $owner->createToken('test-device')->plainTextToken;
 

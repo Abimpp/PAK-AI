@@ -2,7 +2,7 @@
     use App\Support\Format;
 @endphp
 
-<x-layouts.app title="Asisten AI — Alternatif Bahan Baku" page-title="Asisten Cerdas PAK-AI" :show-search="false">
+<x-layouts.app title="Asisten AI — Alternatif Bahan Baku" page-title="Asisten Cerdas SERBAI" :show-search="false">
     <x-slot:headerAction>
         <span class="inline-flex h-10 items-center gap-2 rounded-full border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink-muted">
             <span class="h-2 w-2 rounded-full bg-brand" aria-hidden="true"></span>
@@ -28,7 +28,7 @@
         @endif
 
         {{-- Summary, Filter & Simulation Weight Banner --}}
-        <section class="pakai-ai-card mb-6 rounded-2xl border border-indigo-300/80 bg-surface p-5 sm:p-6">
+        <section class="serbai-ai-card mb-6 rounded-2xl border border-indigo-300/80 bg-surface p-5 sm:p-6">
             <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div class="max-w-xl">
                     <h2 class="text-base font-extrabold tracking-tight text-ink">
@@ -128,7 +128,7 @@
                         $priceSavingsPct = (float) ($sim['price_savings_percent'] ?? 0);
                         $chatPrompt = "Bahas lebih lanjut alternatif {$card['ingredient_name']} menjadi {$card['alt_name']} untuk menu saya.";
                     @endphp
-                    <article class="pakai-card space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6">
+                    <article class="serbai-card space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6">
                         {{-- Card Top Badges --}}
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-2">

@@ -7,7 +7,7 @@ use App\Models\Ingredient;
 use App\Models\Product;
 use App\Models\Restaurant;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +19,7 @@ class CatalogAndInventoryApiTest extends TestCase
 
     public function test_owner_can_crud_categories_and_blocks_deleting_non_empty_category(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $token = $owner->createToken('test')->plainTextToken;
@@ -51,7 +51,7 @@ class CatalogAndInventoryApiTest extends TestCase
     public function test_owner_can_crud_products_with_multipart_photo_and_update_recipes(): void
     {
         Storage::fake('public');
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $category = Category::forRestaurant($restaurant)->firstOrFail();
@@ -118,7 +118,7 @@ class CatalogAndInventoryApiTest extends TestCase
 
     public function test_owner_can_crud_ingredients_with_unit_conversion_and_stock_opname(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $token = $owner->createToken('test')->plainTextToken;
@@ -172,7 +172,7 @@ class CatalogAndInventoryApiTest extends TestCase
 
     public function test_cross_tenant_catalog_and_inventory_mutations_return_403(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 

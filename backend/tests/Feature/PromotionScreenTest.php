@@ -7,7 +7,7 @@ use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\Restaurant;
 use App\Models\User;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,7 +17,7 @@ class PromotionScreenTest extends TestCase
 
     public function test_owner_sees_promotions_summary_ai_shortcut_and_filters(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
 
         $this->actingAs($owner)->get('/promotions')
@@ -35,7 +35,7 @@ class PromotionScreenTest extends TestCase
 
     public function test_owner_can_create_update_toggle_and_delete_promotion(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
 
@@ -91,7 +91,7 @@ class PromotionScreenTest extends TestCase
 
     public function test_cross_tenant_promotion_mutations_are_forbidden(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = Restaurant::where('owner_id', $owner->id)->firstOrFail();
         $promo = Promotion::forRestaurant($restaurant)->firstOrFail();

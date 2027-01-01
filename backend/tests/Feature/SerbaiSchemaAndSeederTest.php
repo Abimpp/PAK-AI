@@ -25,17 +25,17 @@ use App\Models\SaleDetail;
 use App\Models\User;
 use App\Support\ActiveRestaurantContext;
 use App\Support\Format;
-use Database\Seeders\PakAiSeeder;
+use Database\Seeders\SerbaiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class PakAiSchemaAndSeederTest extends TestCase
+class SerbaiSchemaAndSeederTest extends TestCase
 {
     use RefreshDatabase;
 
     public function test_seeder_mengisi_seluruh_18_tabel_domain_untuk_ayam_geprek_mas_beni(): void
     {
-        $this->seed(PakAiSeeder::class);
+        $this->seed(SerbaiSeeder::class);
 
         $owner = User::where('name', 'Beni')->firstOrFail();
         $restaurant = app(ActiveRestaurantContext::class)->resolveOrFail($owner);

@@ -74,7 +74,7 @@ class UpdatePaymentSettingsRequest extends FormRequest
                 $draftServerKey = trim((string) $this->input('midtrans_server_key', ''));
                 $clearing = $this->boolean('clear_gateway_credentials');
                 $hasStoredProdKey = $restaurant !== null && $restaurant->hasCustomGatewayCredentials(PaymentGatewayEnvironment::Production);
-                $hasEnvProdKey = trim((string) config('pakai.payment.midtrans.production_server_key', '')) !== '';
+                $hasEnvProdKey = trim((string) config('serbai.payment.midtrans.production_server_key', '')) !== '';
 
                 $hasUsableKey = $draftServerKey !== ''
                     || (! $clearing && $hasStoredProdKey)

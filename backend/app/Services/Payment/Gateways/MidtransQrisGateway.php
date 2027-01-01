@@ -46,7 +46,7 @@ class MidtransQrisGateway implements PaymentGatewayInterface
             throw new PaymentGatewayException('Referensi order_id Midtrans maksimal 50 karakter.');
         }
 
-        $expiryMinutes = max(1, (int) config('pakai.payment.qris_expiry_minutes', 15));
+        $expiryMinutes = max(1, (int) config('serbai.payment.qris_expiry_minutes', 15));
 
         if ($credentials->source === 'local_simulator') {
             $expiresAt = now('Asia/Jakarta')->addMinutes($expiryMinutes);
@@ -72,7 +72,7 @@ class MidtransQrisGateway implements PaymentGatewayInterface
                 'gross_amount' => $amount,
             ],
             'qris' => [
-                'acquirer' => (string) config('pakai.payment.midtrans.default_acquirer', 'gopay'),
+                'acquirer' => (string) config('serbai.payment.midtrans.default_acquirer', 'gopay'),
             ],
             'custom_expiry' => [
                 'order_time' => $nowWib->format('Y-m-d H:i:s O'),
@@ -142,7 +142,7 @@ class MidtransQrisGateway implements PaymentGatewayInterface
             rawMeta: [
                 'status_code' => $statusCode,
                 'status_message' => $data['status_message'] ?? null,
-                'acquirer' => $data['acquirer'] ?? config('pakai.payment.midtrans.default_acquirer', 'gopay'),
+                'acquirer' => $data['acquirer'] ?? config('serbai.payment.midtrans.default_acquirer', 'gopay'),
             ],
         );
     }
@@ -270,7 +270,7 @@ class MidtransQrisGateway implements PaymentGatewayInterface
 
         try {
             $response = $this->httpClient($credentials)
-                ->get(rtrim($credentials->baseUrl, '/').'/v2/pakai-ping-check/status');
+                ->get(rtrim($credentials->baseUrl, '/').'/v2/serbai-ping-check/status');
         } catch (ConnectionException) {
             return [
                 'ok' => false,
@@ -312,7 +312,7 @@ class MidtransQrisGateway implements PaymentGatewayInterface
         return Http::withBasicAuth((string) $credentials->serverKey, '')
             ->acceptJson()
             ->asJson()
-            ->timeout(max(5, (int) config('pakai.payment.midtrans.timeout_seconds', 15)));
+            ->timeout(max(5, (int) config('serbai.payment.midtrans.timeout_seconds', 15)));
     }
 
     private function mapTransactionStatus(string $txStatus, string $fraudStatus): PaymentStatus

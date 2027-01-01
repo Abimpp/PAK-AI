@@ -193,7 +193,7 @@ class InventoryService
      */
     public function getAlerts(Restaurant $restaurant, ?float $spikeThreshold = null): array
     {
-        $threshold = $spikeThreshold ?? (float) config('pakai.ai.price_spike_threshold', 0.15);
+        $threshold = $spikeThreshold ?? (float) config('serbai.ai.price_spike_threshold', 0.15);
 
         $ingredients = Ingredient::forRestaurant($restaurant)
             ->with(['priceHistories' => fn ($q) => $q->limit(2), 'recipes'])

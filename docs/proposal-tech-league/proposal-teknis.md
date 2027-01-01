@@ -1,6 +1,6 @@
-# PROPOSAL TEKNIS — PAK-AI (TECH LEAGUE 2026)
+# PROPOSAL TEKNIS — SERBAI (Sistem Informasi Restoran Berbasis AI) — TECH LEAGUE 2026
 
-> **Judul Karya:** PAK-AI — Platform Asisten Kasir, Arus Kas, dan Agen AI *Human-in-the-Loop* untuk UMKM Restoran Indonesia  
+> **Judul Karya:** SERBAI — Platform Asisten Kasir, Arus Kas, dan Agen AI *Human-in-the-Loop* untuk UMKM Restoran Indonesia  
 > **Cabang Kompetisi:** *Software Development* — Tech League 2026 (GDGoC IPB University)  
 > **Tema:** *"Agentic Era: Human-AI Collaboration in the Digital Economy"*  
 > **Tim:** `[Nama Tim]` — `[Nama Ketua Tim]`, `[Nama Anggota 2]`, `[Nama Anggota 3]`, `[Nama Anggota 4]`  
@@ -19,13 +19,13 @@ Dalam praktiknya, pemilik warung makan dan restoran kecil di Indonesia menghadap
 3. **Pengambilan Keputusan Promo Berbasis Firasat:** Banyak paket *bundling* atau diskon ditetapkan tanpa perhitungan batas diskon aman margin, tanpa analisis asosiasi menu (*Market Basket Analysis*), serta tanpa memahami strategi psikologi harga seperti *decoy product* untuk mengangkat menu kurang laku (*worst seller*).
 4. **Kesenjangan Teknologi dan Risiko Otomasi AI Tanpa Kendali:** Aplikasi *Point of Sale* (POS) konvensional bersifat pasif (sekadar mencatat transaksi). Di sisi lain, penggunaan *chatbot* AI generik berisiko halusinasi angka karena tidak terhubung ke basis data transaksi riil, sedangkan agen AI yang diberi wewenang penuh mengubah harga, resep, atau promo secara otomatis sangat berbahaya bagi kestabilan keuangan dan konsistensi rasa usaha.
 
-**Batasan Ruang Lingkup:** PAK-AI difokuskan pada satu segmen pelanggan utama, yakni pemilik UMKM restoran skala mikro hingga kecil (1 gerai aktif, 5–40 variasi menu) yang merangkap kasir dengan peran tunggal terpadu (*Owner*). Seluruh data demonstrasi menggunakan persona sintetis resmi (**Beni — Ayam Geprek Mas Beni**) sesuai ketentuan privasi kompetisi. Fitur manajemen banyak staf kasir, integrasi *marketplace* ojek *online* secara langsung, dan cetak *thermal Bluetooth* ESC/POS *native* berada di luar ruang lingkup *Minimum Viable Product* (MVP) ini.
+**Batasan Ruang Lingkup:** SERBAI difokuskan pada satu segmen pelanggan utama, yakni pemilik UMKM restoran skala mikro hingga kecil (1 gerai aktif, 5–40 variasi menu) yang merangkap kasir dengan peran tunggal terpadu (*Owner*). Seluruh data demonstrasi menggunakan persona sintetis resmi (**Beni — Ayam Geprek Mas Beni**) sesuai ketentuan privasi kompetisi. Fitur manajemen banyak staf kasir, integrasi *marketplace* ojek *online* secara langsung, dan cetak *thermal Bluetooth* ESC/POS *native* berada di luar ruang lingkup *Minimum Viable Product* (MVP) ini.
 
 ---
 
 ## C. Solusi yang Ditawarkan
 
-**PAK-AI** hadir sebagai ekosistem *multi-tenant* berbasis **aplikasi *web* responsif (*Laravel 13*)** yang telah berjalan utuh, dilengkapi kontrak ***REST API v1* (*Laravel Sanctum*)** sebagai kesiapan integrasi ekosistem *mobile* Android (**Flutter** — `[TODO-FLUTTER]`). Selaras dengan tema Tech League 2026, PAK-AI memosisikan agen AI bukan sebagai pengganti manusia, melainkan sebagai **mitra analitik otonom yang bekerja melalui *tool calling* transparan dengan kendali keputusan final tetap berada di tangan pemilik usaha (*human-in-the-loop*)**.
+**SERBAI** hadir sebagai ekosistem *multi-tenant* berbasis **aplikasi *web* responsif (*Laravel 13*)** yang telah berjalan utuh, dilengkapi kontrak ***REST API v1* (*Laravel Sanctum*)** sebagai kesiapan integrasi ekosistem *mobile* Android (**Flutter** — `[TODO-FLUTTER]`). Selaras dengan tema Tech League 2026, SERBAI memosisikan agen AI bukan sebagai pengganti manusia, melainkan sebagai **mitra analitik otonom yang bekerja melalui *tool calling* transparan dengan kendali keputusan final tetap berada di tangan pemilik usaha (*human-in-the-loop*)**.
 
 ### C.1 Empat Fitur Utama Terpadu
 
@@ -36,7 +36,7 @@ Dalam praktiknya, pemilik warung makan dan restoran kecil di Indonesia menghadap
 
 ### C.2 Keunggulan Dibanding Solusi Eksisting
 
-| Aspek Evaluasi | POS Konvensional | *Chatbot* AI Umum | **PAK-AI** |
+| Aspek Evaluasi | POS Konvensional | *Chatbot* AI Umum | **SERBAI** |
 | :--- | :---: | :---: | :---: |
 | Pencatatan POS, Kas & Resep BOM | Ya | Tidak | **Ya (Terintegrasi)** |
 | *Dual-Mode* QRIS (0% Lokal / *Gateway*) | Terbatas (Berbayar) | Tidak | **Ya (*EMVCo* + Midtrans)** |
@@ -61,17 +61,17 @@ Dalam praktiknya, pemilik warung makan dan restoran kecil di Indonesia menghadap
 
 ### D.1 Diagram Arsitektur Sistem
 
-Arsitektur PAK-AI mengadopsi pola *Shared Domain Services* di atas **Laravel 13.46 (PHP 8.5.10)** sehingga antarmuka *web* (*Blade* + *Tailwind CSS v4*) dan *endpoint* ***REST API v1*** (*Laravel Sanctum*) berbagi satu sumber kebenaran logika bisnis yang sama. Diagram berikut menampilkan versi aktual *backend* beserta titik ekspansi kontrak API untuk klien *mobile* Flutter (`[TODO-FLUTTER]`).
+Arsitektur SERBAI mengadopsi pola *Shared Domain Services* di atas **Laravel 13.46 (PHP 8.5.10)** sehingga antarmuka *web* (*Blade* + *Tailwind CSS v4*) dan *endpoint* ***REST API v1*** (*Laravel Sanctum*) berbagi satu sumber kebenaran logika bisnis yang sama. Diagram berikut menampilkan versi aktual *backend* beserta titik ekspansi kontrak API untuk klien *mobile* Flutter (`[TODO-FLUTTER]`).
 
 `[GDOCS_IMG:01-arsitektur-sistem]`
 
-Gambar 1. Diagram Arsitektur Sistem PAK-AI (versi aktual Laravel 13 dan kesiapan REST API v1).
+Gambar 1. Diagram Arsitektur Sistem SERBAI (versi aktual Laravel 13 dan kesiapan REST API v1).
 
 Arsitektur terbagi atas empat lapisan utama: (1) **Lapisan Klien** yang melayani peramban desktop/tablet/ponsel secara responsif serta menyiapkan kontrak JSON bagi klien *mobile*; (2) **Lapisan Keamanan, Autentikasi & *Routing*** yang menegakkan *session/bearer auth*, *rate limiting* (`api-auth`, `api-ai`, `api-webhook`), isolasi *multi-tenant* (`forRestaurant($id)`), *prompt injection guard*, serta verifikasi *signature* webhook Midtrans `SHA-512`; (3) **Lapisan *Shared Domain Services*** yang memisahkan 9 layanan operasional Pilar 1 dari 6 layanan *Agentic AI* Pilar 2; dan (4) **Lapisan Data & Integrasi Eksternal** yang menghubungkan basis data MySQL 8 (**18 tabel domain UUID**), Google Gemini REST API, dan Midtrans Core API v2.
 
 ### D.2 Alur Kerja Pengguna dan Interaksi Agen (*User & Agent Workflow*)
 
-Berbeda dari *prompt-response wrapper* sederhana, interaksi agen pada PAK-AI memenuhi keempat syarat teknis tema kompetisi (*beyond text generation*, *tool calling*, *task decomposition*, dan *human-in-the-loop*) sebagaimana dipetakan pada diagram *swimlane* terpadu berikut.
+Berbeda dari *prompt-response wrapper* sederhana, interaksi agen pada SERBAI memenuhi keempat syarat teknis tema kompetisi (*beyond text generation*, *tool calling*, *task decomposition*, dan *human-in-the-loop*) sebagaimana dipetakan pada diagram *swimlane* terpadu berikut.
 
 `[GDOCS_IMG:02-user-agent-workflow]`
 
@@ -106,7 +106,7 @@ Integrasi model bahasa besar dijalankan oleh `GeminiClientService` melalui REST 
 
 ### D.5 Deklarasi Transparansi Evolusi Karya (Guidebook Hal. 20)
 
-Sesuai ketentuan orisinalitas Tech League 2026 halaman 20, tim mendeklarasikan secara transparan bahwa proyek PAK-AI memanfaatkan adaptasi konsep dasar dari prototipe sebelumnya (**CuanJujur**) yang belum pernah memenangi kompetisi mana pun, lalu membangun ulang arsitektur *multi-tenant* dan seluruh kapabilitas *Agentic AI* secara menyeluruh selama periode lomba (7 Desember 2026 – 6 Januari 2027).
+Sesuai ketentuan orisinalitas Tech League 2026 halaman 20, tim mendeklarasikan secara transparan bahwa proyek SERBAI memanfaatkan adaptasi konsep dasar dari prototipe sebelumnya (**CuanJujur**) yang belum pernah memenangi kompetisi mana pun, lalu membangun ulang arsitektur *multi-tenant* dan seluruh kapabilitas *Agentic AI* secara menyeluruh selama periode lomba (7 Desember 2026 – 6 Januari 2027).
 
 | Komponen / Modul | Asal Pengembangan | Rincian Adaptasi / Pengembangan Baru |
 | :--- | :--- | :--- |
@@ -150,13 +150,13 @@ Pengembangan dilaksanakan oleh tim beranggotakan 4 orang selama periode resmi 7 
 
 ### F.2 Potensi Implementasi Nyata dan Peta Jalan Pasca-Kompetisi
 
-Dengan arsitektur *multi-tenant* (`restaurant_id`) dan pendaftaran mandiri *Owner*, PAK-AI siap langsung diujicobakan pada UMKM kuliner harian tanpa biaya *gateway* wajib melalui mode QRIS Warung lokal (0% MDR). Rencana pengembangan berkelanjutan pasca-kompetisi mencakup: **(Q1 2027)** peluncuran *pilot* 5–10 mitra UMKM kuliner beserta evaluasi umpan balik pengguna; **(Q2 2027)** penambahan *driver* pembayaran modular **Mayar** melalui `PaymentGatewayInterface` dan dukungan cetak struk *thermal Bluetooth* ESC/POS *native*; **(Q3 2027)** modul pencatatan *waste log* fisik harian, direktori pemasok (*supplier*), dan *stock opname* berkala; serta **(Q4 2027)** analitik perbandingan lintas cabang bagi UMKM yang mulai berekspansi.
+Dengan arsitektur *multi-tenant* (`restaurant_id`) dan pendaftaran mandiri *Owner*, SERBAI siap langsung diujicobakan pada UMKM kuliner harian tanpa biaya *gateway* wajib melalui mode QRIS Warung lokal (0% MDR). Rencana pengembangan berkelanjutan pasca-kompetisi mencakup: **(Q1 2027)** peluncuran *pilot* 5–10 mitra UMKM kuliner beserta evaluasi umpan balik pengguna; **(Q2 2027)** penambahan *driver* pembayaran modular **Mayar** melalui `PaymentGatewayInterface` dan dukungan cetak struk *thermal Bluetooth* ESC/POS *native*; **(Q3 2027)** modul pencatatan *waste log* fisik harian, direktori pemasok (*supplier*), dan *stock opname* berkala; serta **(Q4 2027)** analitik perbandingan lintas cabang bagi UMKM yang mulai berekspansi.
 
 ---
 
 ## G. Kesimpulan dan Saran
 
-**Kesimpulan:** PAK-AI berhasil mengintegrasikan operasional harian UMKM restoran (Kasir POS *multi-item*, *Dual-Mode* QRIS, buku arus kas, resep BOM, dan HPP efektif) dengan **Agen AI otonom yang aman dan transparan** berbasis **18 *tools***, *Google Search Grounding*, pencatatan jejak eksekusi (`agent_execution_logs`), serta **3 gerbang *human-in-the-loop***. Seluruh logika bisnis dikunci secara deterministik pada *backend* **Laravel 13**, dan **109 pengujian otomatis** telah lulus verifikasi.
+**Kesimpulan:** SERBAI berhasil mengintegrasikan operasional harian UMKM restoran (Kasir POS *multi-item*, *Dual-Mode* QRIS, buku arus kas, resep BOM, dan HPP efektif) dengan **Agen AI otonom yang aman dan transparan** berbasis **18 *tools***, *Google Search Grounding*, pencatatan jejak eksekusi (`agent_execution_logs`), serta **3 gerbang *human-in-the-loop***. Seluruh logika bisnis dikunci secara deterministik pada *backend* **Laravel 13**, dan **109 pengujian otomatis** telah lulus verifikasi.
 
 **Batasan Teknis Saat Ini:** (1) Fitur *Agentic AI* dan *Google Search Grounding* membutuhkan koneksi internet aktif dan dipengaruhi latensi serta kuota penyedia API Gemini; (2) arsitektur masih bersifat *online-first* tanpa sinkronisasi konflik lokal penuh (*offline-first*); (3) pencetakan struk mengandalkan *CSS Print* peramban 80mm sehingga belum terhubung langsung ke *printer thermal Bluetooth* ESC/POS; dan (4) estimasi kerugian *food waste* masih bersifat teoritis berdasarkan persentase `waste_rate` resep karena belum tersedia pencatatan *waste log* fisik harian maupun direktori harga *supplier*.
 
@@ -212,7 +212,7 @@ Dengan arsitektur *multi-tenant* (`restaurant_id`) dan pendaftaran mandiri *Owne
 **Blok Kode 1 — Penjagaan Kuota Keras Maks. 5 *Pending* & *HITL* (`AgentOrchestratorService.php`)**
 
 ```php
-$maxSlots = (int) config('pakai.ai.max_pending_promo_recommendations', 5);
+$maxSlots = (int) config('serbai.ai.max_pending_promo_recommendations', 5);
 $pendingCount = AiRecommendation::forRestaurant($restaurant)->pendingPromoQueue()->count();
 
 if ($pendingCount >= $maxSlots) {
