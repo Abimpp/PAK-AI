@@ -1,6 +1,6 @@
-# frontend
+# SERBAI
 
-A new Flutter project.
+Aplikasi mobile **SERBAI (Sistem Informasi Restoran Berbasis AI)** berbasis Flutter.
 
 ## Getting Started
 
